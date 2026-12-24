@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use flutterready::model::Status;
-use flutterready::render::{self, TextOptions, markdown, render_plan, render_text};
+use flutterready::render::{self, TextOptions, markdown, render_package, render_plan, render_text, render_verify};
 use flutterready::rules::catalog;
 use flutterready::scan::{ScanOptions, scan};
 use std::io::Write;
@@ -259,24 +259,8 @@ fn run() -> Result<ExitCode> {
             let client = flutterready::pubdev::Client::new(None, flutterready::pubdev::default_cache_dir())?;
             let r = client.analyze_version(&name, version.as_deref())?;
             match format {
-                Format::Json => println!("{}", serde_json::to_string_pretty(&r)?),
-                _ => {
-                    println!("{} {}", r.name, r.version);
-                    for m in flutterready::model::Migration::ALL {
-                        println!("  {:<28} {}", m.title(), r.status(m));
-                    }
-                    for f in &r.findings {
-                        println!("  {} {}  {}", f.status.label(), f.rule, flutterready::render::sanitize(&f.title));
-                        for e in f.evidence.iter().take(3) {
-                            let loc = e.line.map(|l| format!("{}:{l}", e.file)).unwrap_or_else(|| e.file.clone());
-                            println!(
-                                "      {}  {}",
-                                flutterready::render::sanitize(&loc),
-                                flutterready::render::sanitize(e.snippet.as_deref().unwrap_or(""))
-                            );
-                        }
-                    }
-                }
+                Format::Json => emit(None, &(serde_json::to_string_pretty(&r)? + "\n"), false, look)?,
+                _ => emit(None, &render_package(&r, &look.options(false, false, false)), true, look)?,
             }
             Ok(ExitCode::SUCCESS)
         }
@@ -306,27 +290,8 @@ fn run() -> Result<ExitCode> {
             };
             let r = flutterready::verify::verify(&path, p, Duration::from_secs(timeout_mins.clamp(1, 600) * 60), None)?;
             match format {
-                Format::Json => println!("{}", serde_json::to_string_pretty(&r)?),
-                _ => {
-                    for l in &r.tail {
-                        println!("{l}");
-                    }
-                    println!(
-                        "\n{}: {} ({} s)",
-                        if r.success {
-                            "BUILD OK"
-                        } else if r.timed_out {
-                            "TIMED OUT"
-                        } else {
-                            "BUILD FAILED"
-                        },
-                        r.command,
-                        r.duration_secs
-                    );
-                    for d in &r.diagnoses {
-                        println!("  matches {}: {}   (ready explain {})", d.rule, d.line, d.rule);
-                    }
-                }
+                Format::Json => emit(None, &(serde_json::to_string_pretty(&r)? + "\n"), false, look)?,
+                _ => emit(None, &render_verify(&r, &look.options(false, false, false)), true, look)?,
             }
             Ok(if r.success { ExitCode::SUCCESS } else { ExitCode::from(1) })
         }

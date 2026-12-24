@@ -14,7 +14,7 @@ mod style;
 mod text;
 
 pub use markdown::markdown;
-pub use text::{render_plan, render_text};
+pub use text::{render_package, render_plan, render_text, render_verify};
 
 use std::borrow::Cow;
 

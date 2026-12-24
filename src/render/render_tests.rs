@@ -6,6 +6,7 @@ use crate::model::{
     DependencyKind, Evidence, Finding, Latest, Migration, PackageReport, PlanStep, ProjectInfo, ScanReport, SourceKind,
     Status, Totals,
 };
+use crate::verify::{Diagnosis, Platform, VerifyResult};
 use std::collections::BTreeMap;
 
 fn summary(pairs: &[(Migration, Status)]) -> BTreeMap<Migration, Status> {
@@ -312,6 +313,7 @@ fn ascii_output_is_pure_ascii() {
     assert!(out.is_ascii(), "{out}");
     assert!(out.contains("[XX]") && out.contains("->"));
     assert!(render_plan(&r.plan, &opts).is_ascii());
+    assert!(render_package(&r.packages[0], &opts).is_ascii());
 }
 
 #[test]
@@ -331,6 +333,48 @@ fn package_text_cannot_inject_escapes() {
     }
     let md = markdown(&r);
     assert!(!md.contains('\x1b') && !md.contains('\u{202e}'));
+}
+
+#[test]
+fn check_view() {
+    let r = sample();
+    let out = render_package(&r.packages[0], &opts(100));
+    assert!(out.contains("camera_legacy 0.10.5+9"));
+    assert!(out.contains("Native code: android, ios"));
+    assert!(out.contains("✖  AGP 9 / built-in Kotlin  blocker · → 0.11.2 fixes it"), "{out}");
+    let f = section(&out, "Findings").join("\n");
+    // Worst first, ready last.
+    assert!(f.find("AGP9-KGP-APPLIED").unwrap() < f.find("16K-READY").unwrap(), "{f}");
+    assert!(f.contains("lib/f3.dart:3") && !f.contains("lib/f4.dart:4"), "three evidence lines: {f}");
+}
+
+#[test]
+fn verify_view() {
+    let mut v = VerifyResult {
+        platform: Platform::Android,
+        command: "flutter build apk --debug".into(),
+        success: false,
+        exit_code: Some(1),
+        timed_out: false,
+        duration_secs: 42,
+        diagnoses: vec![Diagnosis {
+            rule: "AGP9-KGP-APPLIED".into(),
+            line: "Plugin kotlin-android is not allowed".into(),
+        }],
+        tail: vec!["> Task :app:compileDebugKotlin FAILED".into()],
+    };
+    let out = render_verify(&v, &opts(100));
+    assert!(out.contains("✖ BUILD FAILED  flutter build apk --debug · 42 s · exit code 1"), "{out}");
+    assert!(
+        out.contains("AGP9-KGP-APPLIED  Plugin kotlin-android") && out.contains("$ ready explain AGP9-KGP-APPLIED")
+    );
+    v.success = true;
+    v.diagnoses.clear();
+    assert!(render_verify(&v, &opts(100)).contains("● BUILD OK"));
+    v.success = false;
+    v.timed_out = true;
+    let out = render_verify(&v, &TextOptions { ascii: true, ..opts(100) });
+    assert!(out.contains("[!!] TIMED OUT") && out.is_ascii(), "{out}");
 }
 
 #[test]

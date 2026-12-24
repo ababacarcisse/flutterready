@@ -3,14 +3,16 @@
 
 use super::facts::{self, all_reports, fixed_by_upgrade, is_app, label, newer, plural, ships};
 use super::layout::{Item, Out, truncate, width};
-use super::style::{BOLD, CYAN, DIM, GREEN, MAGENTA, PLAIN, Theme, YELLOW, status_style};
+use super::style::{BOLD, CYAN, DIM, GREEN, MAGENTA, PLAIN, RED, Theme, YELLOW, status_style};
 use super::{TextOptions, clean};
 use crate::model::{Finding, Migration, PackageReport, PlanStep, ScanReport, SourceKind, Status};
+use crate::verify::VerifyResult;
 use std::borrow::Cow;
 use std::iter;
 
 /// Evidence lines per finding, by default and with `--verbose`.
 const EVIDENCE_SHORT: usize = 2;
+const EVIDENCE_CHECK: usize = 3;
 const EVIDENCE_VERBOSE: usize = 10;
 /// Widest package name and version in the table before they are cut.
 const NAME_MAX: usize = 32;
@@ -633,6 +635,118 @@ pub fn render_plan(plan: &[PlanStep], opts: &TextOptions) -> String {
         o.nl();
     } else {
         plan_steps(&mut o, plan);
+    }
+    o.finish()
+}
+
+// ---------------------------------------------------------------- ready check
+
+/// Renders the analysis of one package (`ready check`).
+pub fn render_package(p: &PackageReport, opts: &TextOptions) -> String {
+    let mut o = out_for(opts);
+    header(&mut o, crate::TOOL_VERSION, crate::RULES_VERSION);
+    o.nl();
+    o.spaces(1);
+    package_name(&mut o, p);
+    o.nl();
+    o.spaces(1);
+    if p.native_platforms.is_empty() {
+        o.put(DIM, "Pure Dart: no native code");
+    } else {
+        let platforms = p.native_platforms.join(", ");
+        o.prose(DIM, &format!("Native code: {platforms}"), 1);
+    }
+    o.nl();
+
+    o.section("Summary", None);
+    for m in Migration::ALL {
+        let s = p.status(m);
+        let g = o.t.glyph(s);
+        summary_row_start(&mut o, g, status_style(s), label(m));
+        let word = if s == Status::NotApplicable { "not concerned" } else { s.label() };
+        o.put(status_style(s), word);
+        if fixed_by_upgrade(p, m) {
+            let v = newer(p).map(|l| clean(&l.version, o.t.ascii).into_owned()).unwrap_or_default();
+            let sep = o.t.sep();
+            o.line_cut(GREEN, &format!("{sep}{} {v} fixes it", o.t.arrow()));
+        }
+        o.nl();
+    }
+
+    if !p.findings.is_empty() {
+        o.section("Findings", None);
+        let mut sorted: Vec<&Finding> = p.findings.iter().collect();
+        sorted.sort_by_key(|f| std::cmp::Reverse(f.status));
+        let max = if opts.verbose { EVIDENCE_VERBOSE } else { EVIDENCE_CHECK };
+        for f in &sorted {
+            finding_line(&mut o, f, 2);
+            if f.status > Status::Ready || opts.verbose {
+                let indent = 2 + o.t.glyph_width() + 1;
+                detail(&mut o, &f.detail, indent);
+                evidence(&mut o, f, indent, max);
+            }
+        }
+        if let Some(f) = sorted.first().filter(|f| f.status >= Status::Warning) {
+            o.nl();
+            explain_tip(&mut o, &f.rule);
+        }
+    }
+    problems(&mut o, iter::once(p));
+    o.finish()
+}
+
+// ---------------------------------------------------------------- verify-build
+
+/// Renders a `ready verify-build` result: the build tail dimmed, then a verdict.
+pub fn render_verify(r: &VerifyResult, opts: &TextOptions) -> String {
+    let mut o = out_for(opts);
+    for l in &r.tail {
+        let l = clean(l, o.t.ascii);
+        o.put(DIM, l.trim_end());
+        o.nl();
+    }
+    if !r.tail.is_empty() {
+        o.nl();
+    }
+    let (status, verdict) = if r.success {
+        (Status::Ready, "BUILD OK")
+    } else if r.timed_out {
+        (Status::Warning, "TIMED OUT")
+    } else {
+        (Status::Blocker, "BUILD FAILED")
+    };
+    let style = status_style(status).bold();
+    o.spaces(1);
+    o.put(style, &format!("{} {verdict}", o.t.glyph(status)));
+    o.spaces(2);
+    o.put_clean(CYAN, &r.command);
+    let sep = o.t.sep();
+    let mut tail = format!("{sep}{} s", r.duration_secs);
+    if let (false, Some(code)) = (r.success, r.exit_code) {
+        tail.push_str(&format!("{sep}exit code {code}"));
+    }
+    o.line_cut(DIM, &tail);
+    o.nl();
+
+    if !r.diagnoses.is_empty() {
+        o.section("Matched rules", None);
+        for d in &r.diagnoses {
+            o.spaces(2);
+            o.put(RED, o.t.glyph(Status::Blocker));
+            o.spaces(1);
+            o.put_clean(BOLD, &d.rule);
+            o.spaces(2);
+            o.line_cut(DIM, d.line.trim());
+            o.nl();
+            o.spaces(4);
+            o.put(DIM, "$ ");
+            o.put_clean(CYAN, &format!("ready explain {}", d.rule));
+            o.nl();
+        }
+    } else if !r.success {
+        o.spaces(1);
+        o.prose(DIM, "No known error matched: read the end of the log above.", 1);
+        o.nl();
     }
     o.finish()
 }
