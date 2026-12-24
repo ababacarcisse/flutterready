@@ -151,7 +151,9 @@ fn package_config_takes_precedence() {
     let moved = tmp.path().join("elsewhere/camera");
     copy_dir(&fixtures().join("pub_cache/hosted/pub.dev/camera_legacy-0.10.5+9"), &moved);
     std::fs::create_dir_all(app.join(".dart_tool")).unwrap();
-    let uri = format!("file://{}", moved.display().to_string().replace(' ', "%20"));
+    // A file URI as pub writes it: file:///home/... or file:///C:/Users/...
+    let path = moved.display().to_string().replace('\\', "/").replace(' ', "%20");
+    let uri = if path.starts_with('/') { format!("file://{path}") } else { format!("file:///{path}") };
     std::fs::write(
         app.join(".dart_tool/package_config.json"),
         format!(
