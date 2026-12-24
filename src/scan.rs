@@ -12,7 +12,7 @@ use crate::pubspec::Pubspec;
 use crate::rules::{self, RuleContext};
 use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Default)]
@@ -71,50 +71,122 @@ fn error_report(p: &LockedPackage, msg: String) -> PackageReport {
     }
 }
 
-fn analyze_locked(
+/// A locked package after phase 1: its root and parsed pubspec, or why it
+/// could not be read.
+enum Located {
+    Found { root: PathBuf, pubspec: Box<Pubspec> },
+    Missing(String),
+}
+
+impl Located {
+    fn pubspec(&self) -> Option<&Pubspec> {
+        match self {
+            Located::Found { pubspec, .. } => Some(pubspec),
+            Located::Missing(_) => None,
+        }
+    }
+}
+
+/// Reads a package's pubspec.yaml once: no symlink, size-capped.
+fn read_pubspec(root: &Path) -> Result<Pubspec, String> {
+    let path = root.join("pubspec.yaml");
+    let meta = std::fs::symlink_metadata(&path).map_err(|_| "pubspec.yaml unreadable".to_string())?;
+    if !meta.is_file() || meta.len() > crate::yaml::MAX_YAML_BYTES as u64 {
+        return Err("pubspec.yaml unreadable".into());
+    }
+    let bytes = std::fs::read(&path).map_err(|_| "pubspec.yaml unreadable".to_string())?;
+    Pubspec::parse(&String::from_utf8_lossy(&bytes)).map_err(|e| format!("invalid pubspec.yaml: {e:#}"))
+}
+
+/// Phase 1: finds the root of a locked package and parses its pubspec.
+/// SDK packages are found only through package_config.json.
+fn locate_locked(
     p: &LockedPackage,
     config: Option<&HashMap<String, PathBuf>>,
     cache: Option<&Path>,
     project: &Path,
-    ctx: &RuleContext,
-) -> PackageReport {
+) -> Located {
     let mut candidates = Vec::new();
     if let Some(root) = config.and_then(|c| c.get(&p.name)) {
         candidates.push(root.clone());
     }
-    if let Some(cache) = cache {
-        candidates.extend(locate::cache_candidates(p, cache, project));
-    } else if matches!(p.description, Description::Path { .. }) {
-        candidates.extend(locate::cache_candidates(p, Path::new(""), project));
+    if p.source != SourceKind::Sdk {
+        if let Some(cache) = cache {
+            candidates.extend(locate::cache_candidates(p, cache, project));
+        } else if matches!(p.description, Description::Path { .. }) {
+            candidates.extend(locate::cache_candidates(p, Path::new(""), project));
+        }
     }
     let Some(root) = candidates.into_iter().find(|c| c.join("pubspec.yaml").is_file()) else {
-        return error_report(p, "not found locally: run `flutter pub get` first".into());
+        return Located::Missing("not found locally: run `flutter pub get` first".into());
     };
-    let files = match DirFiles::open(&root) {
+    match read_pubspec(&root) {
+        Ok(pubspec) => Located::Found { root, pubspec: Box::new(pubspec) },
+        Err(e) => Located::Missing(e),
+    }
+}
+
+/// Phase 2: runs the rules on a located package, reusing the parsed pubspec.
+fn analyze_located(
+    p: &LockedPackage,
+    located: &Located,
+    dependency: DependencyKind,
+    ctx: &RuleContext,
+) -> PackageReport {
+    let (root, pubspec) = match located {
+        Located::Found { root, pubspec } => (root, pubspec),
+        Located::Missing(msg) => return PackageReport { dependency, ..error_report(p, msg.clone()) },
+    };
+    let files = match DirFiles::open(root) {
         Ok(f) => f,
-        Err(e) => return error_report(p, format!("{e:#}")),
+        Err(e) => return PackageReport { dependency, ..error_report(p, format!("{e:#}")) },
     };
-    let Some(text) = files.read_text("pubspec.yaml") else {
-        return error_report(p, "pubspec.yaml unreadable".into());
-    };
-    let pubspec = match Pubspec::parse(&text) {
-        Ok(ps) => ps,
-        Err(e) => return error_report(p, format!("invalid pubspec.yaml: {e:#}")),
-    };
-    let mut r = report_for(
-        &files,
-        &pubspec,
-        ctx,
-        &p.version,
-        p.source.clone(),
-        p.dependency.clone(),
-        Some(root.display().to_string()),
-    );
+    let mut r =
+        report_for(&files, pubspec, ctx, &p.version, p.source.clone(), dependency, Some(root.display().to_string()));
     r.name = p.name.clone();
     if files.truncated {
         r.error = Some(format!("only the first {} files were analysed", crate::files::MAX_FILES));
     }
     r
+}
+
+/// Which locked packages ship in the app, from the dependency graph.
+#[derive(Debug, PartialEq, Eq)]
+enum Shipping {
+    /// Names of the packages reachable from the app's `dependencies`.
+    Known(HashSet<String>),
+    /// The graph is incomplete: these reachable packages have no readable
+    /// pubspec (or are not in the lockfile), so nothing is called dev-only.
+    Unknown(Vec<String>),
+}
+
+/// Walks the graph of `dependencies` (never `dev_dependencies`) from the
+/// app's own `dependencies`. `deps_of` returns `None` for a package whose
+/// pubspec could not be read.
+fn shipping<'a>(roots: &'a [String], deps_of: impl Fn(&str) -> Option<Option<&'a [String]>>) -> Shipping {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut unreadable = Vec::new();
+    let mut todo: Vec<&str> = roots.iter().map(String::as_str).collect();
+    while let Some(name) = todo.pop() {
+        if !seen.insert(name.to_string()) {
+            continue;
+        }
+        match deps_of(name) {
+            Some(Some(deps)) => todo.extend(deps.iter().map(String::as_str)),
+            // Locked but unreadable, or reachable and not locked at all.
+            Some(None) | None => unreadable.push(name.to_string()),
+        }
+    }
+    if unreadable.is_empty() {
+        Shipping::Known(seen)
+    } else {
+        unreadable.sort();
+        Shipping::Unknown(unreadable)
+    }
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
 }
 
 pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
@@ -136,21 +208,67 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     let app = project::analyze(&project, &app_pubspec, lock.flutter_sdk.clone(), lock.dart_sdk.clone(), flutter_root);
     let ctx = app.ctx.clone();
 
-    let selected: Vec<&LockedPackage> = lock
-        .packages
-        .iter()
-        .filter(|p| p.source != SourceKind::Sdk)
-        .filter(|p| p.name != app_pubspec.name)
-        .filter(|p| opts.include_dev || p.dependency != DependencyKind::DirectDev)
-        .collect();
+    // Phase 1 (parallel): locate every locked package, SDK ones included, and
+    // parse its pubspec once.
+    let locked: Vec<&LockedPackage> = lock.packages.iter().filter(|p| p.name != app_pubspec.name).collect();
+    let located: Vec<Located> =
+        locked.par_iter().map(|p| locate_locked(p, config.as_ref(), cache.as_deref(), &project)).collect();
+    let by_name: HashMap<&str, &Located> = locked.iter().map(|p| p.name.as_str()).zip(located.iter()).collect();
+
+    // Everything reachable from the app's `dependencies` ships.
+    let ship = shipping(&app_pubspec.dependencies, |name| {
+        by_name.get(name).map(|l| l.pubspec().map(|ps| ps.dependencies.as_slice()))
+    });
+
+    // Phase 2 (parallel): analyse the packages that ship, or all with --include-dev.
+    let mut skipped = 0usize;
+    let mut selected: Vec<(&LockedPackage, &Located, DependencyKind)> = Vec::new();
+    for (p, l) in locked.iter().zip(located.iter()) {
+        if p.source == SourceKind::Sdk {
+            continue;
+        }
+        let dependency = match (&ship, &p.dependency) {
+            // A dev dependency that a shipping package also depends on ships too.
+            (Shipping::Known(s), DependencyKind::DirectDev) if s.contains(&p.name) => DependencyKind::Transitive,
+            (_, DependencyKind::DirectDev) => DependencyKind::DirectDev,
+            (Shipping::Known(s), _) if !s.contains(&p.name) => DependencyKind::DevOnly,
+            (_, d) => d.clone(),
+        };
+        let dev = matches!(dependency, DependencyKind::DirectDev | DependencyKind::DevOnly);
+        if dev && !opts.include_dev {
+            skipped += 1;
+            continue;
+        }
+        selected.push((p, l, dependency));
+    }
     let mut packages: Vec<PackageReport> =
-        selected.par_iter().map(|p| analyze_locked(p, config.as_ref(), cache.as_deref(), &project, &ctx)).collect();
+        selected.par_iter().map(|(p, l, dep)| analyze_located(p, l, dep.clone(), &ctx)).collect();
     packages.sort_by(|a, b| a.name.cmp(&b.name));
 
     let mut notes = Vec::new();
     let missing = packages.iter().filter(|p| p.error.as_deref().is_some_and(|e| e.starts_with("not found"))).count();
     if missing > 0 {
         notes.push(format!("{missing} package(s) were not found locally. Run `flutter pub get` and scan again."));
+    }
+    if skipped > 0 {
+        notes.push(format!(
+            "{} used only by dev dependencies (tests, tooling) {} skipped; --include-dev shows {}.",
+            plural(skipped, "package", "packages"),
+            if skipped == 1 { "was" } else { "were" },
+            if skipped == 1 { "it" } else { "them" },
+        ));
+    }
+    if let Shipping::Unknown(unreadable) = &ship {
+        let mut shown: Vec<&str> = unreadable.iter().take(3).map(String::as_str).collect();
+        if unreadable.len() > 3 {
+            shown.push("...");
+        }
+        notes.push(format!(
+            "Dev-only detection was skipped because some packages the app depends on could not be read ({}); \
+             run `flutter pub get` so .dart_tool/package_config.json lists every package. Packages used only by \
+             dev dependencies may be listed as transitive.",
+            shown.join(", ")
+        ));
     }
     notes.push(
         "Static analysis only: native libraries from Maven/CocoaPods dependencies and runtime behaviour are not \
@@ -235,4 +353,51 @@ pub fn totals(packages: &[PackageReport]) -> Totals {
         }
     }
     Totals { packages: packages.len(), plugins: packages.iter().filter(|p| p.is_plugin).count(), per_migration: per }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn graph(edges: &[(&str, &[&str])]) -> HashMap<String, Vec<String>> {
+        edges.iter().map(|(k, v)| (k.to_string(), v.iter().map(|s| s.to_string()).collect())).collect()
+    }
+
+    fn names(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn only_dependencies_ship() {
+        // flutter_test is a dev dependency: leak_tracker comes only through it.
+        let g = graph(&[
+            ("flutter", &["meta"]),
+            ("meta", &[]),
+            ("tts", &["flutter"]),
+            ("flutter_test", &["flutter", "leak_tracker"]),
+            ("leak_tracker", &["meta"]),
+        ]);
+        let roots = names(&["flutter", "tts"]);
+        let ship = shipping(&roots, |n| g.get(n).map(|d| Some(d.as_slice())));
+        let Shipping::Known(s) = ship else { panic!("graph is complete") };
+        let mut s: Vec<_> = s.into_iter().collect();
+        s.sort();
+        assert_eq!(s, ["flutter", "meta", "tts"]);
+    }
+
+    #[test]
+    fn unreadable_reachable_package_disables_detection() {
+        let g = graph(&[("tts", &["flutter"]), ("orphan", &[])]);
+        let roots = names(&["tts"]);
+        // flutter is locked but unreadable; a cycle must not loop.
+        let ship = shipping(&roots, |n| match n {
+            "flutter" => Some(None),
+            _ => g.get(n).map(|d| Some(d.as_slice())),
+        });
+        assert_eq!(ship, Shipping::Unknown(names(&["flutter"])));
+        // A reachable name missing from the lockfile is just as unknown.
+        let g = graph(&[("a", &["b"]), ("b", &["a", "ghost"])]);
+        let roots = names(&["a"]);
+        assert_eq!(shipping(&roots, |n| g.get(n).map(|d| Some(d.as_slice()))), Shipping::Unknown(names(&["ghost"])));
+    }
 }
