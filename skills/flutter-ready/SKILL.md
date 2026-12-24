@@ -24,23 +24,35 @@ same commands with the `ready` CLI.
 ## Workflow
 
 1. Run `flutter pub get` in the app, then `ready_scan` with `online: true`.
-2. Read the plan from `ready_plan`. Follow it in order: 16 KB pages, then AGP 9 /
-   built-in Kotlin, then Swift Package Manager, then material_ui.
-3. For each step:
-   - Upgrade packages whose latest version is ready
-     (`flutter pub upgrade --major-versions <names>`), and read their changelogs
-     for breaking changes before touching app code.
-   - For a package with no ready version, call `ready_explain` on its rule and
-     tell the user the options (wait, alternative package, fork). Do not fork,
-     add `dependency_overrides`, or switch packages without the user's yes.
-   - Change the app's own files as the rule's fix says (for example remove
-     `kotlin-android` from `android/app/build.gradle(.kts)`, or run
-     `dart fix --apply --code=migrate_design_widgets`).
-4. Turn a migration on only when its blockers are gone (for example
+   `next_step` says where to start.
+2. Read the plan from `ready_plan` and follow it in order. Each step has a
+   `kind`: `flutter` (upgrade the SDK), `upgrade` (packages whose newer version
+   fixes something), then `migration` steps: 16 KB pages, AGP 9 / built-in
+   Kotlin, Swift Package Manager, material_ui.
+3. The `upgrade` step:
+   - Run its `--dry-run` command first: it changes nothing, while a failed real
+     run can leave `pubspec.yaml` rewritten.
+   - If pub names a conflict with a package in `project.pinned_dependencies`,
+     add that package to both commands. Ask the user first when a comment in
+     `pubspec.yaml` explains the pin.
+   - A transitive package (`direct: false`) only moves within its parent's
+     constraint: upgrade a package from its `via` list if it does not move.
+   - Read the changelogs of new major versions, run `flutter analyze`, fix the
+     errors, and report the deprecations.
+4. For a package with no ready version, call `ready_explain` on its rule and
+   tell the user the options (wait, alternative package, fork). Do not fork,
+   add `dependency_overrides`, or switch packages without the user's yes.
+5. Change the app's own files as the rule's fix says, for example remove
+   `kotlin-android` from `android/app/build.gradle(.kts)`, or run
+   `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite
+   `export` directives: change those by hand. If `flutter analyze` then reports
+   `ambiguous_import` for GlobalMaterialLocalizations, import
+   `flutter_localizations` with `show GlobalWidgetsLocalizations`.
+6. Turn a migration on only when its blockers are gone (for example
    `android.builtInKotlin=true` in `android/gradle.properties`, Flutter 3.47+).
-5. Run `ready_verify_build` for `android`, and for `ios` on macOS. When it fails,
+7. Run `ready_verify_build` for `android`, and for `ios` on macOS. When it fails,
    read `diagnoses` and the output tail, fix the cause, and run it again.
-6. Rescan. You are done when the scan has no blocker you can fix and both builds
+8. Rescan. You are done when the scan has no blocker you can fix and both builds
    pass. Report what changed, what still waits on a plugin maintainer, and the
    build results.
 
@@ -51,3 +63,8 @@ same commands with the `ready` CLI.
 - Keep each migration in its own commit so the user can review and revert.
 - A static scan can miss native libraries pulled from Maven or CocoaPods; only
   the real build is proof.
+- Packages with `dependency: with_flutter` (for example
+  leak_tracker_flutter_testing through flutter_test) come pinned with the
+  Flutter SDK: there is nothing to upgrade except Flutter itself.
+- `SPM-NO-FLUTTERFRAMEWORK` is informational (status ready): apps build without
+  it. Do not upgrade or fork a plugin only for it.

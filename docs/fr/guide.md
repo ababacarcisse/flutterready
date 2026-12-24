@@ -102,7 +102,11 @@ Lance `ready explain AGP9-KGP-APPLIED` pour lire ce que la règle signifie, comm
 
 **Les avertissements**, une ligne chacun, et **material_ui**, qui résume en une ligne les imports de ton app et liste les paquets qui importent encore Material depuis le SDK (avec la version qui corrige, quand il y en a une). Les paquets illisibles sont listés sous **Problems**.
 
-**Le plan.** Une liste d'étapes dans l'ordre, avec les commandes à lancer. L'ordre est : pages de 16 Ko d'abord (à cause de l'échéance Google Play), puis AGP 9 et Kotlin intégré, puis Swift Package Manager, puis material_ui. Les étapes marquées comme bloquantes doivent être faites avant d'activer la migration.
+**Le plan.** Une liste d'étapes dans l'ordre, avec les commandes à lancer. L'ordre est : mettre Flutter à jour si ta version est plus ancienne que 3.50.2, puis une seule étape qui met à jour tous les paquets dont une version plus récente corrige quelque chose (une ligne par paquet : les versions, ce qu'elle corrige et, pour un paquet transitif, la dépendance directe par laquelle il arrive), puis les pages de 16 Ko (à cause de l'échéance Google Play), AGP 9 et le Kotlin intégré, Swift Package Manager et material_ui. Les étapes marquées comme bloquantes doivent être faites avant d'activer la migration.
+
+L'étape de mise à jour commence par une commande `--dry-run` : elle ne change rien et montre si pub arrive à résoudre les versions. Si ça échoue, pub nomme la contrainte qui gêne ; le plan liste les paquets que ton `pubspec.yaml` fixe à une version exacte, la cause la plus courante. Ajoute celui que pub nomme aux deux commandes.
+
+**Les notes.** Les paquets utilisés seulement par tes tests, et ceux qui viennent avec le SDK Flutter à une version fixée (par exemple `leak_tracker_flutter_testing`, qui arrive par `flutter_test` quand un paquet comme flutter_riverpod en dépend), sont mis de côté : tu ne peux pas les changer, et la mise à jour de Flutter met à jour les seconds. Une note les compte et nomme ceux qui ont des alertes ; `--include-dev` les montre.
 
 Les paquets 100 % Dart qui n'ont rien à signaler sont masqués. `ready scan --all` les montre ; `ready scan --verbose` montre tous les résultats, « prêt » compris, avec jusqu'à dix lignes de preuve. Les couleurs suivent ton terminal (`NO_COLOR=1` ou `--no-color` les coupe) ; `--ascii` remplace les symboles par `[OK] [!!] [XX] [?] -` pour les terminaux qui ne savent pas les afficher.
 
@@ -118,7 +122,7 @@ AGP 9 compile Kotlin lui-même (« Kotlin intégré »). Les plugins doivent arr
 
 ### Swift Package Manager (iOS et macOS)
 
-Un plugin supporte SwiftPM quand il a un fichier `Package.swift` dans `ios/<nom_du_plugin>/`, `macos/<nom_du_plugin>/` ou `darwin/<nom_du_plugin>/`. Sans lui, le plugin ne marche que par CocoaPods. FlutterReady vérifie aussi que `Package.swift` dépend de `FlutterFramework`, et compare la version iOS minimale demandée par le plugin à celle de ton app : avec SwiftPM, un plugin qui demande iOS 14 ne compile pas dans une app qui vise iOS 12.
+Un plugin supporte SwiftPM quand il a un fichier `Package.swift` dans `ios/<nom_du_plugin>/`, `macos/<nom_du_plugin>/` ou `darwin/<nom_du_plugin>/`. Sans lui, le plugin ne marche que par CocoaPods. FlutterReady signale aussi quand `Package.swift` ne déclare pas `FlutterFramework` (le modèle actuel des plugins l'ajoute, mais une app compile sans, donc c'est une information pour les auteurs de plugins, pas un avertissement), et compare la version iOS minimale demandée par le plugin à celle de ton app : avec SwiftPM, un plugin qui demande iOS 14 ne compile pas dans une app qui vise iOS 12.
 
 ### material_ui et cupertino_ui
 
@@ -128,7 +132,7 @@ Un plugin supporte SwiftPM quand il a un fichier `Package.swift` dans `ios/<nom_
 
 Pour un plugin qui bloque une migration, tu as quatre options, de la meilleure à la moins bonne :
 
-1. **Le mettre à jour.** `ready scan --online` te dit quand une version plus récente est prête. Le plan donne la commande, par exemple `flutter pub upgrade --major-versions camera_legacy`. Lis le changelog du plugin : une version majeure peut changer son API.
+1. **Le mettre à jour.** `ready scan --online` te dit quand une version plus récente est prête. Le plan donne les commandes, par exemple `flutter pub upgrade --major-versions --dry-run camera_legacy` puis la même sans `--dry-run`. Lis le changelog du plugin : une version majeure peut changer son API.
 2. **Attendre ou demander.** Ouvre un ticket sur le dépôt du plugin avec le guide officiel de la règle (`ready explain <RÈGLE>` donne le lien).
 3. **Le remplacer** par un autre plugin qui est prêt.
 4. **Le forker.** Applique le correctif de `ready explain <RÈGLE>` dans ton fork, puis utilise-le avec `dependency_overrides` et une URL Git dans ton `pubspec.yaml`. Propose le correctif à l'auteur pour pouvoir abandonner le fork plus tard.

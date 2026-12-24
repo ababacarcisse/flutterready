@@ -5,7 +5,9 @@ use super::facts::{self, all_reports, fixed_by_upgrade, is_app, label, newer, pl
 use super::layout::{Item, Out, truncate, width};
 use super::style::{BOLD, CYAN, DIM, GREEN, MAGENTA, PLAIN, RED, Theme, YELLOW, status_style};
 use super::{TextOptions, clean};
-use crate::model::{Finding, Migration, PackageReport, PlanStep, ScanReport, SourceKind, Status};
+use crate::model::{
+    Finding, Migration, PackageReport, PackageUpgrade, PlanStep, ScanReport, SourceKind, Status, StepKind,
+};
 use crate::verify::VerifyResult;
 use std::borrow::Cow;
 use std::iter;
@@ -417,11 +419,11 @@ fn warnings(o: &mut Out, r: &ScanReport) {
     if rows.is_empty() {
         return;
     }
-    let any_unknown = rows.iter().any(|(_, f)| f.status == Status::Unknown);
+    let any_unknown = rows.iter().any(|(_, f, _)| f.status == Status::Unknown);
     o.section(if any_unknown { "Warnings and unknowns" } else { "Warnings" }, None);
     let leads: Vec<String> = rows
         .iter()
-        .map(|(p, _)| {
+        .map(|(p, _, _)| {
             let mut s = clean(&p.name, o.t.ascii).into_owned();
             if !p.version.is_empty() {
                 s.push(' ');
@@ -432,13 +434,13 @@ fn warnings(o: &mut Out, r: &ScanReport) {
         .collect();
     let gw = o.t.glyph_width();
     let lead_w = leads.iter().map(|l| width(l)).max().unwrap_or(0).min(o.width / 3);
-    let tag_w = rows.iter().map(|(_, f)| width(f.migration.short())).max().unwrap_or(0);
+    let tag_w = rows.iter().map(|(_, f, _)| width(f.migration.short())).max().unwrap_or(0);
     let lead_col = 2 + gw + 1;
     let tag_col = lead_col + lead_w + 2;
     let title_col = tag_col + tag_w + 2;
     let hang = if title_col <= o.width * 3 / 5 { title_col } else { lead_col + 2 };
     let ell = o.t.ellipsis();
-    for ((p, f), lead) in rows.iter().zip(&leads) {
+    for ((p, f, title), lead) in rows.iter().zip(&leads) {
         o.spaces(2);
         o.put(status_style(f.status), o.t.glyph(f.status));
         o.pad_to(lead_col, 1);
@@ -446,7 +448,7 @@ fn warnings(o: &mut Out, r: &ScanReport) {
         o.pad_to(tag_col, 2);
         o.put(DIM, f.migration.short());
         o.pad_to(title_col, 2);
-        o.prose(PLAIN, &f.title, hang);
+        o.prose(PLAIN, title, hang);
         if fixed_by_upgrade(p, f.migration) {
             let v = newer(p).map(|l| clean(&l.version, o.t.ascii).into_owned()).unwrap_or_default();
             let hint = format!("{} {v} fixes it", o.t.arrow());
@@ -567,7 +569,12 @@ fn notes(o: &mut Out, notes: &[String]) {
 // ---------------------------------------------------------------- plan
 
 fn step_tag(s: &PlanStep) -> &'static str {
-    s.migration.map_or("Flutter", |m| m.short())
+    match (s.kind, s.migration) {
+        (StepKind::Flutter, _) => "Flutter",
+        (StepKind::Upgrade, _) => "Packages",
+        (_, Some(m)) => m.short(),
+        (_, None) => "Flutter",
+    }
 }
 
 fn digits(n: usize) -> usize {
@@ -595,6 +602,17 @@ fn plan_steps(o: &mut Out, steps: &[PlanStep]) {
         let hang = text_col;
         o.prose(BOLD, &s.title, hang);
         o.nl();
+        if !s.upgrades.is_empty() {
+            for c in &s.commands {
+                o.spaces(hang);
+                o.put(DIM, "$ ");
+                o.put_clean(CYAN, c);
+                o.nl();
+            }
+            upgrade_rows(o, &s.upgrades, hang);
+            detail(o, &s.detail, hang);
+            continue;
+        }
         if !s.packages.is_empty() {
             o.spaces(hang);
             let n = s.packages.len();
@@ -621,6 +639,38 @@ fn plan_steps(o: &mut Out, steps: &[PlanStep]) {
             o.nl();
         }
         detail(o, &s.detail, hang);
+    }
+}
+
+/// One line per package of an upgrade step: name, versions, what it fixes,
+/// and the direct dependency a transitive package comes through.
+fn upgrade_rows(o: &mut Out, ups: &[PackageUpgrade], hang: usize) {
+    let arrow = o.t.arrow();
+    let names: Vec<String> = ups.iter().map(|u| clean(&u.package, o.t.ascii).into_owned()).collect();
+    let vers: Vec<String> =
+        ups.iter().map(|u| format!("{} {arrow} {}", clean(&u.from, o.t.ascii), clean(&u.to, o.t.ascii))).collect();
+    let name_w = names.iter().map(|n| width(n)).max().unwrap_or(0).min(o.width / 3);
+    let ver_w = vers.iter().map(|v| width(v)).max().unwrap_or(0);
+    let ell = o.t.ellipsis();
+    let sep = o.t.sep().trim_start();
+    for ((u, name), ver) in ups.iter().zip(&names).zip(&vers) {
+        o.spaces(hang);
+        o.put(YELLOW, &truncate(name, name_w, ell));
+        o.pad_to(hang + name_w + 2, 2);
+        o.put(PLAIN, ver);
+        o.pad_to(hang + name_w + 2 + ver_w + 2, 2);
+        let fixes: Vec<&str> = u.fixes.iter().map(|m| m.short()).collect();
+        let mut tail = vec![Item::new(format!("fixes {}", fixes.join(", ")), GREEN)];
+        if !u.still_open.is_empty() {
+            let open: Vec<&str> = u.still_open.iter().map(|m| m.short()).collect();
+            tail.push(Item::new(format!("{}{} still open", sep, open.join(", ")), YELLOW));
+        }
+        if !u.via.is_empty() {
+            tail.push(Item::new(format!("{}via {}", sep, u.via.join(", ")), DIM));
+        }
+        let col = o.col();
+        o.flow(&tail, col);
+        o.nl();
     }
 }
 

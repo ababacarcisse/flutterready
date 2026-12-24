@@ -51,7 +51,7 @@ fn tools() -> Value {
         {
             "name": "ready_plan",
             "title": "Migration plan",
-            "description": "Ordered migration plan for the app: what to upgrade, fork or change, and in which order, with commands.",
+            "description": "Ordered migration plan for the app, with commands: upgrade Flutter (kind flutter), upgrade the packages whose newer version fixes something (kind upgrade, with an `upgrades` list of package, from, to, fixes, still_open, via), then one migration at a time (kind migration). Follow the steps in order.",
             "inputSchema": {"type": "object", "properties": {
                 "project_path": path,
                 "online": {"type": "boolean", "description": "Check pub.dev for newer versions that fix blockers.", "default": true}
@@ -65,7 +65,7 @@ fn tools() -> Value {
             "inputSchema": {"type": "object", "properties": {
                 "project_path": path,
                 "online": {"type": "boolean", "description": "Check pub.dev for newer versions of packages that are not ready.", "default": false},
-                "include_dev": {"type": "boolean", "default": false}
+                "include_dev": {"type": "boolean", "default": false, "description": "Also report packages that do not ship (dev dependencies) and packages pinned by the Flutter SDK (for example leak_tracker_flutter_testing through flutter_test)."}
             }, "required": ["project_path"], "additionalProperties": false},
             "annotations": {"readOnlyHint": true, "openWorldHint": true}
         },
@@ -97,8 +97,12 @@ pub fn compact(r: &ScanReport) -> Value {
             .filter(|f| f.status >= Status::Unknown)
             .map(|f| json!({"rule": f.rule, "status": f.status, "title": f.title, "evidence": f.evidence.iter().take(3).collect::<Vec<_>>()}))
             .collect();
-        json!({"name": p.name, "version": p.version, "dependency": p.dependency, "summary": summary,
-               "findings": findings, "latest": p.latest, "error": p.error, "root": p.root})
+        let mut v = json!({"name": p.name, "version": p.version, "dependency": p.dependency, "summary": summary,
+               "findings": findings, "latest": p.latest, "error": p.error, "root": p.root});
+        if !p.via.is_empty() {
+            v["via"] = json!(p.via);
+        }
+        v
     };
     let packages: Vec<Value> = r
         .packages
@@ -106,7 +110,10 @@ pub fn compact(r: &ScanReport) -> Value {
         .filter(|p| p.worst() >= Status::Unknown || p.error.is_some() || !p.native_platforms.is_empty())
         .map(pkg)
         .collect();
-    json!({"project": r.project, "app": pkg(&r.app), "packages": packages, "totals": r.totals, "plan": r.plan, "notes": r.notes})
+    // `next_step` is the first plan step, so an agent knows where to start
+    // without reading the whole plan.
+    json!({"schema_version": r.schema_version, "project": r.project, "app": pkg(&r.app), "packages": packages,
+           "totals": r.totals, "next_step": r.plan.first(), "plan": r.plan, "notes": r.notes})
 }
 
 fn text_result(text: String, structured: Option<Value>, is_error: bool) -> Value {

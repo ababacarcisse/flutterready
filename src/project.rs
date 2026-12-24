@@ -243,6 +243,7 @@ pub fn analyze(
         dart_constraint,
         agp_version: agp_version(&android),
         gradle_version: gradle_wrapper_version(&android),
+        pinned_dependencies: pubspec.pinned.iter().cloned().collect(),
         ..Default::default()
     };
     if let Some(props) = read_small(&android.join("gradle.properties")) {
@@ -337,6 +338,7 @@ pub fn analyze(
         findings,
         latest: None,
         error: None,
+        via: vec![],
     };
     AppAnalysis {
         info,

@@ -15,7 +15,7 @@ FlutterReady is a "Can I use" for Flutter plugins. It reads your `pubspec.lock`,
 |---|---|---|
 | **Android 16 KB pages** | Google Play blocks app updates without 16 KB support from **1 February 2027**. | Every 64-bit `.so` shipped by a plugin (also inside `.aar` files) is aligned to 16 KB; NDK older than r28; app AGP ≥ 8.5.1. |
 | **AGP 9 and built-in Kotlin** | One plugin that still applies `kotlin-android` breaks the whole Android build once built-in Kotlin is on. | Kotlin Gradle Plugin applied (always, under a condition, or only when built-in Kotlin is off), `kotlinOptions`, `kotlin-android-extensions`, missing `namespace`, legacy variant API, and the app's own module. |
-| **Swift Package Manager** | SwiftPM is the default since Flutter 3.44; the CocoaPods registry is read-only since 2 December 2026. | `Package.swift` present at the right path, `FlutterFramework` dependency, plugin minimum iOS version vs your app's, CocoaPods pods still pulled. |
+| **Swift Package Manager** | SwiftPM is the default since Flutter 3.44; the CocoaPods registry is read-only since 2 December 2026. | `Package.swift` present at the right path, plugin minimum iOS version vs your app's, CocoaPods pods still pulled (the optional `FlutterFramework` dependency is reported for plugin authors only). |
 | **material_ui / cupertino_ui** | Material and Cupertino in the SDK are deprecated since Flutter 3.50. | Imports and re-exports of `package:flutter/material.dart` and `cupertino.dart`, in your app and in every dependency. |
 
 ## 30-second tour
@@ -64,7 +64,7 @@ ready scan --online
 We ran FlutterReady on 359 popular plugins from pub.dev on 24 December 2026 ([data/index-snapshot.json](data/index-snapshot.json)):
 
 - **20** still apply the Kotlin Gradle Plugin unconditionally and will block built-in Kotlin, and 14 more apply it under a condition that needs checking.
-- **11** have no `Package.swift` and stay on CocoaPods; **45** have a `Package.swift` without the `FlutterFramework` dependency of the current template.
+- **11** have no `Package.swift` and stay on CocoaPods; **45** more have a `Package.swift` without the `FlutterFramework` dependency of the current template, which is optional for apps (Flutter only warns plugin authors).
 - **57** still import Material or Cupertino from the SDK.
 - None ships a bundled native library misaligned for 16 KB (libraries pulled from Maven are only visible in a real build).
 
@@ -114,7 +114,7 @@ Plugin authors can show readiness in their README with the generated badge. [A G
 
 - **Fast:** 359 real plugins (1.5 GB of sources) scanned in 0.07 s.
 - **Consistent:** the local scan and the pub.dev archive analysis give the same result on all 359 plugins ([scripts/real_world_check.py](scripts/real_world_check.py)).
-- **Tested:** 102 unit and end-to-end tests on realistic fixtures (hosted, Git and path dependencies, missing packages).
+- **Tested:** 106 unit and end-to-end tests, plus a CI job that scans a real Flutter app on Linux, macOS and Windows on realistic fixtures (hosted, Git and path dependencies, missing packages).
 - **Safe on untrusted packages:** no `unsafe` code, archives read in memory with size caps, SHA-256 checked, no symlink following, YAML alias bombs refused, terminal and HTML output escaped. See [the security model](docs/architecture.md#security-model).
 - **Sourced:** every rule links the official Flutter or Android guide it follows.
 - **Private:** `ready scan` works offline and sends nothing anywhere.
@@ -147,7 +147,7 @@ FlutterReady est un « Can I use » pour les plugins Flutter. Il lit ton `pubspe
 |---|---|---|
 | **Pages de 16 Ko (Android)** | Google Play bloque les mises à jour sans support 16 Ko à partir du **1er février 2027**. | Chaque `.so` 64 bits livré par un plugin (aussi dans les `.aar`) est aligné sur 16 Ko ; NDK plus ancien que r28 ; AGP de l'app ≥ 8.5.1. |
 | **AGP 9 et Kotlin intégré** | Un seul plugin qui applique encore `kotlin-android` casse tout le build Android dès que le Kotlin intégré est activé. | Plugin Gradle Kotlin appliqué (toujours, sous condition, ou seulement quand le Kotlin intégré est désactivé), `kotlinOptions`, `kotlin-android-extensions`, `namespace` manquant, ancienne API des variantes, et le module de ton app. |
-| **Swift Package Manager** | SwiftPM est le mode par défaut depuis Flutter 3.44 ; le registre CocoaPods est en lecture seule depuis le 2 décembre 2026. | `Package.swift` au bon endroit, dépendance `FlutterFramework`, version iOS minimale du plugin comparée à celle de ton app, pods CocoaPods encore tirés. |
+| **Swift Package Manager** | SwiftPM est le mode par défaut depuis Flutter 3.44 ; le registre CocoaPods est en lecture seule depuis le 2 décembre 2026. | `Package.swift` au bon endroit, version iOS minimale du plugin comparée à celle de ton app, pods CocoaPods encore tirés (la dépendance `FlutterFramework`, facultative pour une app, n'est signalée qu'aux auteurs de plugins). |
 | **material_ui / cupertino_ui** | Material et Cupertino du SDK sont dépréciés depuis Flutter 3.50. | Imports et réexports de `package:flutter/material.dart` et `cupertino.dart`, dans ton app et dans chaque dépendance. |
 
 ### Démarrage rapide
@@ -174,7 +174,7 @@ Copie [`skills/flutter-ready`](skills/flutter-ready/SKILL.md) dans le dossier de
 
 ### L'état de l'écosystème
 
-Sur 359 plugins populaires analysés le 24 décembre 2026 : 20 bloquent le Kotlin intégré, 11 n'ont pas de `Package.swift`, 45 ont un `Package.swift` sans `FlutterFramework`, et 57 importent encore Material du SDK.
+Sur 359 plugins populaires analysés le 24 décembre 2026 : 20 bloquent le Kotlin intégré, 11 n'ont pas de `Package.swift`, 45 ont un `Package.swift` sans `FlutterFramework` (facultatif pour une app), et 57 importent encore Material du SDK.
 
 ### Open source et suite
 

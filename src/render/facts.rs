@@ -125,12 +125,12 @@ pub(super) fn summary_line(r: &ScanReport, m: Migration) -> SummaryLine {
     let mut parts = Vec::new();
     if m == Migration::MaterialUi && t.blocker == 0 && (t.app_affected || t.packages_affected > 0) {
         let who = match (t.app_affected, t.packages_affected) {
-            (true, 0) => "the app still imports".to_string(),
-            (true, n) => format!("app + {} still import", plural(n, "package", "packages")),
-            (false, 1) => "1 package still imports".to_string(),
-            (false, n) => format!("{n} packages still import"),
+            (true, 0) => "the app uses".to_string(),
+            (true, n) => format!("app + {} use", plural(n, "package", "packages")),
+            (false, 1) => "1 package uses".to_string(),
+            (false, n) => format!("{n} packages use"),
         };
-        parts.push((format!("{who} SDK Material (deprecated, still builds)"), Status::NotApplicable));
+        parts.push((format!("{who} SDK Material (deprecated)"), Status::NotApplicable));
     } else {
         if t.blocker > 0 {
             parts.push((plural(t.blocker, "blocker", "blockers"), Status::Blocker));
@@ -152,8 +152,10 @@ pub(super) fn summary_line(r: &ScanReport, m: Migration) -> SummaryLine {
     SummaryLine { status, parts }
 }
 
-/// The table keeps the app, plugins with native code and anything blocked;
-/// pure Dart packages with only material_ui warnings are left to their section.
+/// The table keeps the app, plugins with something checked on their native
+/// side (16 KB, AGP 9, SwiftPM) and anything blocked. Rows that would show
+/// only "not concerned" (a Linux-only or web-only plugin) and packages with
+/// only material_ui warnings (they have their own section) are left out.
 pub(super) fn in_table(p: &PackageReport, all: bool) -> bool {
     if all || is_app(p) {
         return true;
@@ -161,9 +163,8 @@ pub(super) fn in_table(p: &PackageReport, all: bool) -> bool {
     if p.error.is_some() {
         return false;
     }
-    !p.native_platforms.is_empty()
-        || Migration::ALL.iter().any(|&m| p.status(m) == Status::Blocker)
-        || [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm].iter().any(|&m| p.status(m) >= Status::Unknown)
+    Migration::ALL.iter().any(|&m| p.status(m) == Status::Blocker)
+        || [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm].iter().any(|&m| p.status(m) >= Status::Ready)
 }
 
 /// What upgrading a blocked package would do, with the status that colors it
@@ -266,12 +267,30 @@ pub(super) fn material(r: &ScanReport) -> Option<Material<'_>> {
 
 /// Findings listed one per line under "Warnings": warnings and unknowns,
 /// material_ui excepted (it has its own section).
-pub(super) fn warning_rows(r: &ScanReport) -> Vec<(&PackageReport, &Finding)> {
-    all_reports(r)
-        .filter(|p| p.error.is_none())
-        .flat_map(|p| p.findings.iter().map(move |f| (p, f)))
-        .filter(|(_, f)| matches!(f.status, Status::Warning | Status::Unknown) && f.migration != Migration::MaterialUi)
-        .collect()
+pub(super) fn warning_rows(r: &ScanReport) -> Vec<(&PackageReport, &Finding, String)> {
+    let mut rows: Vec<(&PackageReport, &Finding, String)> = Vec::new();
+    for p in all_reports(r).filter(|p| p.error.is_none()) {
+        for f in p
+            .findings
+            .iter()
+            .filter(|f| matches!(f.status, Status::Warning | Status::Unknown) && f.migration != Migration::MaterialUi)
+        {
+            // `ios: X` and `macos: X` from the same rule become `ios, macos: X`.
+            if let Some((platform, rest)) = f.title.split_once(": ")
+                && let Some(last) = rows.last_mut()
+                && std::ptr::eq(last.0, p)
+                && last.1.rule == f.rule
+                && let Some((platforms, last_rest)) = last.2.split_once(": ")
+                && last_rest == rest
+                && !platform.contains(' ')
+            {
+                last.2 = format!("{platforms}, {platform}: {rest}");
+                continue;
+            }
+            rows.push((p, f, f.title.clone()));
+        }
+    }
+    rows
 }
 
 /// Packages with at least one blocker, the app first.

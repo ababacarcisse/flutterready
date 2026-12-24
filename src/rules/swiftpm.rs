@@ -3,7 +3,8 @@
 //! Source: docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors.
 //! Since Flutter 3.44 SwiftPM is the default; a plugin supports it with
 //! `<ios|macos|darwin>/<plugin_name>/Package.swift` depending on
-//! `FlutterFramework` (Flutter 3.41+). Plugins without it stay on CocoaPods,
+//! `FlutterFramework` (Flutter 3.41+, optional: apps build without it). Plugins
+//! without a Package.swift stay on CocoaPods,
 //! whose trunk became read-only on 2 December 2026.
 
 use super::{RuleContext, Ver};
@@ -85,10 +86,11 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -> 
                 if !text.contains("FlutterFramework") {
                     out.push(finding(
                         "SPM-NO-FLUTTERFRAMEWORK",
-                        Status::Warning,
-                        format!("{platform}: Package.swift does not depend on FlutterFramework"),
-                        "The current template adds .package(name: \"FlutterFramework\", path: \"../FlutterFramework\") \
-                         (Flutter 3.41+). Older SwiftPM layouts may break on newer Flutter versions."
+                        Status::Ready,
+                        format!("{platform}: Package.swift does not declare FlutterFramework (optional for apps)"),
+                        "Apps build with it as is: Flutter only warns the plugin's author, when building the plugin's \
+                         own example app. The current plugin template adds FlutterFramework, which needs Flutter 3.41+, \
+                         so plugins that still support older Flutter versions leave it out."
                             .into(),
                         vec![Evidence::file(&path)],
                     ));

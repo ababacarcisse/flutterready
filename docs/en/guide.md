@@ -102,7 +102,11 @@ Run `ready explain AGP9-KGP-APPLIED` to read what the rule means, how to fix it 
 
 **Warnings**, one line each, and **material_ui**, which sums up your app's imports in one line and lists the packages that still import Material from the SDK (with the version that fixes them, when there is one). Packages that could not be read are listed under **Problems**.
 
-**The plan.** An ordered list of steps with the commands to run. The order is: 16 KB pages first (because of the Google Play deadline), then AGP 9 and built-in Kotlin, then Swift Package Manager, then material_ui. Steps marked as blocking must be done before you turn the migration on.
+**The plan.** An ordered list of steps with the commands to run. The order is: upgrade Flutter if yours is older than 3.50.2, then one step that upgrades every package whose newer version fixes something (one line per package: versions, what it fixes, and for a transitive package the direct dependency it comes through), then 16 KB pages (because of the Google Play deadline), AGP 9 and built-in Kotlin, Swift Package Manager, and material_ui. Steps marked as blocking must be done before you turn the migration on.
+
+The upgrade step starts with a `--dry-run` command: it changes nothing and shows whether pub can resolve. If it fails, pub names the constraint in the way; the plan lists the packages your `pubspec.yaml` pins to an exact version, the usual cause. Add the one pub names to both commands.
+
+**The notes.** Packages used only by your tests, and packages that come pinned with the Flutter SDK (for example `leak_tracker_flutter_testing`, which arrives through `flutter_test` when a package such as flutter_riverpod depends on it), are left out of the report: you cannot change them, and upgrading Flutter updates the second kind. A note counts them and names those with findings; `--include-dev` shows them.
 
 Packages that are pure Dart and have nothing to report are hidden. `ready scan --all` shows them; `ready scan --verbose` shows every finding, ready ones included, with up to ten lines of evidence. Colors follow your terminal (`NO_COLOR=1` or `--no-color` turns them off); `--ascii` replaces the symbols with `[OK] [!!] [XX] [?] -` for terminals that cannot show them.
 
@@ -118,7 +122,7 @@ AGP 9 compiles Kotlin itself ("built-in Kotlin"). Plugins must stop applying the
 
 ### Swift Package Manager (iOS and macOS)
 
-A plugin supports SwiftPM when it has a `Package.swift` file in `ios/<plugin_name>/`, `macos/<plugin_name>/` or `darwin/<plugin_name>/`. Plugins without it only work through CocoaPods. FlutterReady also checks that `Package.swift` depends on `FlutterFramework`, and compares the minimum iOS version the plugin needs with your app's deployment target: with SwiftPM, a plugin that needs iOS 14 will not build in an app that targets iOS 12.
+A plugin supports SwiftPM when it has a `Package.swift` file in `ios/<plugin_name>/`, `macos/<plugin_name>/` or `darwin/<plugin_name>/`. Plugins without it only work through CocoaPods. FlutterReady also notes when `Package.swift` does not declare `FlutterFramework` (the current plugin template adds it, but apps build without it, so this is information for plugin authors, not a warning), and compares the minimum iOS version the plugin needs with your app's deployment target: with SwiftPM, a plugin that needs iOS 14 will not build in an app that targets iOS 12.
 
 ### material_ui and cupertino_ui
 
@@ -128,7 +132,7 @@ A plugin supports SwiftPM when it has a `Package.swift` file in `ios/<plugin_nam
 
 For a plugin that blocks a migration you have four options, from best to worst:
 
-1. **Upgrade it.** `ready scan --online` tells you when a newer version is ready. The plan gives the command, for example `flutter pub upgrade --major-versions camera_legacy`. Read the plugin's changelog: a major version can change its API.
+1. **Upgrade it.** `ready scan --online` tells you when a newer version is ready. The plan gives the commands, for example `flutter pub upgrade --major-versions --dry-run camera_legacy` and then the same without `--dry-run`. Read the plugin's changelog: a major version can change its API.
 2. **Wait or ask.** Open an issue on the plugin's repository with the rule's official guide (`ready explain <RULE>` prints the link).
 3. **Replace it** with an alternative plugin that is ready.
 4. **Fork it.** Apply the fix from `ready explain <RULE>` in your fork, then use it with `dependency_overrides` and a Git URL in your `pubspec.yaml`. Send the fix upstream so you can drop the fork later.

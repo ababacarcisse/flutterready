@@ -35,6 +35,8 @@ pub struct Pubspec {
     pub platforms: BTreeMap<String, PlatformEntry>,
     /// `flutter: config: enable-swift-package-manager: false` in an app pubspec.
     pub swift_pm_disabled: bool,
+    /// Dependencies pinned to one exact version (`pdf: 3.12.0`), sorted by name.
+    pub pinned: Vec<(String, String)>,
 }
 
 impl Pubspec {
@@ -47,6 +49,7 @@ impl Pubspec {
             flutter_constraint: yaml::scalar_string(&y["environment"]["flutter"]),
             dependencies: keys(&y["dependencies"]),
             dev_dependencies: keys(&y["dev_dependencies"]),
+            pinned: pinned(&y["dependencies"]),
             ..Default::default()
         };
         let flutter = &y["flutter"];
@@ -90,6 +93,27 @@ fn keys(y: &Yaml) -> Vec<String> {
     y.as_hash().map(|h| h.keys().filter_map(|k| k.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
+/// Dependencies whose constraint is a bare version such as `3.12.0` (or
+/// `version: 3.12.0` under a hosted entry): no `^`, range or `any`.
+fn pinned(y: &Yaml) -> Vec<(String, String)> {
+    let Some(h) = y.as_hash() else { return vec![] };
+    let mut out: Vec<(String, String)> = h
+        .iter()
+        .filter_map(|(k, v)| {
+            let name = k.as_str()?;
+            let c = yaml::scalar_string(v).or_else(|| yaml::scalar_string(&v["version"]))?;
+            let c = c.trim().trim_start_matches('=').trim();
+            let exact = !c.is_empty()
+                && c.chars().next().is_some_and(|ch| ch.is_ascii_digit())
+                && !c.contains([' ', '<', '>', '^'])
+                && crate::rules::Ver::parse(c).is_some();
+            exact.then(|| (name.to_string(), c.to_string()))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
 fn platform_entry(v: &Yaml) -> PlatformEntry {
     PlatformEntry {
         plugin_class: yaml::scalar_string(&v["pluginClass"]).filter(|s| !s.is_empty() && s != "none"),
@@ -104,6 +128,19 @@ fn platform_entry(v: &Yaml) -> PlatformEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_exact_pins() {
+        let p = Pubspec::parse(
+            "name: app\ndependencies:\n  pdf: 3.12.0\n  image: '4.10.2'\n  intl: ^0.20.2\n  path: '>=1.0.0 <2.0.0'\n  \
+             crypto: any\n  http:\n    hosted: https://pub.dev\n    version: 1.2.0\n  flutter:\n    sdk: flutter\n",
+        )
+        .unwrap();
+        assert_eq!(
+            p.pinned,
+            vec![("http".into(), "1.2.0".into()), ("image".into(), "4.10.2".into()), ("pdf".into(), "3.12.0".into())]
+        );
+    }
 
     #[test]
     fn federated_app_facing_plugin_has_no_native_code() {

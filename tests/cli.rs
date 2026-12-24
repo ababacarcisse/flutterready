@@ -123,12 +123,12 @@ fn index_turns_blockers_into_upgrades() {
     let r = scan_json(&["--index", index.to_str().unwrap()]);
     assert_eq!(pkg(&r, "camera_legacy")["latest"]["version"], "0.11.2");
     let plan = r["plan"].as_array().unwrap();
-    let upgrade = plan
-        .iter()
-        .find(|s| s["migration"] == "agp9" && s["title"].as_str().unwrap().starts_with("Upgrade"))
-        .expect("an upgrade step for AGP 9");
-    assert_eq!(upgrade["packages"], serde_json::json!(["camera_legacy"]));
-    assert!(upgrade["commands"][0].as_str().unwrap().contains("--major-versions camera_legacy"));
+    let upgrade = plan.iter().find(|s| s["kind"] == "upgrade").expect("an upgrade step");
+    assert_eq!(upgrade["order"], 2, "right after the Flutter step");
+    let cam = upgrade["upgrades"].as_array().unwrap().iter().find(|u| u["package"] == "camera_legacy").unwrap();
+    assert_eq!(cam["to"], "0.11.2");
+    assert!(cam["fixes"].as_array().unwrap().contains(&serde_json::json!("agp9")), "{cam}");
+    assert!(upgrade["commands"].as_array().unwrap().iter().any(|c| c.as_str().unwrap().contains("--dry-run")));
     // scanner_sdk's latest is the same version: it stays a blocker with no upgrade.
     let stuck = plan
         .iter()
@@ -205,12 +205,11 @@ fn sama_like_latest_with_nothing_to_report_is_an_upgrade() {
     assert_eq!(widgets["latest"]["version"], "1.0.5");
     assert_eq!(widgets["latest"]["summary"]["material_ui"], "not_applicable");
     let plan = r["plan"].as_array().unwrap();
-    let upgrade = plan
-        .iter()
-        .find(|s| s["migration"] == "material_ui" && s["title"].as_str().unwrap().starts_with("Upgrade"))
-        .expect("a material_ui upgrade step");
+    let upgrade = plan.iter().find(|s| s["kind"] == "upgrade").expect("an upgrade step");
     assert_eq!(upgrade["packages"], serde_json::json!(["widgets_like"]));
-    assert!(upgrade["detail"].as_str().unwrap().contains("widgets_like 1.0.4 -> 1.0.5"));
+    assert_eq!(upgrade["upgrades"][0]["from"], "1.0.4");
+    assert_eq!(upgrade["upgrades"][0]["to"], "1.0.5");
+    assert_eq!(upgrade["upgrades"][0]["fixes"], serde_json::json!(["material_ui"]));
     assert!(!plan.iter().any(|s| s["migration"] == "material_ui"
         && s["packages"].as_array().is_some_and(|p| p.iter().any(|n| n == "widgets_like"))
         && s["title"].as_str().unwrap().contains("no ready version")));
@@ -353,4 +352,58 @@ fn copy_dir(from: &Path, to: &Path) {
             std::fs::copy(e.path(), dest).unwrap();
         }
     }
+}
+
+/// Copies a fixture directory tree (files only, no symlinks).
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn packages_pinned_by_the_flutter_sdk_are_left_out() {
+    // Like flutter_riverpod 3.x, widgets_like lists flutter_test under
+    // `dependencies`: leak_tracker_flutter_testing then ships, but only
+    // through an SDK package that pins its version.
+    let tmp = tempfile::tempdir().unwrap();
+    for dir in ["sama_like", "sama_like_sdk", "sama_like_cache"] {
+        copy_tree(&fixtures().join(dir), &tmp.path().join(dir));
+    }
+    let pubspec = tmp.path().join("sama_like_cache/hosted/pub.dev/widgets_like-1.0.4/pubspec.yaml");
+    let text = std::fs::read_to_string(&pubspec).unwrap();
+    std::fs::write(&pubspec, text.replace("  meta: ^1.15.0", "  meta: ^1.15.0\n  flutter_test:\n    sdk: flutter"))
+        .unwrap();
+    let run = |extra: &[&str]| -> Value {
+        let out = bin()
+            .args(["scan", "--format", "json", "--pub-cache"])
+            .arg(tmp.path().join("sama_like_cache"))
+            .args(extra)
+            .arg(tmp.path().join("sama_like"))
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let r = run(&[]);
+    assert!(!has_pkg(&r, "leak_tracker_flutter_testing"));
+    let notes: Vec<&str> = r["notes"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
+    let note = notes.iter().find(|n| n.starts_with("1 package comes with the Flutter SDK")).expect("a note");
+    assert!(
+        note.contains("leak_tracker_flutter_testing (through flutter_test, which widgets_like depends on) has material_ui findings"),
+        "{note}"
+    );
+    // meta ships through widgets_like itself, so it is an ordinary transitive package.
+    assert_eq!(pkg(&r, "meta")["dependency"], "transitive");
+    assert_eq!(pkg(&r, "meta")["via"], serde_json::json!(["widgets_like"]));
+
+    let r = run(&["--include-dev"]);
+    assert_eq!(pkg(&r, "leak_tracker_flutter_testing")["dependency"], "with_flutter");
 }

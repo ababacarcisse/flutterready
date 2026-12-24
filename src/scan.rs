@@ -18,7 +18,8 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Default)]
 pub struct ScanOptions {
     pub project: PathBuf,
-    /// Also analyse `direct dev` dependencies (they do not ship in the app).
+    /// Also analyse packages that do not ship in the app (dev dependencies)
+    /// or that come pinned with the Flutter SDK.
     pub include_dev: bool,
     /// Query pub.dev for newer versions of packages that are not ready.
     pub online: bool,
@@ -52,6 +53,7 @@ pub fn report_for(
         findings,
         latest: None,
         error: None,
+        via: vec![],
     }
 }
 
@@ -68,6 +70,7 @@ fn error_report(p: &LockedPackage, msg: String) -> PackageReport {
         findings: vec![],
         latest: None,
         error: Some(msg),
+        via: vec![],
     }
 }
 
@@ -185,6 +188,49 @@ fn shipping<'a>(roots: &'a [String], deps_of: impl Fn(&str) -> Option<Option<&'a
     }
 }
 
+/// Packages reachable from `roots` through `dependencies`, never entering a
+/// package in `skip` (the Flutter SDK packages).
+fn reachable<'a>(
+    roots: impl IntoIterator<Item = &'a str>,
+    skip: &HashSet<&str>,
+    deps_of: &impl Fn(&str) -> Option<&'a [String]>,
+) -> HashSet<&'a str> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut todo: Vec<&str> = roots.into_iter().filter(|n| !skip.contains(n)).collect();
+    while let Some(name) = todo.pop() {
+        if !seen.insert(name) {
+            continue;
+        }
+        if let Some(deps) = deps_of(name) {
+            todo.extend(deps.iter().map(String::as_str).filter(|n| !skip.contains(n)));
+        }
+    }
+    seen
+}
+
+/// Why a package skipped as `with_flutter` is in the graph, for example
+/// `leak_tracker_flutter_testing (through flutter_test, which flutter_riverpod depends on)`.
+fn with_flutter_reason<'a>(
+    name: &str,
+    sdk: &HashSet<&str>,
+    shipping_no_sdk: &HashSet<&str>,
+    deps_of: &impl Fn(&str) -> Option<&'a [String]>,
+) -> String {
+    let mut sdk_parents: Vec<&str> =
+        sdk.iter().copied().filter(|s| deps_of(s).is_some_and(|d| d.iter().any(|x| x == name))).collect();
+    sdk_parents.sort();
+    let Some(parent) = sdk_parents.iter().find(|s| **s != "flutter").or(sdk_parents.first()) else {
+        return name.to_string();
+    };
+    let mut users: Vec<&str> =
+        shipping_no_sdk.iter().copied().filter(|u| deps_of(u).is_some_and(|d| d.iter().any(|x| x == parent))).collect();
+    users.sort();
+    match users.first() {
+        Some(u) => format!("{name} (through {parent}, which {u} depends on)"),
+        None => format!("{name} (through {parent})"),
+    }
+}
+
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
@@ -221,6 +267,25 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
         by_name.get(name).map(|l| l.pubspec().map(|ps| ps.dependencies.as_slice()))
     });
 
+    // Packages that ship only because a Flutter SDK package (flutter_test,
+    // flutter_localizations...) depends on them: the SDK pins their version.
+    let deps_of = |name: &str| by_name.get(name).and_then(|l| l.pubspec()).map(|ps| ps.dependencies.as_slice());
+    let sdk: HashSet<&str> = locked.iter().filter(|p| p.source == SourceKind::Sdk).map(|p| p.name.as_str()).collect();
+    let roots: Vec<&str> = app_pubspec.dependencies.iter().map(String::as_str).collect();
+    let shipping_no_sdk = reachable(roots.iter().copied(), &sdk, &deps_of);
+    // Direct dependencies that pull in each transitive package.
+    let mut via: HashMap<&str, Vec<String>> = HashMap::new();
+    for root in roots.iter().copied().filter(|r| !sdk.contains(r)) {
+        for reached in reachable([root], &sdk, &deps_of) {
+            if reached != root {
+                via.entry(reached).or_default().push(root.to_string());
+            }
+        }
+    }
+    for v in via.values_mut() {
+        v.sort();
+    }
+
     // Phase 2 (parallel): analyse the packages that ship, or all with --include-dev.
     let mut skipped = 0usize;
     let mut selected: Vec<(&LockedPackage, &Located, DependencyKind)> = Vec::new();
@@ -233,8 +298,12 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
             (Shipping::Known(s), DependencyKind::DirectDev) if s.contains(&p.name) => DependencyKind::Transitive,
             (_, DependencyKind::DirectDev) => DependencyKind::DirectDev,
             (Shipping::Known(s), _) if !s.contains(&p.name) => DependencyKind::DevOnly,
+            (Shipping::Known(_), DependencyKind::Transitive) if !shipping_no_sdk.contains(p.name.as_str()) => {
+                DependencyKind::WithFlutter
+            }
             (_, d) => d.clone(),
         };
+
         let dev = matches!(dependency, DependencyKind::DirectDev | DependencyKind::DevOnly);
         if dev && !opts.include_dev {
             skipped += 1;
@@ -244,6 +313,18 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     }
     let mut packages: Vec<PackageReport> =
         selected.par_iter().map(|(p, l, dep)| analyze_located(p, l, dep.clone(), &ctx)).collect();
+    for p in packages.iter_mut().filter(|p| p.dependency == DependencyKind::Transitive) {
+        p.via = via.get(p.name.as_str()).cloned().unwrap_or_default();
+    }
+    // Packages pinned by the Flutter SDK are analysed (cheap) but only listed
+    // with --include-dev: the app cannot change their version.
+    let mut with_flutter: Vec<PackageReport> = Vec::new();
+    if !opts.include_dev {
+        let (pinned, rest): (Vec<_>, Vec<_>) =
+            packages.into_iter().partition(|p| p.dependency == DependencyKind::WithFlutter);
+        packages = rest;
+        with_flutter = pinned;
+    }
     packages.sort_by(|a, b| a.name.cmp(&b.name));
 
     let mut notes = Vec::new();
@@ -261,6 +342,34 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
             if skipped == 1 { "was" } else { "were" },
             if skipped == 1 { "it" } else { "them" },
         ));
+    }
+    if !with_flutter.is_empty() {
+        let n = with_flutter.len();
+        let mut note = format!(
+            "{} with the Flutter SDK and {} left out: Flutter pins {}, so upgrading Flutter updates {}.",
+            plural(n, "package comes", "packages come"),
+            if n == 1 { "was" } else { "were" },
+            if n == 1 { "its version" } else { "their versions" },
+            if n == 1 { "it" } else { "them" },
+        );
+        let flagged: Vec<String> = with_flutter
+            .iter()
+            .filter(|p| p.error.is_none() && p.worst() >= Status::Warning)
+            .map(|p| {
+                let what: Vec<&str> =
+                    Migration::ALL.into_iter().filter(|&m| p.status(m) >= Status::Warning).map(|m| m.short()).collect();
+                format!(
+                    "{} has {} findings",
+                    with_flutter_reason(&p.name, &sdk, &shipping_no_sdk, &deps_of),
+                    what.join(" and ")
+                )
+            })
+            .collect();
+        if !flagged.is_empty() {
+            note.push_str(&format!(" Among them, {}.", flagged.join("; ")));
+        }
+        note.push_str(&format!(" --include-dev shows {}.", if n == 1 { "it" } else { "them" }));
+        notes.push(note);
     }
     if let Shipping::Unknown(unreadable) = &ship {
         let mut shown: Vec<&str> = unreadable.iter().take(3).map(String::as_str).collect();
@@ -303,6 +412,7 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
 
     let totals = totals(&packages);
     let mut report = ScanReport {
+        schema_version: SCHEMA_VERSION,
         tool: "flutterready".into(),
         tool_version: crate::TOOL_VERSION.into(),
         rules_version: crate::RULES_VERSION.into(),

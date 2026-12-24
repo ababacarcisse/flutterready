@@ -154,9 +154,12 @@ pub enum DependencyKind {
     DirectDev,
     DirectOverridden,
     Transitive,
-    /// Reachable only through dev_dependencies (for example through flutter_test):
-    /// it does not ship in the app.
+    /// Reachable only through dev_dependencies: it does not ship in the app.
     DevOnly,
+    /// Reachable only through Flutter SDK packages (for example
+    /// leak_tracker_flutter_testing, through flutter_test): the SDK pins its
+    /// version, so upgrading Flutter is the only way to change it.
+    WithFlutter,
     Root,
 }
 
@@ -188,6 +191,10 @@ pub struct PackageReport {
     /// A problem that stopped the analysis of this package (not found, unreadable).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// For a transitive package: the app's direct dependencies that pull it
+    /// in, so the parent to upgrade is known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<String>,
 }
 
 impl Latest {
@@ -255,6 +262,10 @@ pub struct ProjectInfo {
     pub swift_pm_integrated: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swift_pm_disabled_in_pubspec: Option<bool>,
+    /// Dependencies that pubspec.yaml pins to one exact version: they often
+    /// stop `flutter pub upgrade` from resolving.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pinned_dependencies: BTreeMap<String, String>,
 }
 
 /// Counts of packages per status, per migration.
@@ -265,10 +276,43 @@ pub struct Totals {
     pub per_migration: BTreeMap<Migration, BTreeMap<Status, usize>>,
 }
 
+/// What a plan step is about.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum StepKind {
+    /// Upgrading the Flutter SDK itself.
+    Flutter,
+    /// Upgrading packages to versions that fix findings (see `upgrades`).
+    Upgrade,
+    /// A step of one migration (see `migration`).
+    #[default]
+    Migration,
+}
+
+/// One package to upgrade, with what the newer version fixes.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PackageUpgrade {
+    pub package: String,
+    pub from: String,
+    pub to: String,
+    /// True for a dependency listed in the app's pubspec.yaml.
+    pub direct: bool,
+    /// Migrations that the newer version makes ready.
+    pub fixes: Vec<Migration>,
+    /// Migrations still not ready in the newer version.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub still_open: Vec<Migration>,
+    /// For a transitive package: the direct dependencies that pull it in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<String>,
+}
+
 /// One step of the migration plan.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PlanStep {
     pub order: usize,
+    #[serde(default)]
+    pub kind: StepKind,
     /// The migration this step belongs to; `None` for general steps such as
     /// upgrading Flutter itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -282,11 +326,25 @@ pub struct PlanStep {
     pub detail: String,
     /// True when the step is required before the migration can be switched on.
     pub blocking: bool,
+    /// For an `upgrade` step: each package, its target version and what it fixes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub upgrades: Vec<PackageUpgrade>,
+}
+
+/// Current version of the `ready scan --format json` layout.
+pub const SCHEMA_VERSION: u32 = 2;
+
+fn schema_version() -> u32 {
+    SCHEMA_VERSION
 }
 
 /// The full result of `ready scan`.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct ScanReport {
+    /// Version of this JSON layout. It changes only when a field is removed,
+    /// renamed or changes meaning; new fields can appear at any time.
+    #[serde(default = "schema_version")]
+    pub schema_version: u32,
     pub tool: String,
     pub tool_version: String,
     pub rules_version: String,

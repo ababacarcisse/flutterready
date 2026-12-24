@@ -55,7 +55,7 @@ struct ScanArgs {
     /// FlutterReady index (index.json path or https URL) used to find fixed versions.
     #[arg(long)]
     index: Option<String>,
-    /// Also scan `direct dev` dependencies.
+    /// Also scan packages that do not ship (dev dependencies) and packages pinned by the Flutter SDK.
     #[arg(long)]
     include_dev: bool,
     /// Show every package, including pure Dart ones with nothing to report.

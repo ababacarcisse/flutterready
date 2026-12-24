@@ -4,7 +4,7 @@
 
 use super::facts::{self, all_reports, fixed_by_upgrade, is_app, label, newer, ships};
 use super::sanitize;
-use crate::model::{Finding, Migration, PackageReport, ScanReport, SourceKind, Status};
+use crate::model::{Finding, Migration, PackageReport, ScanReport, SourceKind, Status, StepKind};
 use std::fmt::Write;
 
 const EVIDENCE_PER_FINDING: usize = 2;
@@ -150,7 +150,7 @@ pub fn markdown(r: &ScanReport) -> String {
     let rows = facts::warning_rows(r);
     if !rows.is_empty() {
         let _ = writeln!(o, "\n### Warnings\n");
-        for (p, f) in rows {
+        for (p, f, title) in rows {
             let _ = write!(
                 o,
                 "- {} {} · {} · {} {}",
@@ -158,7 +158,7 @@ pub fn markdown(r: &ScanReport) -> String {
                 package_label(p),
                 f.migration.short(),
                 md_code(&f.rule),
-                md_escape(&f.title)
+                md_escape(&title)
             );
             if fixed_by_upgrade(p, f.migration)
                 && let Some(l) = newer(p)
@@ -203,14 +203,39 @@ pub fn markdown(r: &ScanReport) -> String {
     if !r.plan.is_empty() {
         let _ = writeln!(o, "\n### Plan\n");
         for s in &r.plan {
-            let tag = s.migration.map_or("Flutter", |m| m.short());
+            let tag = match (s.kind, s.migration) {
+                (StepKind::Flutter, _) => "Flutter",
+                (StepKind::Upgrade, _) => "Packages",
+                (_, Some(m)) => m.short(),
+                (_, None) => "Flutter",
+            };
             let _ = writeln!(o, "{}. **[{}]** {}", s.order, tag, md_escape(&s.title));
-            if !s.packages.is_empty() {
+            if !s.packages.is_empty() && s.upgrades.is_empty() {
                 let list: Vec<String> = s.packages.iter().map(|p| md_escape(p)).collect();
                 let _ = writeln!(o, "    - Packages: {}", list.join(", "));
             }
             for cmd in &s.commands {
                 let _ = writeln!(o, "    - {}", md_code(cmd));
+            }
+            for u in &s.upgrades {
+                let fixes: Vec<&str> = u.fixes.iter().map(|m| m.short()).collect();
+                let _ = write!(
+                    o,
+                    "    - {} {} → {}: fixes {}",
+                    md_code(&u.package),
+                    md_escape(&u.from),
+                    md_escape(&u.to),
+                    fixes.join(", ")
+                );
+                if !u.still_open.is_empty() {
+                    let open: Vec<&str> = u.still_open.iter().map(|m| m.short()).collect();
+                    let _ = write!(o, " ({} still open)", open.join(", "));
+                }
+                if !u.via.is_empty() {
+                    let via: Vec<String> = u.via.iter().map(|v| md_escape(v)).collect();
+                    let _ = write!(o, " · via {}", via.join(", "));
+                }
+                let _ = writeln!(o);
             }
             if !s.detail.is_empty() {
                 let _ = writeln!(o, "    - {}", md_escape(&s.detail));

@@ -6,6 +6,7 @@ Key facts:
 - Binary: `ready`. Main commands: `ready scan`, `ready plan`, `ready explain <RULE>`, `ready check <package>`, `ready verify-build`, `ready mcp`, `ready index build`.
 - Statuses: ready, warning, blocker, unknown. Migration ids: page_size_16k, agp9, swift_pm, material_ui.
 - MCP tools: ready_scan, ready_plan, ready_explain, ready_check_package, ready_verify_build.
+- JSON: `schema_version` 2. Plan step kinds: flutter, upgrade (with `upgrades`: package, from, to, fixes, still_open, via), migration. Dependency kinds: direct_main, direct_dev, direct_overridden, transitive, dev_only, with_flutter (pinned by the Flutter SDK). `next_step` (MCP) is where to start.
 - License: Apache-2.0. Index data: CC BY 4.0.
 
 ## Docs

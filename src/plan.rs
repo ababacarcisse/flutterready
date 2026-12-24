@@ -11,7 +11,9 @@
 //! and `flutter gen-l10n` generates material_ui / cupertino_ui delegates from
 //! 3.50.2.
 
-use crate::model::{Migration, PackageReport, PlanStep, ScanReport, SourceKind, Status};
+use crate::model::{
+    DependencyKind, Migration, PackageReport, PackageUpgrade, PlanStep, ScanReport, SourceKind, Status, StepKind,
+};
 use crate::rules::Ver;
 
 /// The Flutter version every step of the plan can rely on.
@@ -31,25 +33,37 @@ impl Builder {
         detail: String,
         blocking: bool,
     ) {
-        self.push_step(Some(migration), title, packages, commands, detail, blocking);
+        self.push_step(PlanStep {
+            order: 0,
+            kind: StepKind::Migration,
+            migration: Some(migration),
+            title,
+            packages,
+            commands,
+            detail,
+            blocking,
+            upgrades: vec![],
+        });
     }
 
-    /// A step that belongs to no single migration, such as upgrading Flutter.
-    fn push_general(&mut self, title: String, commands: Vec<String>, detail: String, blocking: bool) {
-        self.push_step(None, title, vec![], commands, detail, blocking);
+    /// Upgrading Flutter itself.
+    fn push_flutter(&mut self, title: String, commands: Vec<String>, detail: String, blocking: bool) {
+        self.push_step(PlanStep {
+            order: 0,
+            kind: StepKind::Flutter,
+            migration: None,
+            title,
+            packages: vec![],
+            commands,
+            detail,
+            blocking,
+            upgrades: vec![],
+        });
     }
 
-    fn push_step(
-        &mut self,
-        migration: Option<Migration>,
-        title: String,
-        packages: Vec<String>,
-        commands: Vec<String>,
-        detail: String,
-        blocking: bool,
-    ) {
-        let order = self.steps.len() + 1;
-        self.steps.push(PlanStep { order, migration, title, packages, commands, detail, blocking });
+    fn push_step(&mut self, mut step: PlanStep) {
+        step.order = self.steps.len() + 1;
+        self.steps.push(step);
     }
 }
 
@@ -102,7 +116,7 @@ fn flutter_requirements(r: &ScanReport, installed: Option<&str>) -> Vec<String> 
 fn flutter_step(b: &mut Builder, r: &ScanReport) {
     let installed = r.project.flutter_version.as_deref();
     match installed.map(|v| (v, older_than(v, FLUTTER_TARGET))) {
-        Some((v, Some(true))) => b.push_general(
+        Some((v, Some(true))) => b.push_flutter(
             format!("Upgrade Flutter to {FLUTTER_TARGET} or later"),
             vec!["flutter upgrade".into()],
             format!(
@@ -113,7 +127,7 @@ fn flutter_step(b: &mut Builder, r: &ScanReport) {
         ),
         Some((_, Some(false))) => {}
         // Unknown or unreadable version.
-        _ => b.push_general(
+        _ => b.push_flutter(
             format!("Check that Flutter is {FLUTTER_TARGET} or later"),
             vec!["flutter --version".into()],
             format!(
@@ -152,18 +166,115 @@ fn names(ps: &[&PackageReport]) -> Vec<String> {
     ps.iter().map(|p| p.name.clone()).collect()
 }
 
-fn describe_upgrades(ps: &[&PackageReport]) -> String {
-    ps.iter()
-        .map(|p| {
-            format!("{} {} -> {}", p.name, p.version, p.latest.as_ref().map(|l| l.version.as_str()).unwrap_or("?"))
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 /// `1 package`, `3 packages`.
 fn count_packages(n: usize) -> String {
     if n == 1 { "1 package".into() } else { format!("{n} packages") }
+}
+
+/// Migrations where the package is not ready: warnings and blockers.
+fn open_migrations(p: &PackageReport) -> Vec<Migration> {
+    Migration::ALL.into_iter().filter(|&m| p.status(m) >= Status::Warning).collect()
+}
+
+/// Every package whose newer version makes at least one migration ready.
+pub fn upgrades(r: &ScanReport) -> Vec<PackageUpgrade> {
+    r.packages
+        .iter()
+        .filter(|p| p.error.is_none())
+        .filter_map(|p| {
+            let l = p.latest.as_ref().filter(|l| l.version != p.version)?;
+            let open = open_migrations(p);
+            let (fixes, still_open): (Vec<Migration>, Vec<Migration>) =
+                open.into_iter().partition(|&m| l.status(m) <= Status::Ready);
+            if fixes.is_empty() {
+                return None;
+            }
+            Some(PackageUpgrade {
+                package: p.name.clone(),
+                from: p.version.clone(),
+                to: l.version.clone(),
+                direct: matches!(
+                    p.dependency,
+                    DependencyKind::DirectMain | DependencyKind::DirectDev | DependencyKind::DirectOverridden
+                ),
+                fixes,
+                still_open,
+                via: p.via.clone(),
+            })
+        })
+        .collect()
+}
+
+/// One step that upgrades every package whose newer version fixes something,
+/// before the migrations, so that no package is listed twice.
+fn upgrade_step(b: &mut Builder, r: &ScanReport) {
+    let ups = upgrades(r);
+    if ups.is_empty() {
+        return;
+    }
+    let direct: Vec<&str> = ups.iter().filter(|u| u.direct).map(|u| u.package.as_str()).collect();
+    let transitive: Vec<&str> = ups.iter().filter(|u| !u.direct).map(|u| u.package.as_str()).collect();
+    let mut commands = Vec::new();
+    if !direct.is_empty() {
+        // The dry run changes nothing; without it, a failed resolution can
+        // still leave pubspec.yaml rewritten.
+        commands.push(format!("flutter pub upgrade --major-versions --dry-run {}", direct.join(" ")));
+        commands.push(format!("flutter pub upgrade --major-versions {}", direct.join(" ")));
+    }
+    if !transitive.is_empty() {
+        commands.push(format!("flutter pub upgrade {}", transitive.join(" ")));
+    }
+    // Each package and what it fixes is in `upgrades`; the detail is advice.
+    let mut detail = String::new();
+    if ups.iter().any(|u| u.direct) {
+        detail.push_str("A new major version can change APIs: read the changelogs and run your tests.");
+    }
+    let pins = &r.project.pinned_dependencies;
+    let pinned_upgrades: Vec<&str> = direct.iter().copied().filter(|d| pins.contains_key(*d)).collect();
+    let other_pins: Vec<String> =
+        pins.iter().filter(|(n, _)| !direct.contains(&n.as_str())).map(|(n, v)| format!("{n}: {v}")).collect();
+    if !direct.is_empty() && !other_pins.is_empty() {
+        detail.push_str(&format!(
+            " Run the dry run first: pubspec.yaml pins {}, and if pub says one of them blocks the upgrade, add \
+             it to both commands.",
+            other_pins.join(", ")
+        ));
+    } else if !direct.is_empty() {
+        detail.push_str(" Run the dry run first: it changes nothing and names any constraint that blocks the upgrade.");
+    }
+    if !pinned_upgrades.is_empty() {
+        detail.push_str(&format!(
+            " --major-versions replaces the exact pins of {} with ^ constraints.",
+            pinned_upgrades.join(", ")
+        ));
+    }
+    if !transitive.is_empty() {
+        if !detail.is_empty() {
+            detail.push(' ');
+        }
+        detail.push_str(
+            "A transitive package only moves within its parent's constraint: if `flutter pub upgrade` does not \
+             reach the version, upgrade the direct dependency it comes through.",
+        );
+    }
+    let blocking = ups.iter().any(|u| {
+        r.packages
+            .iter()
+            .find(|p| p.name == u.package)
+            .is_some_and(|p| u.fixes.iter().any(|&m| p.status(m) == Status::Blocker))
+    });
+    let packages = ups.iter().map(|u| u.package.clone()).collect();
+    b.push_step(PlanStep {
+        order: 0,
+        kind: StepKind::Upgrade,
+        migration: None,
+        title: format!("Upgrade {} to versions that fix their findings", count_packages(ups.len())),
+        packages,
+        commands,
+        detail,
+        blocking,
+        upgrades: ups,
+    });
 }
 
 fn plugin_steps(
@@ -175,20 +286,7 @@ fn plugin_steps(
     stuck_advice: &str,
 ) -> bool {
     let s = split(&r.packages, m, at_least);
-    if !s.upgradable.is_empty() {
-        let n = names(&s.upgradable);
-        b.push(
-            m,
-            format!("Upgrade {} whose latest version is ready for {}", count_packages(n.len()), m.title()),
-            n.clone(),
-            vec![format!("flutter pub upgrade --major-versions {}", n.join(" "))],
-            format!(
-                "{}. Transitive packages may need their parent upgraded too; check `flutter pub deps` and the changelogs for breaking changes.",
-                describe_upgrades(&s.upgradable)
-            ),
-            true,
-        );
-    }
+    // Packages with a ready newer version are in the upgrade step.
     if !s.stuck.is_empty() {
         let n = names(&s.stuck);
         b.push(
@@ -225,8 +323,9 @@ fn app_has(r: &ScanReport, rule: &str) -> bool {
 pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let mut b = Builder { steps: vec![] };
 
-    // 0. Flutter itself.
+    // 0. Flutter itself, then the packages that a newer version fixes.
     flutter_step(&mut b, r);
+    upgrade_step(&mut b, r);
 
     // 1. 16 KB pages.
     let m = Migration::PageSize16k;
@@ -380,9 +479,35 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         );
     }
     if app_has(r, "MUI-LEGACY-IMPORT") || app_has(r, "MUI-LEGACY-EXPORT") {
-        b.push(m, "Migrate the app's imports to material_ui / cupertino_ui".into(), vec![],
-            vec!["flutter pub add material_ui".into(), "flutter pub add cupertino_ui   # if you use Cupertino".into(), "dart fix --apply --code=migrate_design_widgets".into()],
-            "material_ui / cupertino_ui 1.0 need Flutter 3.47+; the in-SDK libraries are deprecated in 3.50. If you use flutter gen-l10n, use Flutter 3.50.2+, which generates material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still generate the deprecated ones). Restrict flutter_localizations to `show GlobalWidgetsLocalizations` if you get ambiguous_import errors.".into(), false);
+        let mut detail = String::from(
+            "material_ui / cupertino_ui 1.0 need Flutter 3.47+; the in-SDK libraries are deprecated in 3.50. \
+             If you use flutter gen-l10n, use Flutter 3.50.2+, which generates material_ui / cupertino_ui \
+             delegates (3.50.0 and 3.50.1 still generate the deprecated ones). If the analyzer then reports \
+             ambiguous_import for GlobalMaterialLocalizations or GlobalCupertinoLocalizations, import \
+             flutter_localizations with `show GlobalWidgetsLocalizations` and take the other two from \
+             material_ui / cupertino_ui.",
+        );
+        if let Some(f) = r.app.findings.iter().find(|f| f.rule == "MUI-LEGACY-EXPORT") {
+            let files: Vec<&str> = f.evidence.iter().map(|e| e.file.as_str()).collect();
+            detail.push_str(&format!(
+                " dart fix does not rewrite re-exports: change `export 'package:flutter/material.dart'` to \
+                 `export 'package:material_ui/material_ui.dart'` by hand (and cupertino likewise){}.",
+                if files.is_empty() { String::new() } else { format!(", in {}", files.join(", ")) }
+            ));
+        }
+        b.push(
+            m,
+            "Migrate the app's imports to material_ui / cupertino_ui".into(),
+            vec![],
+            vec![
+                "flutter pub add material_ui".into(),
+                "flutter pub add cupertino_ui   # if you use Cupertino".into(),
+                "dart fix --apply --code=migrate_design_widgets".into(),
+                "flutter analyze".into(),
+            ],
+            detail,
+            false,
+        );
     }
     b.steps
 }
@@ -409,6 +534,7 @@ mod tests {
             findings: vec![],
             latest: latest.map(|(v, st)| Latest { version: v.into(), summary: [(m, st)].into_iter().collect() }),
             error: None,
+            via: vec![],
         }
     }
 
@@ -419,6 +545,7 @@ mod tests {
             ..pkg("app", Migration::Agp9, Status::NotApplicable, None)
         };
         ScanReport {
+            schema_version: SCHEMA_VERSION,
             tool: "flutterready".into(),
             tool_version: "0".into(),
             rules_version: "0".into(),
@@ -439,10 +566,15 @@ mod tests {
             pkg("fine", Migration::Agp9, Status::Ready, None),
         ]);
         let plan = build(&r);
+        // The package with a ready newer version is in the one upgrade step.
+        let up = plan.iter().find(|s| s.kind == StepKind::Upgrade).unwrap();
+        assert_eq!(up.title, "Upgrade 1 package to versions that fix their findings");
+        assert_eq!(up.packages, vec!["fixed_later"]);
+        assert_eq!(up.upgrades[0].fixes, vec![Migration::Agp9]);
+        assert!(up.blocking);
+        assert_eq!(up.commands[0], "flutter pub upgrade --major-versions --dry-run fixed_later");
         let agp: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::Agp9)).collect();
-        assert!(agp[0].title.starts_with("Upgrade 1 package"));
-        assert_eq!(agp[0].packages, vec!["fixed_later"]);
-        assert_eq!(agp[1].packages, vec!["still_broken"]);
+        assert_eq!(agp[0].packages, vec!["still_broken"]);
         assert!(agp.last().unwrap().title.contains("Turn on built-in Kotlin"));
         assert!(agp.last().unwrap().detail.contains("only after the steps above"));
         // Orders are 1..n.
@@ -503,10 +635,59 @@ mod tests {
         });
         assert_eq!(p.latest.as_ref().unwrap().worst(), Status::Ready);
         let plan = build(&report(vec![p]));
-        let mui: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::MaterialUi)).collect();
-        assert!(mui[0].title.starts_with("Upgrade 1 package"), "{:?}", mui[0].title);
-        assert_eq!(mui[0].packages, vec!["widgets_like"]);
-        assert!(mui[0].detail.contains("widgets_like 1.0.0 -> 1.0.5"));
+        let up = plan.iter().find(|s| s.kind == StepKind::Upgrade).unwrap();
+        assert_eq!(up.packages, vec!["widgets_like"]);
+        assert_eq!(
+            up.upgrades,
+            vec![PackageUpgrade {
+                package: "widgets_like".into(),
+                from: "1.0.0".into(),
+                to: "1.0.5".into(),
+                direct: true,
+                fixes: vec![Migration::MaterialUi],
+                still_open: vec![],
+                via: vec![],
+            }]
+        );
+        // material_ui alone never blocks.
+        assert!(!up.blocking);
         assert!(!plan.iter().any(|s| s.title.contains("no ready version")));
+    }
+
+    #[test]
+    fn upgrade_step_lists_partial_fixes_pins_and_parents() {
+        let mut direct = pkg("printing", Migration::SwiftPm, Status::Blocker, None);
+        direct.summary.insert(Migration::MaterialUi, Status::Warning);
+        direct.latest = Some(Latest {
+            version: "6.0.0".into(),
+            summary: [(Migration::SwiftPm, Status::Ready), (Migration::MaterialUi, Status::Warning)]
+                .into_iter()
+                .collect(),
+        });
+        let mut transitive =
+            pkg("url_launcher_android", Migration::Agp9, Status::Blocker, Some(("6.3.35", Status::Ready)));
+        transitive.dependency = DependencyKind::Transitive;
+        transitive.via = vec!["url_launcher".into()];
+        let mut r = report(vec![direct, transitive]);
+        r.project.pinned_dependencies =
+            [("pdf".to_string(), "3.12.0".to_string()), ("printing".into(), "5.14.3".into())].into_iter().collect();
+        let plan = build(&r);
+        let up = plan.iter().find(|s| s.kind == StepKind::Upgrade).unwrap();
+        assert_eq!(
+            up.commands,
+            vec![
+                "flutter pub upgrade --major-versions --dry-run printing",
+                "flutter pub upgrade --major-versions printing",
+                "flutter pub upgrade url_launcher_android",
+            ]
+        );
+        assert_eq!(up.upgrades[0].still_open, vec![Migration::MaterialUi]);
+        assert_eq!(up.upgrades[1].via, vec!["url_launcher"]);
+        assert!(up.detail.contains("pubspec.yaml pins pdf: 3.12.0"), "{}", up.detail);
+        assert!(up.detail.contains("replaces the exact pins of printing"), "{}", up.detail);
+        // printing still waits for material_ui, so it stays in that step too.
+        assert!(plan.iter().any(|s| s.migration == Some(Migration::MaterialUi) && s.packages == vec!["printing"]));
+        // Nothing is listed in a migration's own "Upgrade" step any more.
+        assert!(!plan.iter().any(|s| s.kind == StepKind::Migration && s.title.starts_with("Upgrade ")));
     }
 }

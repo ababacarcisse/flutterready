@@ -169,9 +169,9 @@ pub const RULES: &[RuleDoc] = &[
     RuleDoc {
         id: "SPM-NO-FLUTTERFRAMEWORK",
         migration: Migration::SwiftPm,
-        status: Status::Warning,
-        summary: "Package.swift does not depend on FlutterFramework, which the current plugin template requires (Flutter 3.41+).",
-        fix: "Add .package(name: \"FlutterFramework\", path: \"../FlutterFramework\") and the product dependency to the target.",
+        status: Status::Ready,
+        summary: "Package.swift does not declare FlutterFramework. Informational: apps build without it (Flutter 3.50 only warns the plugin's author, in the plugin's example app). The current plugin template adds it, and it needs Flutter 3.41+, so plugins that support older Flutter versions leave it out.",
+        fix: "Nothing to do in an app. Plugin authors whose minimum Flutter is 3.41+ can add .package(name: \"FlutterFramework\", path: \"../FlutterFramework\") and .product(name: \"FlutterFramework\", package: \"FlutterFramework\") to the target.",
         docs: SPM_DOC,
     },
     RuleDoc {
@@ -227,7 +227,7 @@ pub const RULES: &[RuleDoc] = &[
         migration: Migration::MaterialUi,
         status: Status::Warning,
         summary: "Re-exports the in-SDK Material/Cupertino library, so its public API carries SDK Material types.",
-        fix: "Upgrade the package; such packages must migrate before the app can pass material_ui types to them.",
+        fix: "In the app: dart fix does not rewrite re-exports, so change `export 'package:flutter/material.dart'` to `export 'package:material_ui/material_ui.dart'` by hand (cupertino likewise). In a dependency: upgrade it; such packages must migrate before the app can pass material_ui types to them.",
         docs: MUI_DOC,
     },
     RuleDoc {

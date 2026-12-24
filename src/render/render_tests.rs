@@ -4,7 +4,7 @@ use super::layout::width;
 use super::*;
 use crate::model::{
     DependencyKind, Evidence, Finding, Latest, Migration, PackageReport, PlanStep, ProjectInfo, ScanReport, SourceKind,
-    Status, Totals,
+    Status, StepKind, Totals,
 };
 use crate::verify::{Diagnosis, Platform, VerifyResult};
 use std::collections::BTreeMap;
@@ -43,6 +43,7 @@ fn package(name: &str, version: &str, native: bool, findings: Vec<Finding>) -> P
         findings,
         latest: None,
         error: None,
+        via: vec![],
     }
 }
 
@@ -53,12 +54,14 @@ fn latest(version: &str, pairs: &[(Migration, Status)]) -> Option<Latest> {
 fn step(order: usize, migration: Option<Migration>, title: &str, commands: &[&str], detail: &str) -> PlanStep {
     PlanStep {
         order,
+        kind: if migration.is_some() { StepKind::Migration } else { StepKind::Flutter },
         migration,
         title: title.into(),
         packages: vec![],
         commands: commands.iter().map(|c| c.to_string()).collect(),
         detail: detail.into(),
         blocking: true,
+        upgrades: vec![],
     }
 }
 
@@ -67,6 +70,7 @@ fn report(app_findings: Vec<Finding>, packages: Vec<PackageReport>) -> ScanRepor
     app.source = SourceKind::App;
     app.dependency = DependencyKind::Root;
     ScanReport {
+        schema_version: crate::model::SCHEMA_VERSION,
         tool: "flutterready".into(),
         tool_version: "0.2.0".into(),
         rules_version: "2026.12.2".into(),
@@ -247,7 +251,7 @@ fn summary_counts_and_next_step() {
     let s = section(&out, "Summary").join("\n");
     assert!(s.contains("✖  16 KB pages") && s.contains("1 blocker"), "{s}");
     assert!(s.contains("1 blocker · 2 warnings · 2 fixed by upgrading"), "{s}");
-    assert!(s.contains("app + 1 package still import SDK Material"), "{s}");
+    assert!(s.contains("app + 1 package use SDK Material (deprecated)"), "{s}");
     assert!(s.contains("Next step: Upgrade Flutter to 3.50.2 or later"), "{s}");
     // The dev-only blocker does not count: SwiftPM is not concerned.
     assert!(s.contains("Swift Package Manager    not concerned"), "{s}");

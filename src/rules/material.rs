@@ -48,7 +48,14 @@ fn count(n: usize, word: &str) -> String {
     if n == 1 { format!("1 {word}") } else { format!("{n} {word}s") }
 }
 
+/// The replacement packages themselves import the in-SDK libraries on
+/// purpose (the compatibility bridges): they are never a finding.
+const REPLACEMENTS: &[&str] = &["material_ui", "cupertino_ui"];
+
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
+    if REPLACEMENTS.contains(&pubspec.name.as_str()) {
+        return vec![];
+    }
     let dart_files: Vec<&String> = files.under("lib/").filter(|p| p.ends_with(".dart")).collect();
     if dart_files.is_empty() {
         return vec![];
@@ -165,5 +172,21 @@ final s = "import 'package:flutter/material.dart';";
         assert_eq!(import.evidence.len(), MAX_EVIDENCE);
         let export = out.iter().find(|f| f.rule == "MUI-LEGACY-EXPORT").unwrap();
         assert_eq!(export.title, "Re-exports Material/Cupertino from the SDK (2 exports in 2 files)");
+    }
+
+    #[test]
+    fn the_replacement_packages_are_never_flagged() {
+        let mut map = std::collections::BTreeMap::new();
+        map.insert(
+            "lib/src/migration_utility.dart".to_string(),
+            b"import 'package:flutter/material.dart' as legacy;\n".to_vec(),
+        );
+        let files = crate::files::MemFiles::from_map(map);
+        for name in ["material_ui", "cupertino_ui"] {
+            let p = Pubspec { name: name.into(), ..Pubspec::default() };
+            assert!(check(&files, &p).is_empty(), "{name}");
+        }
+        let other = Pubspec { name: "sentry_flutter".into(), ..Pubspec::default() };
+        assert_eq!(check(&files, &other).len(), 1);
     }
 }
