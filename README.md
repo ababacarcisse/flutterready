@@ -104,7 +104,7 @@ Plugin authors can show readiness in their README with the generated badge. [A G
 
 - **Fast:** 359 real plugins (1.5 GB of sources) scanned in 0.07 s.
 - **Consistent:** the local scan and the pub.dev archive analysis give the same result on all 359 plugins ([scripts/real_world_check.py](scripts/real_world_check.py)).
-- **Tested:** 67 unit and end-to-end tests on realistic fixtures (hosted, Git and path dependencies, missing packages).
+- **Tested:** 68 unit and end-to-end tests on realistic fixtures (hosted, Git and path dependencies, missing packages).
 - **Safe on untrusted packages:** no `unsafe` code, archives read in memory with size caps, SHA-256 checked, no symlink following, YAML alias bombs refused, terminal and HTML output escaped. See [the security model](docs/architecture.md#security-model).
 - **Sourced:** every rule links the official Flutter or Android guide it follows.
 - **Private:** `ready scan` works offline and sends nothing anywhere.
