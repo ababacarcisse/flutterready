@@ -19,7 +19,7 @@ Every rule reads a package through the `PackageFiles` trait, so the CLI scan (lo
 | File | Role |
 |---|---|
 | `src/main.rs` | Command line (`clap`), exit codes, output selection. |
-| `src/scan.rs` | `ready scan`: reads `pubspec.lock`, locates packages, runs rules in parallel (`rayon`), adds `latest` info, builds the plan. |
+| `src/scan.rs` | `ready scan` in two phases. Phase 1 reads `pubspec.lock`, locates every package (SDK packages through `package_config.json`) and parses its pubspec, which gives the dependency graph from the app's `dependencies`: a package reachable only from `dev_dependencies` is marked dev-only and skipped unless `--include-dev` (if the graph is incomplete, the package is kept). Phase 2 runs the rules in parallel (`rayon`), adds `latest` info and builds the plan. Paths go through `dunce`, so Windows never shows `\\?\` prefixes. |
 | `src/lockfile.rs` | `pubspec.lock` reader. Validates package names and versions before they are used in paths or URLs. |
 | `src/locate.rs` | Finds package roots: `.dart_tool/package_config.json` first, then the pub cache layout (hosted, git, path). |
 | `src/pubspec.rs` | The parts of `pubspec.yaml` that matter: plugin platforms, `pluginClass`, `ffiPlugin`, `sharedDarwinSource`, dependencies. |

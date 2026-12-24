@@ -249,7 +249,10 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     let mut notes = Vec::new();
     let missing = packages.iter().filter(|p| p.error.as_deref().is_some_and(|e| e.starts_with("not found"))).count();
     if missing > 0 {
-        notes.push(format!("{missing} package(s) were not found locally. Run `flutter pub get` and scan again."));
+        notes.push(format!(
+            "{} not found locally. Run `flutter pub get` and scan again.",
+            plural(missing, "package was", "packages were")
+        ));
     }
     if skipped > 0 {
         notes.push(format!(
@@ -288,7 +291,10 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
             Ok(client) => {
                 let failed = enrich_online(&mut packages, &client);
                 if failed > 0 {
-                    notes.push(format!("{failed} package(s) could not be checked on pub.dev."));
+                    notes.push(format!(
+                        "{} not be checked on pub.dev.",
+                        plural(failed, "package could", "packages could")
+                    ));
                 }
             }
             Err(e) => notes.push(format!("online check skipped: {e:#}")),

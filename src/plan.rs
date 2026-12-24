@@ -161,6 +161,11 @@ fn describe_upgrades(ps: &[&PackageReport]) -> String {
         .join(", ")
 }
 
+/// `1 package`, `3 packages`.
+fn count_packages(n: usize) -> String {
+    if n == 1 { "1 package".into() } else { format!("{n} packages") }
+}
+
 fn plugin_steps(
     b: &mut Builder,
     r: &ScanReport,
@@ -174,7 +179,7 @@ fn plugin_steps(
         let n = names(&s.upgradable);
         b.push(
             m,
-            format!("Upgrade {} package(s) whose latest version is ready for {}", n.len(), m.title()),
+            format!("Upgrade {} whose latest version is ready for {}", count_packages(n.len()), m.title()),
             n.clone(),
             vec![format!("flutter pub upgrade --major-versions {}", n.join(" "))],
             format!(
@@ -188,7 +193,11 @@ fn plugin_steps(
         let n = names(&s.stuck);
         b.push(
             m,
-            format!("{} package(s) {what} and have no ready version yet", n.len()),
+            format!(
+                "{} {what} {} no ready version yet",
+                count_packages(n.len()),
+                if n.len() == 1 { "has" } else { "have" }
+            ),
             n,
             vec![],
             stuck_advice.into(),
@@ -199,7 +208,7 @@ fn plugin_steps(
         let n = names(&s.unknown_latest);
         b.push(
             m,
-            format!("{} package(s) {what}: check for a newer version", n.len()),
+            format!("{} {what}: check for a newer version", count_packages(n.len())),
             n,
             vec!["ready scan --online".into()],
             "Run with --online (or --index) to learn whether a newer release fixes them.".into(),
@@ -236,7 +245,7 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         r,
         m,
         Status::Blocker,
-        "bundle native libraries not aligned to 16 KB",
+        "bundling native libraries not aligned to 16 KB",
         "Ask the maintainers for a build with NDK r28+, or replace the plugin. Google Play blocks app updates without 16 KB support from 1 February 2027.",
     );
     if had_16k || r.packages.iter().any(|p| p.native_platforms.iter().any(|x| x == "android")) {
@@ -268,7 +277,7 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         r,
         m,
         Status::Blocker,
-        "block built-in Kotlin (kotlin-android, missing namespace or removed plugins)",
+        "blocking built-in Kotlin (kotlin-android, missing namespace or removed plugins)",
         "Open an issue upstream with the official migration guide, or fork the plugin, apply the fix (`ready explain AGP9-KGP-APPLIED`) and use it through dependency_overrides with a git URL. Consider an alternative plugin.",
     );
     let blockers_left = had_agp || app_has(r, "APP-KGP-APPLIED");
@@ -329,7 +338,7 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         &spm_view,
         m,
         Status::Blocker,
-        "are not ready for Swift Package Manager",
+        "not ready for Swift Package Manager",
         "They keep a CocoaPods fallback in the app (trunk read-only since 2 December 2026). Prefer an alternative with Package.swift, raise the deployment target if a plugin needs it, or ask the maintainer.",
     );
     if app_has(r, "APP-SPM-DISABLED") {
@@ -366,7 +375,7 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
             r,
             m,
             Status::Warning,
-            "still import the in-SDK Material/Cupertino libraries",
+            "still importing the in-SDK Material/Cupertino libraries",
             "They still build (deprecated, not removed). Until they migrate, wrap the app in MaterialUiCompatibilityBridge (and CupertinoUiCompatibilityBridge for Cupertino) in MaterialApp.builder, with `// ignore: deprecated_member_use`: the bridges are temporary and deprecated by design.",
         );
     }

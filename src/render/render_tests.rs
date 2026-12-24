@@ -123,7 +123,7 @@ fn sample() -> ScanReport {
             "MUI-LEGACY-IMPORT",
             Migration::MaterialUi,
             Status::Warning,
-            "Imports (2 file(s), 2 import(s))",
+            "Imports Material/Cupertino from the SDK (2 imports in 2 files)",
             2,
         )],
     );
@@ -141,10 +141,16 @@ fn sample() -> ScanReport {
             "MUI-LEGACY-IMPORT",
             Migration::MaterialUi,
             Status::Warning,
-            "Imports package:flutter/material.dart or cupertino.dart (467 file(s), 470 import(s))",
+            "Imports Material/Cupertino from the SDK (470 imports in 467 files)",
             5,
         ),
-        finding("MUI-LEGACY-EXPORT", Migration::MaterialUi, Status::Warning, "Re-exports the in-SDK library", 3),
+        finding(
+            "MUI-LEGACY-EXPORT",
+            Migration::MaterialUi,
+            Status::Warning,
+            "Re-exports Material/Cupertino from the SDK (3 exports in 3 files)",
+            3,
+        ),
         finding("APP-AGP-BELOW-9", Migration::Agp9, Status::Warning, "The app uses AGP 8.3.2", 0),
     ];
     report(app, vec![camera, dev, pure, quiet, scanner, vanished])

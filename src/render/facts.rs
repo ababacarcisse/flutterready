@@ -200,16 +200,17 @@ pub(super) fn upgrade_hint(p: &PackageReport, ascii: bool) -> Option<(String, St
     }
 }
 
-/// `(files, imports)` from a title such as `... (3 file(s), 5 import(s))`.
-pub(super) fn import_counts(title: &str) -> Option<(usize, usize)> {
+/// `(files, count)` from a title such as `... (5 imports in 4 files)` or
+/// `... (2 exports in 2 files)`; `word` is `import` or `export`.
+pub(super) fn directive_counts(title: &str, word: &str) -> Option<(usize, usize)> {
     let inner = title.trim_end().rsplit_once(" (")?.1.strip_suffix(')')?;
-    let (files, imports) = inner.split_once(',')?;
+    let (count, files) = inner.split_once(" in ")?;
     let num = |s: &str, word: &str| -> Option<usize> {
         let (n, rest) = s.trim().split_once(' ')?;
         rest.starts_with(word).then_some(())?;
         n.parse().ok()
     };
-    Some((num(files, "file")?, num(imports, "import")?))
+    Some((num(files, "file")?, num(count, word)?))
 }
 
 /// The material_ui section: the app's own imports in one phrase, and the
@@ -229,7 +230,9 @@ pub(super) struct Material<'a> {
 
 pub(super) fn material(r: &ScanReport) -> Option<Material<'_>> {
     let is_mui = |f: &&Finding| f.migration == Migration::MaterialUi && f.status >= Status::Warning;
-    let app: Vec<&Finding> = r.app.findings.iter().filter(is_mui).collect();
+    let mut app: Vec<&Finding> = r.app.findings.iter().filter(is_mui).collect();
+    // Imports first, then re-exports.
+    app.sort_by(|a, b| b.rule.cmp(&a.rule));
     let pkgs: Vec<&PackageReport> =
         r.packages.iter().filter(|p| p.error.is_none() && p.status(Migration::MaterialUi) >= Status::Warning).collect();
     if app.is_empty() && pkgs.is_empty() {
@@ -239,11 +242,14 @@ pub(super) fn material(r: &ScanReport) -> Option<Material<'_>> {
         || pkgs.iter().any(|p| p.status(Migration::MaterialUi) == Status::Blocker);
     let mut parts: Vec<String> = Vec::new();
     for f in &app {
-        match (f.rule.as_str(), import_counts(&f.title)) {
+        match (f.rule.as_str(), directive_counts(&f.title, "import")) {
             ("MUI-LEGACY-IMPORT", Some((files, imports))) => {
                 parts.push(format!("{} in {}", plural(imports, "import", "imports"), plural(files, "file", "files")))
             }
-            ("MUI-LEGACY-EXPORT", _) => parts.push(plural(f.evidence.len().max(1), "re-export", "re-exports")),
+            ("MUI-LEGACY-EXPORT", _) => {
+                let n = directive_counts(&f.title, "export").map_or(f.evidence.len().max(1), |(_, n)| n);
+                parts.push(plural(n, "re-export", "re-exports"))
+            }
             _ => parts.push(f.title.clone()),
         }
     }
@@ -278,12 +284,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_import_counts() {
+    fn reads_directive_counts() {
         assert_eq!(
-            import_counts("Imports package:flutter/material.dart or cupertino.dart (3 file(s), 5 import(s))"),
-            Some((3, 5))
+            directive_counts("Imports Material/Cupertino from the SDK (5 imports in 4 files)", "import"),
+            Some((4, 5))
         );
-        assert_eq!(import_counts("Imports something"), None);
-        assert_eq!(import_counts("x (a file(s), 2 import(s))"), None);
+        assert_eq!(
+            directive_counts("Re-exports Material/Cupertino from the SDK (1 export in 1 file)", "export"),
+            Some((1, 1))
+        );
+        assert_eq!(directive_counts("Imports something", "import"), None);
+        assert_eq!(directive_counts("x (a imports in 2 files)", "import"), None);
+        assert_eq!(directive_counts("x (2 exports in 2 files)", "import"), None);
     }
 }

@@ -114,7 +114,7 @@ pub fn markdown(r: &ScanReport) -> String {
             let _ = write!(o, " {} |", if s == Status::NotApplicable { "" } else { emoji(s) });
         }
         let latest = match &p.latest {
-            Some(l) if l.version == p.version => "latest".to_string(),
+            Some(l) if l.version == p.version => "up to date".to_string(),
             Some(l) => format!("→ {} {}", md_escape(&l.version), emoji(l.worst())),
             None => String::new(),
         };
@@ -122,7 +122,12 @@ pub fn markdown(r: &ScanReport) -> String {
     }
     let hidden = r.packages.iter().filter(|p| !facts::in_table(p, false) && p.error.is_none()).count();
     if hidden > 0 {
-        let _ = writeln!(o, "\n{hidden} package(s) with nothing native to report are not listed.");
+        let _ = writeln!(
+            o,
+            "\n{} with nothing native to report {} not listed.",
+            if hidden == 1 { "1 package".to_string() } else { format!("{hidden} packages") },
+            if hidden == 1 { "is" } else { "are" }
+        );
     }
 
     // Blockers.

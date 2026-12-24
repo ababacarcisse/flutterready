@@ -232,7 +232,7 @@ fn latest_cell(p: &PackageReport, t: Theme, words: bool) -> Option<(String, anst
     }
     let l = p.latest.as_ref()?;
     if l.version == p.version {
-        return Some(("latest".into(), DIM));
+        return Some(("up to date".into(), DIM));
     }
     let w = l.worst();
     let tail = if words { w.label() } else { t.glyph(w) };

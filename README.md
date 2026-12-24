@@ -26,28 +26,38 @@ ready scan --online
 ```
 
 ```
-Package             Version       16KB         AGP9         SwiftPM      material_ui
-shop_app (app)      1.4.0+12      ✖ blocker    ✖ blocker    ·            ▲ warning
-camera_legacy       0.10.5+9      ● ready      ✖ blocker    ✖ blocker    ·
-scanner_sdk         2.1.0         ✖ blocker    ● ready      ✖ blocker    ·
-share_modern        11.0.0        ● ready      ● ready      ✖ blocker    ● ready
+ shop_app 1.4.0+12
+ Flutter >=3.35.0 (pubspec) · AGP 8.3.2 · Gradle 8.4 · iOS 12.0 · SwiftPM in Xcode: no
 
-Details
-  camera_legacy 0.10.5+9
+ Summary
+  ✖  16 KB pages              2 blockers · 1 warning
+  ✖  AGP 9 / built-in Kotlin  3 blockers · 1 warning · 1 fixed by upgrading
+  ✖  Swift Package Manager    4 blockers · 1 fixed by upgrading
+  ▲  material_ui              app + 1 package still import SDK Material (deprecated, still builds)
+  →  Next step: Check that Flutter is 3.50.2 or later
+
+ Plugins with native code
+  Package             Version   16KB       AGP9       SwiftPM    material_ui  Latest
+  shop_app (app)      1.4.0+12  ✖ blocker  ✖ blocker  ·          ▲ warning
+  camera_legacy       0.10.5+9  ● ready    ✖ blocker  ✖ blocker  ·            → 0.11.2 ready
+  scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ·            up to date
+  share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready
+
+ Blockers
+  camera_legacy 0.10.5+9  → upgrade to 0.11.2 (ready)
     ✖ AGP9-KGP-APPLIED  Applies the Kotlin Gradle Plugin (kotlin-android)
-        android/build.gradle:24  apply plugin: 'kotlin-android'
-    → latest 0.11.2 is ready
+      android/build.gradle:24  apply plugin: 'kotlin-android'
 
-Plan
-   1. [16KB] Upgrade the Android Gradle Plugin to 8.5.1 or later
+ Plan  15 steps
+   1  [Flutter]      Check that Flutter is 3.50.2 or later
+   2  [16KB]         Upgrade the Android Gradle Plugin to 8.5.1 or later
    ...
-   6. [AGP9] Upgrade 1 package(s) whose latest version is ready for AGP 9 / built-in Kotlin
-      $ flutter pub upgrade --major-versions camera_legacy
+   7  [AGP9]         Upgrade 1 package whose latest version is ready for AGP 9 / built-in Kotlin
+                     $ flutter pub upgrade --major-versions camera_legacy
    ...
-   9. [SwiftPM] Raise the iOS deployment target to 14.0
 ```
 
-(Output on the fixture app in [`tests/fixtures/legacy_app`](tests/fixtures/legacy_app).)
+(Shortened output on the fixture app in [`tests/fixtures/legacy_app`](tests/fixtures/legacy_app). In a terminal the statuses are in color; `NO_COLOR=1` or `--no-color` turns colors off, `--ascii` swaps the symbols for `[OK] [!!] [XX]`, and piped output is always plain.)
 
 ## What the ecosystem looks like today
 
@@ -104,7 +114,7 @@ Plugin authors can show readiness in their README with the generated badge. [A G
 
 - **Fast:** 359 real plugins (1.5 GB of sources) scanned in 0.07 s.
 - **Consistent:** the local scan and the pub.dev archive analysis give the same result on all 359 plugins ([scripts/real_world_check.py](scripts/real_world_check.py)).
-- **Tested:** 68 unit and end-to-end tests on realistic fixtures (hosted, Git and path dependencies, missing packages).
+- **Tested:** 102 unit and end-to-end tests on realistic fixtures (hosted, Git and path dependencies, missing packages).
 - **Safe on untrusted packages:** no `unsafe` code, archives read in memory with size caps, SHA-256 checked, no symlink following, YAML alias bombs refused, terminal and HTML output escaped. See [the security model](docs/architecture.md#security-model).
 - **Sourced:** every rule links the official Flutter or Android guide it follows.
 - **Private:** `ready scan` works offline and sends nothing anywhere.
@@ -150,7 +160,7 @@ cd mon_app && flutter pub get
 ready scan --online
 ```
 
-Le tableau donne un statut par plugin et par migration : ● prêt, ▲ avertissement (ça marche, mais à planifier), ✖ blocage (à corriger avant d'activer la migration), ? inconnu. Viennent ensuite les preuves (fichier et ligne) et le plan, étape par étape, avec les commandes.
+La sortie commence par un résumé : une ligne par migration et la prochaine étape à faire. Le tableau donne ensuite un statut par plugin et par migration : ● prêt, ▲ avertissement (ça marche, mais à planifier), ✖ blocage (à corriger avant d'activer la migration), ? inconnu. Viennent enfin les preuves (fichier et ligne) et le plan, étape par étape, avec les commandes. Les paquets utilisés seulement par les tests sont mis de côté (`--include-dev` les montre). Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent une sortie lisible.
 
 **Guide complet en français : [docs/fr/guide.md](docs/fr/guide.md)**. Il explique chaque migration avec des mots simples, comment lire les résultats, comment corriger un blocage, la CI, les agents IA et les questions fréquentes.
 
