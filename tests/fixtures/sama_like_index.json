@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "generated_at": "2026-12-24T00:00:00Z",
+  "tool_version": "0.2.0",
+  "rules_version": "2026.12.3",
+  "packages": [
+    {
+      "name": "widgets_like",
+      "version": "1.0.5",
+      "is_plugin": false,
+      "native_platforms": [],
+      "summary": {"page_size_16k": "not_applicable", "agp9": "not_applicable", "swift_pm": "not_applicable", "material_ui": "not_applicable"},
+      "rules": []
+    }
+  ]
+}

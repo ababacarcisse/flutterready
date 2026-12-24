@@ -1,0 +1,7 @@
+name: flutter
+description: A framework for writing Flutter applications
+homepage: https://flutter.dev
+environment:
+  sdk: ^3.10.0-0
+dependencies:
+  meta: 1.17.0

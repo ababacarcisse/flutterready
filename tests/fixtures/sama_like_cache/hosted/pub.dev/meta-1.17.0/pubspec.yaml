@@ -1,0 +1,5 @@
+name: meta
+version: 1.17.0
+description: Annotations used to express developer intentions.
+environment:
+  sdk: ^3.5.0

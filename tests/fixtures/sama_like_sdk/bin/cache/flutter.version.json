@@ -1,0 +1,11 @@
+{
+  "frameworkVersion": "3.38.4",
+  "channel": "stable",
+  "repositoryUrl": "https://github.com/flutter/flutter.git",
+  "frameworkRevision": "0000000000000000000000000000000000000000",
+  "frameworkCommitDate": "2025-12-03 10:00:00 -0800",
+  "engineRevision": "0000000000000000000000000000000000000000",
+  "dartSdkVersion": "3.10.3",
+  "devToolsVersion": "2.51.1",
+  "flutterVersion": "3.38.4"
+}

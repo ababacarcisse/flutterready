@@ -1,0 +1,7 @@
+name: flutter_test
+environment:
+  sdk: ^3.10.0-0
+dependencies:
+  flutter:
+    sdk: flutter
+  leak_tracker_flutter_testing: 3.0.10

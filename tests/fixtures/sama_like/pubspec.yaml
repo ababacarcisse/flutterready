@@ -1,0 +1,16 @@
+name: sama_like
+description: Modeled on a real business app that has not migrated yet.
+publish_to: none
+version: 1.2.0+7
+environment:
+  sdk: ^3.10.0
+dependencies:
+  flutter:
+    sdk: flutter
+  tts_like: ^2.1.0
+  widgets_like: ^1.0.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

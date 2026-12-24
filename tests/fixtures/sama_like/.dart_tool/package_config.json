@@ -1,0 +1,17 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {"name": "flutter", "rootUri": "../../sama_like_sdk/packages/flutter", "packageUri": "lib/", "languageVersion": "3.8"},
+    {"name": "flutter_test", "rootUri": "../../sama_like_sdk/packages/flutter_test", "packageUri": "lib/", "languageVersion": "3.8"},
+    {"name": "leak_tracker_flutter_testing", "rootUri": "../../sama_like_cache/hosted/pub.dev/leak_tracker_flutter_testing-3.0.10", "packageUri": "lib/", "languageVersion": "3.2"},
+    {"name": "meta", "rootUri": "../../sama_like_cache/hosted/pub.dev/meta-1.17.0", "packageUri": "lib/", "languageVersion": "2.12"},
+    {"name": "tts_like", "rootUri": "../../sama_like_cache/hosted/pub.dev/tts_like-2.1.0", "packageUri": "lib/", "languageVersion": "3.0"},
+    {"name": "widgets_like", "rootUri": "../../sama_like_cache/hosted/pub.dev/widgets_like-1.0.4", "packageUri": "lib/", "languageVersion": "3.4"},
+    {"name": "sama_like", "rootUri": "../", "packageUri": "lib/", "languageVersion": "3.10"}
+  ],
+  "generator": "pub",
+  "generatorVersion": "3.10.4",
+  "flutterRoot": "file:///opt/flutter",
+  "flutterVersion": "3.38.4",
+  "pubCache": "file:///home/dev/.pub-cache"
+}

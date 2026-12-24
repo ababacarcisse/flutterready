@@ -1,0 +1,17 @@
+name: tts_like
+version: 2.1.0
+description: Text to speech plugin, Kotlin Gradle Plugin and CocoaPods only.
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.example.tts_like
+        pluginClass: TtsLikePlugin
+      ios:
+        pluginClass: TtsLikePlugin

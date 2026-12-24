@@ -31,6 +31,28 @@ fn scan_json(extra: &[&str]) -> Value {
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
+/// Scans the sama_like fixture, modeled on a real app (Flutter 3.38.4, AGP
+/// 8.11.1, flutter_test as the only dev dependency).
+fn scan_sama(extra: &[&str]) -> Value {
+    let out = bin()
+        .args(["scan", "--format", "json", "--pub-cache"])
+        .arg(fixtures().join("sama_like_cache"))
+        .args(extra)
+        .arg(fixtures().join("sama_like"))
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+fn has_pkg(r: &Value, name: &str) -> bool {
+    r["packages"].as_array().unwrap().iter().any(|p| p["name"] == name)
+}
+
+fn finding<'a>(p: &'a Value, rule: &str) -> &'a Value {
+    p["findings"].as_array().unwrap().iter().find(|f| f["rule"] == rule).unwrap_or_else(|| panic!("{rule} missing"))
+}
+
 fn pkg<'a>(r: &'a Value, name: &str) -> &'a Value {
     r["packages"].as_array().unwrap().iter().find(|p| p["name"] == name).unwrap_or_else(|| panic!("{name} missing"))
 }
@@ -113,6 +135,99 @@ fn index_turns_blockers_into_upgrades() {
         .find(|s| s["migration"] == "page_size_16k" && s["packages"] == serde_json::json!(["scanner_sdk"]))
         .unwrap();
     assert!(stuck["title"].as_str().unwrap().contains("no ready version"));
+}
+
+#[test]
+fn sama_like_project_facts_and_flutter_step() {
+    let r = scan_sama(&[]);
+    let path = r["project"]["path"].as_str().unwrap();
+    assert!(!path.starts_with(r"\\?\"), "verbatim Windows path: {path}");
+    assert!(!r["app"]["root"].as_str().unwrap().starts_with(r"\\?\"));
+    assert_eq!(r["project"]["flutter_version"], "3.38.4");
+    assert_eq!(r["project"]["agp_version"], "8.11.1");
+    assert_eq!(r["project"]["ios_deployment_target"], "13.0");
+
+    let first = &r["plan"][0];
+    assert!(first["migration"].is_null(), "{first}");
+    assert_eq!(first["title"], "Upgrade Flutter to 3.50.2 or later");
+    assert_eq!(first["commands"], serde_json::json!(["flutter upgrade"]));
+    assert!(first["detail"].as_str().unwrap().contains("Flutter 3.38.4 is installed"));
+    assert!(first["detail"].as_str().unwrap().contains("3.50.2"));
+
+    // AGP 8.11.1 aligns native libraries: no AGP 8.5.1 step, but AGP 9 and
+    // the app's kotlin-android remain.
+    let app = rules(&r["app"]);
+    assert!(!app.contains(&"APP-AGP-BELOW-8-5-1".to_string()), "{app:?}");
+    assert!(app.contains(&"APP-KGP-APPLIED".to_string()));
+    assert!(app.contains(&"APP-AGP-BELOW-9".to_string()));
+
+    // Imports and exports are counted in their own files.
+    let import = finding(&r["app"], "MUI-LEGACY-IMPORT");
+    assert_eq!(import["title"], "Imports Material/Cupertino from the SDK (5 imports in 4 files)");
+    assert_eq!(import["evidence"].as_array().unwrap().len(), 3);
+    let export = finding(&r["app"], "MUI-LEGACY-EXPORT");
+    assert_eq!(export["title"], "Re-exports Material/Cupertino from the SDK (2 exports in 2 files)");
+
+    let tts = pkg(&r, "tts_like");
+    assert_eq!(tts["summary"]["agp9"], "blocker");
+    assert_eq!(tts["summary"]["swift_pm"], "blocker");
+    assert_eq!(pkg(&r, "widgets_like")["summary"]["material_ui"], "warning");
+    assert_eq!(pkg(&r, "meta")["dependency"], "transitive");
+}
+
+#[test]
+fn sama_like_dev_only_packages() {
+    let r = scan_sama(&[]);
+    // leak_tracker_flutter_testing comes only through flutter_test.
+    assert!(!has_pkg(&r, "leak_tracker_flutter_testing"));
+    assert!(!has_pkg(&r, "flutter_test") && !has_pkg(&r, "flutter"));
+    let notes: Vec<&str> = r["notes"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
+    assert!(
+        notes.iter().any(|n| n.starts_with("1 package used only by dev dependencies") && n.contains("--include-dev")),
+        "{notes:?}"
+    );
+    assert!(!notes.iter().any(|n| n.starts_with("Dev-only detection was skipped")), "{notes:?}");
+
+    let r = scan_sama(&["--include-dev"]);
+    let leak = pkg(&r, "leak_tracker_flutter_testing");
+    assert_eq!(leak["dependency"], "dev_only");
+    assert_eq!(leak["summary"]["material_ui"], "warning");
+    assert_eq!(pkg(&r, "widgets_like")["dependency"], "direct_main");
+    assert_eq!(pkg(&r, "meta")["dependency"], "transitive");
+    assert!(!r["notes"].as_array().unwrap().iter().any(|n| n.as_str().unwrap().contains("--include-dev shows")));
+}
+
+#[test]
+fn sama_like_latest_with_nothing_to_report_is_an_upgrade() {
+    let index = fixtures().join("sama_like_index.json");
+    let r = scan_sama(&["--index", index.to_str().unwrap()]);
+    let widgets = pkg(&r, "widgets_like");
+    assert_eq!(widgets["latest"]["version"], "1.0.5");
+    assert_eq!(widgets["latest"]["summary"]["material_ui"], "not_applicable");
+    let plan = r["plan"].as_array().unwrap();
+    let upgrade = plan
+        .iter()
+        .find(|s| s["migration"] == "material_ui" && s["title"].as_str().unwrap().starts_with("Upgrade"))
+        .expect("a material_ui upgrade step");
+    assert_eq!(upgrade["packages"], serde_json::json!(["widgets_like"]));
+    assert!(upgrade["detail"].as_str().unwrap().contains("widgets_like 1.0.4 -> 1.0.5"));
+    assert!(!plan.iter().any(|s| s["migration"] == "material_ui"
+        && s["packages"].as_array().is_some_and(|p| p.iter().any(|n| n == "widgets_like"))
+        && s["title"].as_str().unwrap().contains("no ready version")));
+}
+
+#[test]
+fn legacy_app_skips_dev_only_detection_without_package_config() {
+    // No package_config.json: the flutter SDK package cannot be read, so
+    // nothing is called dev-only, and a note says why.
+    let r = scan_json(&[]);
+    let notes: Vec<&str> = r["notes"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
+    assert!(
+        notes.iter().any(|n| n.starts_with("Dev-only detection was skipped") && n.contains("flutter")),
+        "{notes:?}"
+    );
+    assert!(r["packages"].as_array().unwrap().iter().all(|p| p["dependency"] != "dev_only"));
+    assert_eq!(pkg(&r, "meta")["dependency"], "transitive");
 }
 
 #[test]
