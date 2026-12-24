@@ -20,7 +20,7 @@ impl Builder {
         blocking: bool,
     ) {
         let order = self.steps.len() + 1;
-        self.steps.push(PlanStep { order, migration, title, packages, commands, detail, blocking });
+        self.steps.push(PlanStep { order, migration: Some(migration), title, packages, commands, detail, blocking });
     }
 }
 
@@ -331,7 +331,7 @@ mod tests {
             pkg("fine", Migration::Agp9, Status::Ready, None),
         ]);
         let plan = build(&r);
-        let agp: Vec<_> = plan.iter().filter(|s| s.migration == Migration::Agp9).collect();
+        let agp: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::Agp9)).collect();
         assert!(agp[0].title.starts_with("Upgrade 1 package"));
         assert_eq!(agp[0].packages, vec!["fixed_later"]);
         assert_eq!(agp[1].packages, vec!["still_broken"]);

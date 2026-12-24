@@ -269,7 +269,10 @@ pub struct Totals {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PlanStep {
     pub order: usize,
-    pub migration: Migration,
+    /// The migration this step belongs to; `None` for general steps such as
+    /// upgrading Flutter itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub migration: Option<Migration>,
     pub title: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub packages: Vec<String>,

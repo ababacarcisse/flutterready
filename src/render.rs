@@ -150,7 +150,7 @@ pub fn text(r: &ScanReport, st: TextStyle) -> String {
     if !r.plan.is_empty() {
         let _ = writeln!(o, "\n{}", bold("Plan", c));
         for s in &r.plan {
-            let tag = format!("[{}]", s.migration.short());
+            let tag = format!("[{}]", s.migration.map_or("Flutter", |m| m.short()));
             let _ = writeln!(o, "  {:>2}. {} {}", s.order, tag, s.title);
             if !s.packages.is_empty() {
                 let _ = writeln!(o, "      {}", s.packages.join(", "));
@@ -213,7 +213,7 @@ pub fn markdown(r: &ScanReport) -> String {
     if !r.plan.is_empty() {
         let _ = writeln!(o, "\n### Plan\n");
         for s in &r.plan {
-            let _ = writeln!(o, "{}. **[{}]** {}", s.order, s.migration.short(), md_escape(&s.title));
+            let _ = writeln!(o, "{}. **[{}]** {}", s.order, s.migration.map_or("Flutter", |m| m.short()), md_escape(&s.title));
             if !s.packages.is_empty() {
                 let _ = writeln!(o, "   - Packages: {}", md_escape(&s.packages.join(", ")));
             }

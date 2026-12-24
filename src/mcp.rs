@@ -143,7 +143,7 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
                 Ok(r) => {
                     let mut md = String::from("## Migration plan\n\n");
                     for s in &r.plan {
-                        md.push_str(&format!("{}. [{}] {}\n", s.order, s.migration.short(), s.title));
+                        md.push_str(&format!("{}. [{}] {}\n", s.order, s.migration.map_or("Flutter", |m| m.short()), s.title));
                         if !s.packages.is_empty() {
                             md.push_str(&format!("   packages: {}\n", s.packages.join(", ")));
                         }

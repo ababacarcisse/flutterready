@@ -158,7 +158,7 @@ fn run_scan(a: &ScanArgs, plan_only: bool) -> Result<ExitCode> {
         (Format::Text, true) => {
             let mut s = String::new();
             for st in &report.plan {
-                s.push_str(&format!("{:>2}. [{}] {}\n", st.order, st.migration.short(), st.title));
+                s.push_str(&format!("{:>2}. [{}] {}\n", st.order, st.migration.map_or("Flutter", |m| m.short()), st.title));
                 if !st.packages.is_empty() {
                     s.push_str(&format!("    {}\n", st.packages.join(", ")));
                 }
