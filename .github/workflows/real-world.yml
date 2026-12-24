@@ -1,0 +1,121 @@
+# Runs `ready` against a real app made with `flutter create` on Linux, macOS
+# and Windows, so the scanner is proven on real pub caches, real SDK layouts
+# and real path formats (including Windows drive paths).
+# The same flow runs locally with scripts/real_world_flutter.sh.
+name: Real Flutter app
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, Monday 04:23 UTC: catches new plugin releases that break the scan.
+    - cron: "23 4 * * 1"
+permissions:
+  contents: read
+jobs:
+  real-app:
+    name: real app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        # Git Bash on Windows, so every step is the same script on all systems.
+        shell: bash
+    env:
+      FLUTTER_VERSION: 3.41.2
+      # Windows runners have `python`, the others `python3`.
+      PY: ${{ startsWith(matrix.os, 'windows') && 'python' || 'python3' }}
+      # Dependencies modeled on a production app.
+      DEPS: >-
+        flutter_riverpod go_router flutter_tts package_info_plus share_plus shared_preferences url_launcher
+        printing pdf sentry_flutter supabase_flutter path_provider intl
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build ready (release)
+        run: cargo build --release --locked
+
+      - name: Set paths
+        # READY and WORK in a form that both Git Bash and native programs
+        # accept (D:/a/... on Windows, thanks to cygpath -m).
+        run: |
+          exe=""; [ "$RUNNER_OS" = Windows ] && exe=".exe"
+          repo="$PWD"
+          work="$RUNNER_TEMP/flutterready-real"
+          if command -v cygpath >/dev/null; then repo="$(cygpath -m "$repo")"; work="$(cygpath -m "$work")"; fi
+          ready="$repo/target/release/ready$exe"
+          mkdir -p "$work"
+          {
+            echo "REPO=$repo"
+            echo "READY=$ready"
+            echo "WORK=$work"
+          } >> "$GITHUB_ENV"
+          "$ready" --version
+          flutter --version
+
+      - name: Create a real app
+        working-directory: ${{ env.WORK }}
+        run: flutter create --platforms=android,ios,macos,web,linux,windows realapp
+
+      - name: Add dependencies
+        working-directory: ${{ env.WORK }}/realapp
+        # One `pub add` first. If pub cannot resolve them together on this
+        # Flutter, add them one by one and drop those that fail (no odd pins).
+        run: |
+          read -ra deps <<< "${DEPS:?}"
+          if ! flutter pub add "${deps[@]}"; then
+            for d in "${deps[@]}"; do
+              flutter pub add "$d" || echo "::warning::dropped $d: it does not resolve on Flutter $FLUTTER_VERSION"
+            done
+          fi
+          flutter pub get
+
+      - name: Scan (JSON)
+        working-directory: ${{ env.WORK }}
+        # `ready scan` exits 0 without --fail-on, so a non-zero exit is a crash.
+        run: |
+          "$READY" scan --format json realapp > report.json
+          echo "report.json: $(wc -c < report.json) bytes"
+
+      - name: Scan (text)
+        working-directory: ${{ env.WORK }}
+        run: '"$READY" scan realapp'
+
+      - name: Scan (ASCII)
+        working-directory: ${{ env.WORK }}
+        run: |
+          set -o pipefail
+          "$READY" --ascii scan realapp | tee report-ascii.txt
+
+      - name: Check the report
+        working-directory: ${{ env.WORK }}
+        run: |
+          flutter_version="$(flutter --version --machine 2>/dev/null |
+            "$PY" -I -c 'import json, sys; t = sys.stdin.read(); print(json.JSONDecoder().raw_decode(t[t.index("{"):])[0]["frameworkVersion"])')"
+          echo "installed Flutter: $flutter_version"
+          "$PY" -I "$REPO/scripts/check_real_report.py" report.json "$flutter_version" --ascii-text report-ascii.txt
+
+      - name: MCP smoke test
+        working-directory: ${{ env.WORK }}
+        run: '"$PY" -I "$REPO/scripts/check_mcp.py" "$READY" realapp --timeout 300'
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-app-report-${{ matrix.os }}
+          path: |
+            ${{ env.WORK }}/report.json
+            ${{ env.WORK }}/report-ascii.txt
+          if-no-files-found: ignore
