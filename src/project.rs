@@ -2,7 +2,9 @@
 
 use crate::files::{DirFiles, PackageFiles};
 use crate::gradle::{Script, version_after};
-use crate::model::{DependencyKind, Evidence, Finding, Migration, PackageReport, ProjectInfo, SourceKind, Status, summarize};
+use crate::model::{
+    DependencyKind, Evidence, Finding, Migration, PackageReport, ProjectInfo, SourceKind, Status, summarize,
+};
 use crate::pubspec::Pubspec;
 use crate::rules::{RuleContext, Ver, agp9, material};
 use std::path::Path;
@@ -72,7 +74,8 @@ fn agp_version(android: &Path) -> Option<String> {
             }
             if let Some(idx) = line.find("com.android.tools.build:gradle:") {
                 let rest = &line[idx + "com.android.tools.build:gradle:".len()..];
-                let v: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-').collect();
+                let v: String =
+                    rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-').collect();
                 if !v.is_empty() {
                     return Some(v);
                 }
@@ -92,11 +95,23 @@ fn gradle_wrapper_version(android: &Path) -> Option<String> {
     (!v.is_empty()).then_some(v)
 }
 
-fn app_finding(rule: &str, migration: Migration, status: Status, title: String, detail: String, evidence: Vec<Evidence>) -> Finding {
+fn app_finding(
+    rule: &str,
+    migration: Migration,
+    status: Status,
+    title: String,
+    detail: String,
+    evidence: Vec<Evidence>,
+) -> Finding {
     Finding { rule: rule.into(), migration, status, title, detail, evidence }
 }
 
-pub fn analyze(project: &Path, pubspec: &Pubspec, flutter_constraint: Option<String>, dart_constraint: Option<String>) -> AppAnalysis {
+pub fn analyze(
+    project: &Path,
+    pubspec: &Pubspec,
+    flutter_constraint: Option<String>,
+    dart_constraint: Option<String>,
+) -> AppAnalysis {
     let android = project.join("android");
     let mut info = ProjectInfo {
         name: pubspec.name.clone(),
@@ -163,7 +178,8 @@ pub fn analyze(project: &Path, pubspec: &Pubspec, flutter_constraint: Option<Str
                 Migration::Agp9,
                 Status::Warning,
                 format!("The app uses AGP {v}"),
-                "AGP 9 is supported from Flutter 3.44 (with android.builtInKotlin=false until plugins are ready).".into(),
+                "AGP 9 is supported from Flutter 3.44 (with android.builtInKotlin=false until plugins are ready)."
+                    .into(),
                 vec![],
             ));
         }
@@ -179,9 +195,10 @@ pub fn analyze(project: &Path, pubspec: &Pubspec, flutter_constraint: Option<Str
         ));
     }
     if let Ok(files) = DirFiles::open(project)
-        && files.paths().iter().any(|p| p.starts_with("lib/")) {
-            findings.extend(material::check(&files, pubspec));
-        }
+        && files.paths().iter().any(|p| p.starts_with("lib/"))
+    {
+        findings.extend(material::check(&files, pubspec));
+    }
 
     let summary = summarize(&findings);
     let report = PackageReport {
@@ -197,7 +214,11 @@ pub fn analyze(project: &Path, pubspec: &Pubspec, flutter_constraint: Option<Str
         latest: None,
         error: None,
     };
-    AppAnalysis { info, report, ctx: RuleContext { ios_deployment_target: ios_target, macos_deployment_target: macos_target } }
+    AppAnalysis {
+        info,
+        report,
+        ctx: RuleContext { ios_deployment_target: ios_target, macos_deployment_target: macos_target },
+    }
 }
 
 #[cfg(test)]
@@ -209,7 +230,10 @@ mod tests {
         let pbx = "\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 12.0;\n\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 13.0;\n";
         assert_eq!(pbx_setting(pbx, "IPHONEOS_DEPLOYMENT_TARGET"), Some(Ver(13, 0, 0)));
         assert_eq!(podfile_platform("# platform :ios, '9.0'\nplatform :ios, '14.0'\n", "ios"), Some(Ver(14, 0, 0)));
-        assert_eq!(gradle_property("android.builtInKotlin=false\n#android.newDsl=true\n", "android.builtInKotlin"), Some(false));
+        assert_eq!(
+            gradle_property("android.builtInKotlin=false\n#android.newDsl=true\n", "android.builtInKotlin"),
+            Some(false)
+        );
         assert_eq!(gradle_property("#android.newDsl=true\n", "android.newDsl"), None);
     }
 }

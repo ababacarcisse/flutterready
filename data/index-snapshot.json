@@ -1,0 +1,6004 @@
+{
+  "format": 1,
+  "generated_at": "2026-12-24T16:09:51Z",
+  "tool_version": "0.1.0",
+  "rules_version": "2026.12.2",
+  "packages": [
+    {
+      "name": "path_provider_android",
+      "version": "2.3.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "path_provider_foundation",
+      "version": "2.6.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "url_launcher",
+      "version": "6.3.3",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "jni",
+      "version": "1.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "linux",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_secure_storage",
+      "version": "11.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "enhanced_jailbreak_root_detection",
+      "version": "0.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "path_provider_windows",
+      "version": "2.3.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "path_provider",
+      "version": "2.1.7",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "shared_preferences",
+      "version": "2.5.6",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_core",
+      "version": "5.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "github_release_apk_updater",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "package_info_plus",
+      "version": "10.2.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "sqflite",
+      "version": "2.4.8",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "bugsee_flutter_feedback",
+      "version": "10.0.0-beta.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "url_launcher_android",
+      "version": "6.3.35",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "shared_preferences_foundation",
+      "version": "2.6.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "connectivity_plus",
+      "version": "7.3.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "mapsocket_flutter",
+      "version": "0.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_picker",
+      "version": "1.2.4",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "permission_handler",
+      "version": "13.1.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_monaco",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "shared_preferences_android",
+      "version": "2.5.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_picker_for_web",
+      "version": "3.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "firebase_messaging",
+      "version": "17.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "geminova_datawedge",
+      "version": "1.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "url_launcher_windows",
+      "version": "3.1.7",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "geolocator",
+      "version": "14.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "webview_flutter_windows",
+      "version": "1.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "url_launcher_ios",
+      "version": "6.4.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_plugin_android_lifecycle",
+      "version": "2.0.35",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_core_web",
+      "version": "4.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "share_plus",
+      "version": "13.3.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_native_splash",
+      "version": "2.4.8",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "daybook_subscriptions",
+      "version": "0.10.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_picker_linux",
+      "version": "0.2.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "mobile_scanner",
+      "version": "7.5.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "edge_gen_ai",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "jni_flutter",
+      "version": "1.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_picker",
+      "version": "13.6.3",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "app_links",
+      "version": "7.2.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_sing_box",
+      "version": "4.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "device_info_plus",
+      "version": "13.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "in_app_review",
+      "version": "2.0.12",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_inappwebview_forge",
+      "version": "2.1.81",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "firebase_crashlytics",
+      "version": "6.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_forge_linux",
+      "version": "1.0.11",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "shared_preferences_windows",
+      "version": "2.4.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "webview_flutter_wkwebview",
+      "version": "3.27.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_local_notifications",
+      "version": "23.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_analytics",
+      "version": "13.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_forge_windows",
+      "version": "1.0.18",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "video_player_avfoundation",
+      "version": "2.12.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "video_player",
+      "version": "2.14.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_local_notifications_linux",
+      "version": "9.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "printing",
+      "version": "6.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_forge_web",
+      "version": "1.0.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "firebase_messaging_web",
+      "version": "4.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_mobile_ads",
+      "version": "9.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_inappwebview_forge_android",
+      "version": "1.0.59",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL",
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "wakelock_plus",
+      "version": "1.8.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "tvos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "flutter_inappwebview_forge_macos",
+      "version": "1.1.14",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "webview_flutter_android",
+      "version": "4.14.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "geocoding",
+      "version": "5.1.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_forge_ios",
+      "version": "2.1.39",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "sentry_flutter",
+      "version": "10.10.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "sensors_plus",
+      "version": "7.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_pdfview",
+      "version": "2.8.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "video_player_android",
+      "version": "2.13.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "webview_flutter",
+      "version": "4.14.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "gtk",
+      "version": "2.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_webrtc",
+      "version": "1.8.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "elinux",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "data_x_flutter",
+      "version": "0.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_picker_linux",
+      "version": "2.1.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_remote_config",
+      "version": "7.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ocm_ads",
+      "version": "1.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "sqflite_darwin",
+      "version": "2.4.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_sign_in",
+      "version": "7.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "audioplayers",
+      "version": "6.8.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "home_widget",
+      "version": "0.11.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "spotify_sdk",
+      "version": "4.5.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_selector_linux",
+      "version": "0.9.4+1",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "open_file",
+      "version": "4.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "spotify_sdk_android",
+      "version": "4.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_picker_windows",
+      "version": "0.2.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "record",
+      "version": "7.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "vibration",
+      "version": "3.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "spotify_sdk_web",
+      "version": "4.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_auth",
+      "version": "7.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_timezone",
+      "version": "5.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "gal",
+      "version": "3.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "spotify_sdk_ios",
+      "version": "4.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_sign_in_ios",
+      "version": "6.4.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "firebase_auth_web",
+      "version": "6.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_selector",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "pro_image_editor",
+      "version": "14.38.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "cloud_functions",
+      "version": "7.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "pro_video_editor",
+      "version": "2.67.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "sqflite_android",
+      "version": "2.4.8",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_local_notifications_web",
+      "version": "2.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview",
+      "version": "6.1.5",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_readium",
+      "version": "0.11.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_keyboard_visibility_linux",
+      "version": "2.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "youtube_player_iframe",
+      "version": "6.0.4",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "link_haptics",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_sign_in_android",
+      "version": "7.2.20",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_picker_web",
+      "version": "4.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "window_to_front",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "app_tracking_transparency",
+      "version": "2.0.7",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_qjs_next",
+      "version": "2.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "sign_in_with_apple",
+      "version": "8.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "desktop_drop",
+      "version": "0.9.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "map_launcher",
+      "version": "7.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "msal_auth_plugin",
+      "version": "1.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "local_auth_darwin",
+      "version": "2.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "patrol",
+      "version": "4.12.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "background_downloader",
+      "version": "9.8.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "bugsee_flutter",
+      "version": "9.0.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "local_auth",
+      "version": "3.0.4",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "audio_session",
+      "version": "0.2.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_keyboard_visibility",
+      "version": "7.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_appauth",
+      "version": "13.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "phonon_flutter",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_web_auth_2",
+      "version": "6.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "emoji_picker_flutter",
+      "version": "5.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "ark_diagnostics_flutter",
+      "version": "0.2.0-dev.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_picker_darwin",
+      "version": "2.7.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cloud_firestore",
+      "version": "7.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "desktop_webview_window",
+      "version": "0.4.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_contacts",
+      "version": "2.6.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_imobile_bridge",
+      "version": "0.0.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cloud_firestore_web",
+      "version": "5.10.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "background_fetch",
+      "version": "2.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "trogon_player",
+      "version": "0.8.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "local_auth_android",
+      "version": "2.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "just_audio",
+      "version": "0.10.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "battery_plus",
+      "version": "7.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_soloud",
+      "version": "5.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "nim_core_v2_windows",
+      "version": "10.10.10",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "just_audio_web",
+      "version": "0.4.16",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "restart_app",
+      "version": "1.11.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "hid_tool",
+      "version": "0.1.9",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "open_file_linux",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_email_sender",
+      "version": "11.2.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_ffi_uvc",
+      "version": "1.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "warning",
+        "agp9": "warning",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "16K-OLD-NDK",
+        "AGP9-KGP-CONDITIONAL",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "android_file_picker",
+      "version": "2.4.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_selector_macos",
+      "version": "0.9.5+2",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "posthog_flutter",
+      "version": "6.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "firebase_performance",
+      "version": "0.12.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "liquid_glass_widgets",
+      "version": "1.33.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "clipboard",
+      "version": "3.0.14",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "nitro_media_picker",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "warning",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "16K-OLD-NDK",
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "flutter_inappwebview_web",
+      "version": "1.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_keyboard_visibility_temp_fork",
+      "version": "0.1.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "facebook_app_events",
+      "version": "0.35.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "flutter_pdfview_android_pdfium",
+      "version": "1.2.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "livekit_client",
+      "version": "2.16.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "nfc_manager",
+      "version": "4.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_pdfview_ios_rust",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_pdfview_android_rust",
+      "version": "0.1.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_local_notifications_windows",
+      "version": "4.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "camera",
+      "version": "0.12.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "rive_native",
+      "version": "0.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "firebase_app_check",
+      "version": "0.5.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_pdfview_rust",
+      "version": "0.1.9",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_maps_flutter",
+      "version": "2.20.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_blue_plus",
+      "version": "2.3.17",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_true_time",
+      "version": "3.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_macos",
+      "version": "1.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "blocker",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "file_selector_web",
+      "version": "0.9.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "quill_native_bridge",
+      "version": "11.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "mapbox_maps_flutter",
+      "version": "3.37.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "rehearse_driver",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_image_compress",
+      "version": "2.5.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "file_saver",
+      "version": "0.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "audio_waveforms",
+      "version": "3.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "fuse_widgets",
+      "version": "0.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "speech_to_text",
+      "version": "7.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "media_kit_video",
+      "version": "2.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "blocker",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "flutter_background_geolocation",
+      "version": "5.11.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "fuse_native",
+      "version": "0.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "firebase_storage",
+      "version": "14.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_blue_plus_linux",
+      "version": "9.0.6",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "freerasp",
+      "version": "9.2.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "nabrila",
+      "version": "0.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_keyboard_visibility_macos",
+      "version": "2.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "network_info_plus",
+      "version": "8.2.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_full",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "firebase_storage_web",
+      "version": "3.12.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "datadog_flutter_plugin",
+      "version": "3.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "appsflyer_sdk",
+      "version": "7.0.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_converter_gpl",
+      "version": "2.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "in_app_purchase",
+      "version": "3.3.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_tts",
+      "version": "4.2.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "no_screenshot",
+      "version": "2.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_video",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_android",
+      "version": "1.1.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "camera_web",
+      "version": "0.3.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "pasteboard",
+      "version": "0.6.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_udid",
+      "version": "4.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_audio",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_maps_flutter_android",
+      "version": "2.21.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "app_settings",
+      "version": "9.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "dynamic_color",
+      "version": "2.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "app_badge_plus",
+      "version": "1.4.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_https_gpl",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "pointer_interceptor_web",
+      "version": "0.10.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "location",
+      "version": "10.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "screen_brightness",
+      "version": "2.1.12",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_https",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "syncfusion_flutter_pdfviewer",
+      "version": "36.1.30",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_nfc_kit",
+      "version": "3.7.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_min_gpl",
+      "version": "4.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cloud_functions_web",
+      "version": "5.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_linux",
+      "version": "0.1.0-beta.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "smart_auth",
+      "version": "4.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cunning_document_scanner",
+      "version": "3.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new_min",
+      "version": "5.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "local_auth_windows",
+      "version": "2.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cross_file",
+      "version": "0.4.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "intercom_flutter",
+      "version": "9.7.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "ffmpeg_kit_flutter_new",
+      "version": "6.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "purchases_flutter",
+      "version": "12.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_displaymode",
+      "version": "0.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_mlkit_barcode_scanning",
+      "version": "1.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "self_update",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "desktop_multi_window",
+      "version": "0.3.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "volume_controller",
+      "version": "3.7.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "open_on_wake",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "screen_rest",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "polar",
+      "version": "8.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_keyboard_visibility_web",
+      "version": "3.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "irondash_engine_context",
+      "version": "0.5.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "android_id",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "just_waveform",
+      "version": "0.0.7",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "klaviyo_flutter_sdk",
+      "version": "0.7.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "in_app_purchase_storekit",
+      "version": "0.4.17+1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "google_maps_flutter_web",
+      "version": "0.6.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_background",
+      "version": "1.3.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "qr_code_scanner_plus",
+      "version": "2.5.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "telosnex_inappwebview",
+      "version": "1.1.7",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "windows_file_picker",
+      "version": "2.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "open_filex",
+      "version": "5.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "syncfusion_pdfviewer_linux",
+      "version": "36.1.30",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "auto_updater",
+      "version": "2.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_gallery_saver_plus",
+      "version": "5.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "flutter_workoutkit",
+      "version": "1.2.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL",
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "fluttertoast",
+      "version": "10.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "amplify_secure_storage",
+      "version": "0.5.26",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_file_dialog",
+      "version": "3.3.8",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "telosnex_inappwebview_linux",
+      "version": "1.0.8",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "super_native_extensions",
+      "version": "0.9.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "blocker",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "barcode_scan2",
+      "version": "4.9.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_notifications",
+      "version": "7.6.2",
+      "is_plugin": false,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "pdfium_flutter",
+      "version": "0.4.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "image_cropper_for_web",
+      "version": "8.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "amplify_analytics_pinpoint",
+      "version": "2.17.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_purchase_macos",
+      "version": "7.6.1",
+      "is_plugin": false,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "image_cropper",
+      "version": "14.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "amplify_auth_cognito",
+      "version": "2.17.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_purchase_ios",
+      "version": "7.6.1",
+      "is_plugin": false,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "pdfx",
+      "version": "2.11.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "amplify_db_common",
+      "version": "0.4.23",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "linux",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_purchase_android",
+      "version": "7.6.1",
+      "is_plugin": false,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "workmanager",
+      "version": "0.10.11",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "universal_ble",
+      "version": "3.5.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ota_update",
+      "version": "7.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "haptic_feedback",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_notifications_android",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "open_file_web",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "quill_native_bridge_linux",
+      "version": "0.0.3",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "gaimon",
+      "version": "1.5.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_agent_android",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "sherpa_onnx_linux",
+      "version": "2.0.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_permissions_macos",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_mlkit_commons",
+      "version": "1.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "open_file_mac",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "sherpa_onnx",
+      "version": "2.0.4",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_overlay_window",
+      "version": "1.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_permissions_ios",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "photo_manager",
+      "version": "3.12.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "ohos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "flutter_stripe",
+      "version": "17.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_permissions_android",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "camera_android_camerax",
+      "version": "0.7.6+5",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "cronet_http",
+      "version": "1.10.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zuraffa_intents",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "bonsoir",
+      "version": "7.1.6",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "floating",
+      "version": "6.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "zuraffa_file_picker_android",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "workmanager_apple",
+      "version": "0.9.12",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "objectbox_flutter_libs",
+      "version": "5.3.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "open_settings_plus",
+      "version": "0.5.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "apple_lockdown_mode",
+      "version": "1.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "image_picker_macos",
+      "version": "0.2.2+1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "devicelocale",
+      "version": "0.9.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "appcheck",
+      "version": "1.8.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "zuraffa_dashboard_android",
+      "version": "7.6.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED"
+      ]
+    },
+    {
+      "name": "audio_service_web",
+      "version": "0.1.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "camera_cutout",
+      "version": "0.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_ios",
+      "version": "1.1.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "blocker",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "isar_community_flutter_libs",
+      "version": "3.4.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "games_services",
+      "version": "5.4.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "appkit_ui_element_colors",
+      "version": "1.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "in_app_update",
+      "version": "5.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "audio_service",
+      "version": "0.18.19",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "large_file_handler",
+      "version": "0.5.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_inmobi",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "desktop_window",
+      "version": "0.4.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_api_availability",
+      "version": "5.2.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_startapp",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_facebook",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "workmanager_web",
+      "version": "0.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_sound",
+      "version": "9.30.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "unified_ads_ironsource",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_blue_plus_web",
+      "version": "9.0.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_volume_controller",
+      "version": "2.0.2",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "ohos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_applovin",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "open_file_android",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_scene",
+      "version": "0.25.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_unity",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "android_intent_plus",
+      "version": "6.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "hotkey_manager",
+      "version": "0.4.1",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads_admob",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_inappwebview_windows",
+      "version": "0.6.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "fc_native_video_thumbnail",
+      "version": "4.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "unified_ads",
+      "version": "1.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "passkeys_web",
+      "version": "2.11.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "telosnex_audio",
+      "version": "1.0.10",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "mixpanel_flutter",
+      "version": "3.2.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "local_notifier",
+      "version": "0.1.6",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "blocker",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "cupertino_native_better",
+      "version": "2.26.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_blue_plus_darwin",
+      "version": "9.0.5",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "awesome_notifications",
+      "version": "1.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "warning",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "native_glass_kit",
+      "version": "0.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_keyboard_visibility_windows",
+      "version": "2.0.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "screen_brightness_android",
+      "version": "2.1.7",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "passkeys",
+      "version": "2.24.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_window_close",
+      "version": "1.3.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "pusher_channel_reverb",
+      "version": "1.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "system_date_time_format",
+      "version": "2.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_native_contact_picker",
+      "version": "0.0.13",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "ultralytics_yolo",
+      "version": "0.9.9",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "ready"
+      },
+      "rules": []
+    },
+    {
+      "name": "workmanager_android",
+      "version": "0.10.10",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_onnxruntime",
+      "version": "1.10.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "location_integrity",
+      "version": "0.1.4",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_mlkit_text_recognition",
+      "version": "1.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "warning"
+      },
+      "rules": [
+        "MUI-LEGACY-IMPORT"
+      ]
+    },
+    {
+      "name": "geocoding_darwin",
+      "version": "1.1.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "ios",
+        "macos"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "location_web",
+      "version": "7.0.1",
+      "is_plugin": true,
+      "native_platforms": [
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "flutter_google_places_sdk_linux",
+      "version": "0.3.0",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "camera_picam",
+      "version": "0.3.2",
+      "is_plugin": true,
+      "native_platforms": [],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "desktop_webview_auth",
+      "version": "0.0.16",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "web",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "mpv_audio_kit",
+      "version": "0.9.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "ohos",
+        "tvos",
+        "web",
+        "webos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "amplitude_flutter",
+      "version": "4.9.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "warning",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL",
+        "SPM-NO-FLUTTERFRAMEWORK"
+      ]
+    },
+    {
+      "name": "flutter_js",
+      "version": "0.8.7",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "blocker",
+        "swift_pm": "blocker",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-APPLIED",
+        "SPM-MISSING"
+      ]
+    },
+    {
+      "name": "sinch_push",
+      "version": "0.1.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "stripe_android",
+      "version": "17.0.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "warning",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": [
+        "AGP9-KGP-CONDITIONAL"
+      ]
+    },
+    {
+      "name": "firebase_database",
+      "version": "13.2.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "zstandard_linux",
+      "version": "1.6.0",
+      "is_plugin": true,
+      "native_platforms": [
+        "linux"
+      ],
+      "summary": {
+        "page_size_16k": "not_applicable",
+        "agp9": "not_applicable",
+        "swift_pm": "not_applicable",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "google_mlkit_translation",
+      "version": "1.0.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    },
+    {
+      "name": "twilio_video",
+      "version": "0.1.3",
+      "is_plugin": true,
+      "native_platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "summary": {
+        "page_size_16k": "ready",
+        "agp9": "ready",
+        "swift_pm": "ready",
+        "material_ui": "not_applicable"
+      },
+      "rules": []
+    }
+  ],
+  "failures": []
+}

@@ -274,11 +274,13 @@ apply plugin: 'kotlin-parcelize'
     #[test]
     fn version_extraction() {
         assert_eq!(
-            version_after(r#"id "com.android.application" version "8.7.0" apply false"#, "com.android.application").as_deref(),
+            version_after(r#"id "com.android.application" version "8.7.0" apply false"#, "com.android.application")
+                .as_deref(),
             Some("8.7.0")
         );
         assert_eq!(
-            version_after(r#"id("com.android.application") version "9.0.1" apply false"#, "com.android.application").as_deref(),
+            version_after(r#"id("com.android.application") version "9.0.1" apply false"#, "com.android.application")
+                .as_deref(),
             Some("9.0.1")
         );
     }

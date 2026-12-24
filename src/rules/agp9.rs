@@ -99,13 +99,23 @@ pub fn check_script(files: &dyn PackageFiles, path: &str, text: &str) -> Vec<Fin
                 .into(),
             evidence,
         ));
+    } else if !cond.is_empty() && script.code.contains("builtInKotlin") {
+        out.push(finding(
+            "AGP9-KGP-GUARDED",
+            Status::Ready,
+            "Applies kotlin-android only when built-in Kotlin is off",
+            "The official dual setup: KGP on AGP 8 or with android.builtInKotlin=false, built-in Kotlin otherwise."
+                .into(),
+            cond.iter().map(|&o| ev(o)).collect(),
+        ));
     } else if !cond.is_empty() {
         out.push(finding(
             "AGP9-KGP-CONDITIONAL",
             Status::Warning,
             "Applies kotlin-android only under a condition",
-            "The plugin seems to skip the Kotlin Gradle Plugin on some setups (often AGP 9 or built-in Kotlin). \
-             Check that the condition turns it off when android.builtInKotlin=true."
+            "The condition does not look at android.builtInKotlin. If it only checks the AGP version, Kotlin \
+             sources may not compile on AGP 9 with android.builtInKotlin=false (Flutter's setting during the \
+             migration). Confirm with a real build."
                 .into(),
             cond.iter().map(|&o| ev(o)).collect(),
         ));
@@ -164,7 +174,7 @@ pub fn check_script(files: &dyn PackageFiles, path: &str, text: &str) -> Vec<Fin
         }
     }
 
-    if !out.iter().any(|f| f.status > Status::Ready) {
+    if !out.iter().any(|f| f.status > Status::Ready || f.rule == "AGP9-KGP-GUARDED") {
         let has_kotlin_sources = files.under("android/").any(|p| p.ends_with(".kt"));
         let detail = if kgp.is_empty() && has_kotlin_sources {
             "Kotlin sources without the Kotlin Gradle Plugin: already on built-in Kotlin (AGP 9+)."
@@ -185,7 +195,9 @@ mod tests {
     use std::collections::BTreeMap;
 
     fn files(entries: &[(&str, &str)]) -> MemFiles {
-        MemFiles::from_map(entries.iter().map(|(k, v)| (k.to_string(), v.as_bytes().to_vec())).collect::<BTreeMap<_, _>>())
+        MemFiles::from_map(
+            entries.iter().map(|(k, v)| (k.to_string(), v.as_bytes().to_vec())).collect::<BTreeMap<_, _>>(),
+        )
     }
 
     fn rules(gradle: &str) -> Vec<String> {
@@ -243,6 +255,20 @@ android {
 }
 "#;
         assert_eq!(rules(g), vec!["AGP9-KGP-CONDITIONAL", "AGP9-NAMESPACE-MISSING"]);
+    }
+
+    #[test]
+    fn guarded_by_builtin_kotlin_is_ready() {
+        let g = r#"
+plugins { id("com.android.library") }
+val agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.substringBefore('.').toInt()
+val builtInKotlinEnabled = agpMajor >= 9 && (providers.gradleProperty("android.builtInKotlin").orNull?.toBoolean() ?: true)
+if (!builtInKotlinEnabled) {
+    apply(plugin = "org.jetbrains.kotlin.android")
+}
+android { namespace = "dev.fluttercommunity.plus.share" }
+"#;
+        assert_eq!(rules(g), vec!["AGP9-KGP-GUARDED"]);
     }
 
     #[test]

@@ -87,9 +87,7 @@ impl Pubspec {
 }
 
 fn keys(y: &Yaml) -> Vec<String> {
-    y.as_hash()
-        .map(|h| h.keys().filter_map(|k| k.as_str().map(str::to_string)).collect())
-        .unwrap_or_default()
+    y.as_hash().map(|h| h.keys().filter_map(|k| k.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
 fn platform_entry(v: &Yaml) -> PlatformEntry {
@@ -157,7 +155,9 @@ dependencies:
 
     #[test]
     fn legacy_format() {
-        let p = Pubspec::parse("name: old\nflutter:\n  plugin:\n    androidPackage: com.old\n    pluginClass: OldPlugin\n").unwrap();
+        let p =
+            Pubspec::parse("name: old\nflutter:\n  plugin:\n    androidPackage: com.old\n    pluginClass: OldPlugin\n")
+                .unwrap();
         assert_eq!(p.native_platforms(), vec!["android", "ios"]);
     }
 

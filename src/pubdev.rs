@@ -62,17 +62,18 @@ fn tls_config() -> ureq::tls::TlsConfig {
     // Corporate proxies re-sign TLS: honour an explicit CA bundle if one is set.
     let ca = std::env::var_os("FLUTTERREADY_CA_FILE").or_else(|| std::env::var_os("SSL_CERT_FILE"));
     if let Some(path) = ca
-        && let Ok(pem) = std::fs::read(&path) {
-            let certs: Vec<ureq::tls::Certificate<'static>> = ureq::tls::parse_pem(&pem)
-                .filter_map(|item| match item {
-                    Ok(ureq::tls::PemItem::Certificate(c)) => Some(c),
-                    _ => None,
-                })
-                .collect();
-            if !certs.is_empty() {
-                builder = builder.root_certs(ureq::tls::RootCerts::new_with_certs(&certs));
-            }
+        && let Ok(pem) = std::fs::read(&path)
+    {
+        let certs: Vec<ureq::tls::Certificate<'static>> = ureq::tls::parse_pem(&pem)
+            .filter_map(|item| match item {
+                Ok(ureq::tls::PemItem::Certificate(c)) => Some(c),
+                _ => None,
+            })
+            .collect();
+        if !certs.is_empty() {
+            builder = builder.root_certs(ureq::tls::RootCerts::new_with_certs(&certs));
         }
+    }
     builder.build()
 }
 
@@ -93,13 +94,9 @@ impl Client {
     }
 
     fn get_bytes(&self, url: &str, limit: u64, accept: &str) -> Result<Vec<u8>> {
-        let mut resp = self
-            .agent
-            .get(url)
-            .header("Accept", accept)
-            .call()
-            .with_context(|| format!("GET {url}"))?;
-        let body = resp.body_mut().with_config().limit(limit).read_to_vec().with_context(|| format!("reading {url}"))?;
+        let mut resp = self.agent.get(url).header("Accept", accept).call().with_context(|| format!("GET {url}"))?;
+        let body =
+            resp.body_mut().with_config().limit(limit).read_to_vec().with_context(|| format!("reading {url}"))?;
         Ok(body)
     }
 
@@ -124,8 +121,9 @@ impl Client {
         Ok(info)
     }
 
-    /// One page of plugin names sorted by downloads (`page` starts at 1).
-    pub fn top_plugins_page(&self, page: usize) -> Result<(Vec<String>, bool)> {
+    /// One page of search results sorted by downloads (`page` starts at 1).
+    /// `query` is a pub.dev search query such as `is:plugin platform:ios`.
+    pub fn top_plugins_page(&self, query: &str, sort: &str, page: usize) -> Result<(Vec<String>, bool)> {
         #[derive(Deserialize)]
         struct Hit {
             package: String,
@@ -135,7 +133,17 @@ impl Client {
             packages: Vec<Hit>,
             next: Option<String>,
         }
-        let url = format!("{}/api/search?q=is%3Aplugin&sort=downloads&page={page}", self.host);
+        let q: String = query
+            .bytes()
+            .map(|b| match b {
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect();
+        if !sort.bytes().all(|b| b.is_ascii_lowercase()) {
+            bail!("invalid sort {sort:?}");
+        }
+        let url = format!("{}/api/search?q={q}&sort={sort}&page={page}", self.host);
         let bytes = self.get_bytes(&url, MAX_JSON_BYTES, "application/json")?;
         let s: Search = serde_json::from_slice(&bytes).with_context(|| format!("invalid JSON from {url}"))?;
         let names = s.packages.into_iter().map(|h| h.package).filter(|n| is_valid_package_name(n)).collect();

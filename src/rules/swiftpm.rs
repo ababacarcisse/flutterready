@@ -53,12 +53,16 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -> 
     {
         let Some(entry) = pubspec.native(platform) else { continue };
         let name = &pubspec.name;
-        let dirs: Vec<&str> = if entry.shared_darwin_source { vec!["darwin", platform] } else { vec![platform, "darwin"] };
+        let dirs: Vec<&str> =
+            if entry.shared_darwin_source { vec!["darwin", platform] } else { vec![platform, "darwin"] };
         let expected = format!("{}/{}/Package.swift", dirs[0], name);
         let found = dirs.iter().map(|d| format!("{d}/{name}/Package.swift")).find(|p| files.exists(p)).or_else(|| {
             // Package.swift one level below, under another folder name.
             dirs.iter().find_map(|d| {
-                files.under(&format!("{d}/")).find(|p| p.ends_with("/Package.swift") && p.matches('/').count() == 2).cloned()
+                files
+                    .under(&format!("{d}/"))
+                    .find(|p| p.ends_with("/Package.swift") && p.matches('/').count() == 2)
+                    .cloned()
             })
         });
         match found {
@@ -90,25 +94,26 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -> 
                     ));
                 }
                 if let (Some(min), Some(app)) = (min_platform(&text, swift_name), app_target)
-                    && min > app {
-                        out.push(finding(
-                            "SPM-MIN-ABOVE-APP",
-                            Status::Blocker,
-                            format!("{platform}: needs {swift_name} {min}, the app targets {app}"),
-                            format!(
-                                "With Swift Package Manager the plugin's minimum ({swift_name} {min}) applies. \
+                    && min > app
+                {
+                    out.push(finding(
+                        "SPM-MIN-ABOVE-APP",
+                        Status::Blocker,
+                        format!("{platform}: needs {swift_name} {min}, the app targets {app}"),
+                        format!(
+                            "With Swift Package Manager the plugin's minimum ({swift_name} {min}) applies. \
                                  Raise the app's deployment target to at least {min}, or keep an older plugin version."
-                            ),
-                            vec![Evidence::file(&path)],
-                        ));
-                    }
+                        ),
+                        vec![Evidence::file(&path)],
+                    ));
+                }
             }
             None => {
-                let podspec = dirs
-                    .iter()
-                    .map(|d| format!("{d}/{name}.podspec"))
-                    .find(|p| files.exists(p))
-                    .or_else(|| dirs.iter().find_map(|d| files.under(&format!("{d}/")).find(|p| p.ends_with(".podspec")).cloned()));
+                let podspec =
+                    dirs.iter().map(|d| format!("{d}/{name}.podspec")).find(|p| files.exists(p)).or_else(|| {
+                        dirs.iter()
+                            .find_map(|d| files.under(&format!("{d}/")).find(|p| p.ends_with(".podspec")).cloned())
+                    });
                 match podspec {
                     Some(pod) => {
                         let pods = pod_dependencies(&files.read_text(&pod).unwrap_or_default());
@@ -146,7 +151,8 @@ mod tests {
     use crate::files::MemFiles;
 
     fn pkg(name: &str, platforms: &str, entries: &[(&str, &str)]) -> (MemFiles, Pubspec) {
-        let pubspec = Pubspec::parse(&format!("name: {name}\nflutter:\n  plugin:\n    platforms:\n{platforms}")).unwrap();
+        let pubspec =
+            Pubspec::parse(&format!("name: {name}\nflutter:\n  plugin:\n    platforms:\n{platforms}")).unwrap();
         let files = MemFiles::from_map(entries.iter().map(|(k, v)| (k.to_string(), v.as_bytes().to_vec())).collect());
         (files, pubspec)
     }
@@ -185,7 +191,8 @@ let package = Package(
     #[test]
     fn cocoapods_only_lists_pods() {
         let pod = "Pod::Spec.new do |s|\n  s.dependency 'Flutter'\n  s.dependency 'GoogleMLKit/BarcodeScanning', '~> 7.0'\n  # s.dependency 'Old'\nend\n";
-        let (f, p) = pkg("scanner", "      ios:\n        pluginClass: ScannerPlugin\n", &[("ios/scanner.podspec", pod)]);
+        let (f, p) =
+            pkg("scanner", "      ios:\n        pluginClass: ScannerPlugin\n", &[("ios/scanner.podspec", pod)]);
         let out = check(&f, &p, &RuleContext::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].rule, "SPM-MISSING");
@@ -201,7 +208,10 @@ let package = Package(
             &[("darwin/path_provider_foundation/Package.swift", "platforms: [.iOS(.v12), .macOS(.v10_14)]")],
         );
         let rules: Vec<_> = check(&f, &p, &RuleContext::default()).into_iter().map(|f| f.rule).collect();
-        assert_eq!(rules, vec!["SPM-PACKAGE-SWIFT", "SPM-NO-FLUTTERFRAMEWORK", "SPM-PACKAGE-SWIFT", "SPM-NO-FLUTTERFRAMEWORK"]);
+        assert_eq!(
+            rules,
+            vec!["SPM-PACKAGE-SWIFT", "SPM-NO-FLUTTERFRAMEWORK", "SPM-PACKAGE-SWIFT", "SPM-NO-FLUTTERFRAMEWORK"]
+        );
         assert_eq!(min_platform("[.iOS(.v12), .macOS(.v10_14)]", "macOS"), Some(Ver(10, 14, 0)));
     }
 

@@ -78,7 +78,8 @@ pub fn text(r: &ScanReport, st: TextStyle) -> String {
     }
     let _ = writeln!(o);
 
-    let rows: Vec<&PackageReport> = std::iter::once(&r.app).chain(r.packages.iter().filter(|p| shown(p, st.all))).collect();
+    let rows: Vec<&PackageReport> =
+        std::iter::once(&r.app).chain(r.packages.iter().filter(|p| shown(p, st.all))).collect();
     let name_w = rows.iter().map(|p| p.name.chars().count()).max().unwrap_or(10).clamp(16, 40) + 2;
     let _ = write!(o, "{:<name_w$}{:<14}", "Package", "Version");
     for m in Migration::ALL {
@@ -86,14 +87,16 @@ pub fn text(r: &ScanReport, st: TextStyle) -> String {
     }
     let _ = writeln!(o);
     for p in &rows {
-        let label = if p.source == crate::model::SourceKind::App { format!("{} (app)", p.name) } else { p.name.clone() };
+        let label =
+            if p.source == crate::model::SourceKind::App { format!("{} (app)", p.name) } else { p.name.clone() };
         let mut label = sanitize(&label);
         crate::model::truncate_chars(&mut label, name_w - 2);
         let version = if p.error.is_some() { format!("{} !", p.version) } else { p.version.clone() };
         let _ = write!(o, "{:<name_w$}{:<14}", label, sanitize(&version));
         for m in Migration::ALL {
             let s = p.status(m);
-            let cell = format!("{:<13}", format!("{} {}", glyph(s), if s == Status::NotApplicable { "" } else { s.label() }));
+            let cell =
+                format!("{:<13}", format!("{} {}", glyph(s), if s == Status::NotApplicable { "" } else { s.label() }));
             let _ = write!(o, "{}", paint(s, &cell, c));
         }
         let _ = writeln!(o);
@@ -135,7 +138,11 @@ pub fn text(r: &ScanReport, st: TextStyle) -> String {
         }
         if let Some(l) = &p.latest {
             let worst = l.summary.values().copied().max().unwrap_or(Status::NotApplicable);
-            let verdict = if l.version == p.version { "this is the latest version".to_string() } else { format!("latest {} is {}", l.version, worst.label()) };
+            let verdict = if l.version == p.version {
+                "this is the latest version".to_string()
+            } else {
+                format!("latest {} is {}", l.version, worst.label())
+            };
             let _ = writeln!(o, "    → {}", sanitize(&verdict));
         }
     }

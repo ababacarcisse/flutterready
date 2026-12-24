@@ -10,7 +10,15 @@ struct Builder {
 }
 
 impl Builder {
-    fn push(&mut self, migration: Migration, title: String, packages: Vec<String>, commands: Vec<String>, detail: String, blocking: bool) {
+    fn push(
+        &mut self,
+        migration: Migration,
+        title: String,
+        packages: Vec<String>,
+        commands: Vec<String>,
+        detail: String,
+        blocking: bool,
+    ) {
         let order = self.steps.len() + 1;
         self.steps.push(PlanStep { order, migration, title, packages, commands, detail, blocking });
     }
@@ -27,7 +35,10 @@ fn split(packages: &[PackageReport], m: Migration, at_least: Status) -> Split<'_
     let mut s = Split { upgradable: vec![], stuck: vec![], unknown_latest: vec![] };
     for p in packages.iter().filter(|p| p.status(m) >= at_least && p.status(m) != Status::Unknown) {
         match &p.latest {
-            Some(l) if l.version != p.version && l.summary.get(&m).copied().unwrap_or(Status::NotApplicable) <= Status::Ready => {
+            Some(l)
+                if l.version != p.version
+                    && l.summary.get(&m).copied().unwrap_or(Status::NotApplicable) <= Status::Ready =>
+            {
                 s.upgradable.push(p)
             }
             Some(_) => s.stuck.push(p),
@@ -44,12 +55,21 @@ fn names(ps: &[&PackageReport]) -> Vec<String> {
 
 fn describe_upgrades(ps: &[&PackageReport]) -> String {
     ps.iter()
-        .map(|p| format!("{} {} -> {}", p.name, p.version, p.latest.as_ref().map(|l| l.version.as_str()).unwrap_or("?")))
+        .map(|p| {
+            format!("{} {} -> {}", p.name, p.version, p.latest.as_ref().map(|l| l.version.as_str()).unwrap_or("?"))
+        })
         .collect::<Vec<_>>()
         .join(", ")
 }
 
-fn plugin_steps(b: &mut Builder, r: &ScanReport, m: Migration, at_least: Status, what: &str, stuck_advice: &str) -> bool {
+fn plugin_steps(
+    b: &mut Builder,
+    r: &ScanReport,
+    m: Migration,
+    at_least: Status,
+    what: &str,
+    stuck_advice: &str,
+) -> bool {
     let s = split(&r.packages, m, at_least);
     if !s.upgradable.is_empty() {
         let n = names(&s.upgradable);
@@ -67,7 +87,14 @@ fn plugin_steps(b: &mut Builder, r: &ScanReport, m: Migration, at_least: Status,
     }
     if !s.stuck.is_empty() {
         let n = names(&s.stuck);
-        b.push(m, format!("{} package(s) {what} and have no ready version yet", n.len()), n, vec![], stuck_advice.into(), true);
+        b.push(
+            m,
+            format!("{} package(s) {what} and have no ready version yet", n.len()),
+            n,
+            vec![],
+            stuck_advice.into(),
+            true,
+        );
     }
     if !s.unknown_latest.is_empty() {
         let n = names(&s.unknown_latest);
@@ -93,8 +120,14 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     // 1. 16 KB pages.
     let m = Migration::PageSize16k;
     if app_has(r, "APP-AGP-BELOW-8-5-1") {
-        b.push(m, "Upgrade the Android Gradle Plugin to 8.5.1 or later".into(), vec![], vec![],
-            "Older AGP versions do not 16 KB-align uncompressed native libraries in the APK/AAB.".into(), true);
+        b.push(
+            m,
+            "Upgrade the Android Gradle Plugin to 8.5.1 or later".into(),
+            vec![],
+            vec![],
+            "Older AGP versions do not 16 KB-align uncompressed native libraries in the APK/AAB.".into(),
+            true,
+        );
     }
     let had_16k = plugin_steps(
         &mut b,
@@ -105,9 +138,17 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         "Ask the maintainers for a build with NDK r28+, or replace the plugin. Google Play blocks app updates without 16 KB support from 1 February 2027.",
     );
     if had_16k || r.packages.iter().any(|p| p.native_platforms.iter().any(|x| x == "android")) {
-        b.push(m, "Check the release build for 16 KB alignment".into(), vec![],
-            vec!["flutter build apk --release".into(), "zipalign -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk".into()],
-            "Maven dependencies can bring native libraries that static analysis cannot see.".into(), false);
+        b.push(
+            m,
+            "Check the release build for 16 KB alignment".into(),
+            vec![],
+            vec![
+                "flutter build apk --release".into(),
+                "zipalign -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk".into(),
+            ],
+            "Maven dependencies can bring native libraries that static analysis cannot see.".into(),
+            false,
+        );
     }
 
     // 2. AGP 9 / built-in Kotlin.
@@ -149,7 +190,12 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let mut needs: Vec<(String, crate::rules::Ver)> = Vec::new();
     for p in &r.packages {
         for f in p.findings.iter().filter(|f| f.rule == "SPM-MIN-ABOVE-APP") {
-            if let Some(v) = f.title.split("needs iOS ").nth(1).and_then(|t| crate::rules::Ver::parse(t.split(',').next().unwrap_or(""))) {
+            if let Some(v) = f
+                .title
+                .split("needs iOS ")
+                .nth(1)
+                .and_then(|t| crate::rules::Ver::parse(t.split(',').next().unwrap_or("")))
+            {
                 needs.push((p.name.clone(), v));
             }
         }
@@ -170,12 +216,14 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         .packages
         .iter()
         .filter(|p| {
-            let b: Vec<&crate::model::Finding> = p.findings.iter().filter(|f| f.migration == m && f.status == Status::Blocker).collect();
+            let b: Vec<&crate::model::Finding> =
+                p.findings.iter().filter(|f| f.migration == m && f.status == Status::Blocker).collect();
             !b.is_empty() && b.iter().all(|f| f.rule == "SPM-MIN-ABOVE-APP")
         })
         .map(|p| p.name.as_str())
         .collect();
-    let spm_packages: Vec<PackageReport> = r.packages.iter().filter(|p| !only_min.contains(&p.name.as_str())).cloned().collect();
+    let spm_packages: Vec<PackageReport> =
+        r.packages.iter().filter(|p| !only_min.contains(&p.name.as_str())).cloned().collect();
     let spm_view = ScanReport { packages: spm_packages, ..r.clone() };
     plugin_steps(
         &mut b,
@@ -186,13 +234,28 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
         "They keep a CocoaPods fallback in the app (trunk read-only since 2 December 2026). Prefer an alternative with Package.swift, raise the deployment target if a plugin needs it, or ask the maintainer.",
     );
     if app_has(r, "APP-SPM-DISABLED") {
-        b.push(m, "Remove enable-swift-package-manager: false from pubspec.yaml".into(), vec![], vec![],
-            "Do it once every plugin above has a Package.swift.".into(), false);
+        b.push(
+            m,
+            "Remove enable-swift-package-manager: false from pubspec.yaml".into(),
+            vec![],
+            vec![],
+            "Do it once every plugin above has a Package.swift.".into(),
+            false,
+        );
     }
     if has_darwin {
-        b.push(m, "Build iOS with Swift Package Manager".into(), vec![],
-            vec!["flutter config --enable-swift-package-manager".into(), "flutter build ios --no-codesign --debug".into()],
-            "Swift Package Manager is the default since Flutter 3.44; the first build migrates the Xcode project.".into(), false);
+        b.push(
+            m,
+            "Build iOS with Swift Package Manager".into(),
+            vec![],
+            vec![
+                "flutter config --enable-swift-package-manager".into(),
+                "flutter build ios --no-codesign --debug".into(),
+            ],
+            "Swift Package Manager is the default since Flutter 3.44; the first build migrates the Xcode project."
+                .into(),
+            false,
+        );
     }
 
     // 4. material_ui / cupertino_ui.
@@ -223,7 +286,8 @@ mod tests {
     use std::collections::BTreeMap;
 
     fn pkg(name: &str, m: Migration, s: Status, latest: Option<(&str, Status)>) -> PackageReport {
-        let mut summary: BTreeMap<Migration, Status> = Migration::ALL.iter().map(|&x| (x, Status::NotApplicable)).collect();
+        let mut summary: BTreeMap<Migration, Status> =
+            Migration::ALL.iter().map(|&x| (x, Status::NotApplicable)).collect();
         summary.insert(m, s);
         PackageReport {
             name: name.into(),
@@ -241,7 +305,11 @@ mod tests {
     }
 
     fn report(packages: Vec<PackageReport>) -> ScanReport {
-        let app = PackageReport { source: SourceKind::App, dependency: DependencyKind::Root, ..pkg("app", Migration::Agp9, Status::NotApplicable, None) };
+        let app = PackageReport {
+            source: SourceKind::App,
+            dependency: DependencyKind::Root,
+            ..pkg("app", Migration::Agp9, Status::NotApplicable, None)
+        };
         ScanReport {
             tool: "flutterready".into(),
             tool_version: "0".into(),

@@ -13,10 +13,8 @@ use std::path::{Component, Path, PathBuf};
 /// Top-level entries of a package that the rules look at.
 pub const INTERESTING_ROOTS: &[&str] = &["lib", "android", "ios", "macos", "darwin"];
 /// Directories never worth walking inside a package.
-const SKIP_DIRS: &[&str] = &[
-    ".git", ".dart_tool", "build", ".gradle", "Pods", ".build", ".swiftpm", "node_modules", ".idea",
-    ".cxx",
-];
+const SKIP_DIRS: &[&str] =
+    &[".git", ".dart_tool", "build", ".gradle", "Pods", ".build", ".swiftpm", "node_modules", ".idea", ".cxx"];
 /// Maximum number of files collected per package.
 pub const MAX_FILES: usize = 20_000;
 /// Maximum size of one file the rules will read.

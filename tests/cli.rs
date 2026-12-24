@@ -65,7 +65,13 @@ fn legacy_app_statuses() {
     assert_eq!(ev.as_array().unwrap().len(), 1, "only the unaligned arm64 library: {ev}");
 
     let old = rules(pkg(&r, "old_vibration"));
-    for rule in ["AGP9-KGP-APPLIED", "AGP9-NAMESPACE-MISSING", "AGP9-OLD-VARIANT-API", "SPM-NO-FLUTTERFRAMEWORK", "SPM-MIN-ABOVE-APP"] {
+    for rule in [
+        "AGP9-KGP-APPLIED",
+        "AGP9-NAMESPACE-MISSING",
+        "AGP9-OLD-VARIANT-API",
+        "SPM-NO-FLUTTERFRAMEWORK",
+        "SPM-MIN-ABOVE-APP",
+    ] {
         assert!(old.contains(&rule.to_string()), "old_vibration missing {rule}: {old:?}");
     }
 
@@ -80,6 +86,26 @@ fn legacy_app_statuses() {
     assert!(r["packages"].as_array().unwrap().iter().all(|p| p["name"] != "lint_helper" && p["name"] != "flutter"));
     // Plan is ordered and starts with 16 KB.
     assert_eq!(r["plan"][0]["migration"], "page_size_16k");
+}
+
+#[test]
+fn index_turns_blockers_into_upgrades() {
+    let index = fixtures().join("index.json");
+    let r = scan_json(&["--index", index.to_str().unwrap()]);
+    assert_eq!(pkg(&r, "camera_legacy")["latest"]["version"], "0.11.2");
+    let plan = r["plan"].as_array().unwrap();
+    let upgrade = plan
+        .iter()
+        .find(|s| s["migration"] == "agp9" && s["title"].as_str().unwrap().starts_with("Upgrade"))
+        .expect("an upgrade step for AGP 9");
+    assert_eq!(upgrade["packages"], serde_json::json!(["camera_legacy"]));
+    assert!(upgrade["commands"][0].as_str().unwrap().contains("--major-versions camera_legacy"));
+    // scanner_sdk's latest is the same version: it stays a blocker with no upgrade.
+    let stuck = plan
+        .iter()
+        .find(|s| s["migration"] == "page_size_16k" && s["packages"] == serde_json::json!(["scanner_sdk"]))
+        .unwrap();
+    assert!(stuck["title"].as_str().unwrap().contains("no ready version"));
 }
 
 #[test]
@@ -128,7 +154,9 @@ fn package_config_takes_precedence() {
     let uri = format!("file://{}", moved.display().to_string().replace(' ', "%20"));
     std::fs::write(
         app.join(".dart_tool/package_config.json"),
-        format!(r#"{{"configVersion":2,"packages":[{{"name":"camera_legacy","rootUri":"{uri}","packageUri":"lib/"}}]}}"#),
+        format!(
+            r#"{{"configVersion":2,"packages":[{{"name":"camera_legacy","rootUri":"{uri}","packageUri":"lib/"}}]}}"#
+        ),
     )
     .unwrap();
     let empty_cache = tmp.path().join("empty_cache");
@@ -164,15 +192,24 @@ fn mcp_stdio_session() {
         out.read_line(&mut line).unwrap();
         serde_json::from_str::<Value>(&line).unwrap()
     };
-    send(serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}));
+    send(
+        serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}),
+    );
     assert_eq!(recv()["result"]["serverInfo"]["name"], "flutterready");
     send(serde_json::json!({"jsonrpc":"2.0","method":"notifications/initialized"}));
-    send(serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ready_scan","arguments":{"project_path": fixtures().join("legacy_app")}}}));
+    send(
+        serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ready_scan","arguments":{"project_path": fixtures().join("legacy_app")}}}),
+    );
     let r = recv();
     // The MCP scan uses the real pub cache, so it may not find the fixture
     // packages; it must still succeed and report the app's own findings.
     assert_eq!(r["result"]["isError"], false, "{r}");
-    let app_rules: Vec<&str> = r["result"]["structuredContent"]["app"]["findings"].as_array().unwrap().iter().map(|f| f["rule"].as_str().unwrap()).collect();
+    let app_rules: Vec<&str> = r["result"]["structuredContent"]["app"]["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["rule"].as_str().unwrap())
+        .collect();
     assert!(app_rules.contains(&"APP-KGP-APPLIED"));
     send(Value::String("not json-rpc".into()));
     send(serde_json::json!({"jsonrpc":"2.0","id":3,"method":"ping"}));

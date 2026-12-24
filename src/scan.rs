@@ -2,8 +2,8 @@
 
 use crate::files::{DirFiles, PackageFiles};
 use crate::index::IndexFile;
-use crate::lockfile::{Description, LockedPackage, Lockfile};
 use crate::locate;
+use crate::lockfile::{Description, LockedPackage, Lockfile};
 use crate::model::*;
 use crate::plan;
 use crate::project;
@@ -101,7 +101,15 @@ fn analyze_locked(
         Ok(ps) => ps,
         Err(e) => return error_report(p, format!("invalid pubspec.yaml: {e:#}")),
     };
-    let mut r = report_for(&files, &pubspec, ctx, &p.version, p.source.clone(), p.dependency.clone(), Some(root.display().to_string()));
+    let mut r = report_for(
+        &files,
+        &pubspec,
+        ctx,
+        &p.version,
+        p.source.clone(),
+        p.dependency.clone(),
+        Some(root.display().to_string()),
+    );
     r.name = p.name.clone();
     if files.truncated {
         r.error = Some(format!("only the first {} files were analysed", crate::files::MAX_FILES));
@@ -133,10 +141,8 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
         .filter(|p| p.name != app_pubspec.name)
         .filter(|p| opts.include_dev || p.dependency != DependencyKind::DirectDev)
         .collect();
-    let mut packages: Vec<PackageReport> = selected
-        .par_iter()
-        .map(|p| analyze_locked(p, config.as_ref(), cache.as_deref(), &project, &ctx))
-        .collect();
+    let mut packages: Vec<PackageReport> =
+        selected.par_iter().map(|p| analyze_locked(p, config.as_ref(), cache.as_deref(), &project, &ctx)).collect();
     packages.sort_by(|a, b| a.name.cmp(&b.name));
 
     let mut notes = Vec::new();

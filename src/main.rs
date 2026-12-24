@@ -12,7 +12,11 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "ready", version, about = "Is your Flutter app ready for AGP 9, built-in Kotlin, Swift Package Manager, material_ui and 16 KB pages?")]
+#[command(
+    name = "ready",
+    version,
+    about = "Is your Flutter app ready for AGP 9, built-in Kotlin, Swift Package Manager, material_ui and 16 KB pages?"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,
@@ -139,7 +143,8 @@ fn run_scan(a: &ScanArgs, plan_only: bool) -> Result<ExitCode> {
         cache_dir: flutterready::pubdev::default_cache_dir(),
     };
     let report = scan(&opts)?;
-    let color = !a.no_color && a.output.is_none() && std::env::var_os("NO_COLOR").is_none() && std::io::stdout().is_terminal();
+    let color =
+        !a.no_color && a.output.is_none() && std::env::var_os("NO_COLOR").is_none() && std::io::stdout().is_terminal();
     let out = match (a.format, plan_only) {
         (Format::Json, false) => serde_json::to_string_pretty(&report)? + "\n",
         (Format::Json, true) => serde_json::to_string_pretty(&report.plan)? + "\n",
@@ -163,7 +168,8 @@ fn run_scan(a: &ScanArgs, plan_only: bool) -> Result<ExitCode> {
         }
     };
     write_out(&a.output, &out)?;
-    let worst = std::iter::once(&report.app).chain(report.packages.iter()).map(|p| p.worst()).max().unwrap_or(Status::Ready);
+    let worst =
+        std::iter::once(&report.app).chain(report.packages.iter()).map(|p| p.worst()).max().unwrap_or(Status::Ready);
     let fail = match a.fail_on {
         FailOn::Never => false,
         FailOn::Warning => worst >= Status::Warning,
@@ -185,7 +191,15 @@ fn run() -> Result<ExitCode> {
         }
         Cmd::Explain { rule: Some(id) } => {
             let Some(r) = catalog::find(&id) else { bail!("unknown rule {id:?} (run `ready explain` to list them)") };
-            println!("{} · {} · {}\n\n{}\n\nFix: {}\n\nGuide: {}", r.id, r.migration.title(), r.status, r.summary, r.fix, r.docs);
+            println!(
+                "{} · {} · {}\n\n{}\n\nFix: {}\n\nGuide: {}",
+                r.id,
+                r.migration.title(),
+                r.status,
+                r.summary,
+                r.fix,
+                r.docs
+            );
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Check { package, format } => {
@@ -206,7 +220,11 @@ fn run() -> Result<ExitCode> {
                         println!("  {} {}  {}", f.status.label(), f.rule, flutterready::render::sanitize(&f.title));
                         for e in f.evidence.iter().take(3) {
                             let loc = e.line.map(|l| format!("{}:{l}", e.file)).unwrap_or_else(|| e.file.clone());
-                            println!("      {}  {}", flutterready::render::sanitize(&loc), flutterready::render::sanitize(e.snippet.as_deref().unwrap_or("")));
+                            println!(
+                                "      {}  {}",
+                                flutterready::render::sanitize(&loc),
+                                flutterready::render::sanitize(e.snippet.as_deref().unwrap_or(""))
+                            );
                         }
                     }
                 }
@@ -234,7 +252,9 @@ fn run() -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Cmd::VerifyBuild { path, platform, timeout_mins, format } => {
-            let Some(p) = flutterready::verify::Platform::parse(&platform) else { bail!("--platform must be android or ios") };
+            let Some(p) = flutterready::verify::Platform::parse(&platform) else {
+                bail!("--platform must be android or ios")
+            };
             let r = flutterready::verify::verify(&path, p, Duration::from_secs(timeout_mins.clamp(1, 600) * 60), None)?;
             match format {
                 Format::Json => println!("{}", serde_json::to_string_pretty(&r)?),
@@ -242,7 +262,18 @@ fn run() -> Result<ExitCode> {
                     for l in &r.tail {
                         println!("{l}");
                     }
-                    println!("\n{}: {} ({} s)", if r.success { "BUILD OK" } else if r.timed_out { "TIMED OUT" } else { "BUILD FAILED" }, r.command, r.duration_secs);
+                    println!(
+                        "\n{}: {} ({} s)",
+                        if r.success {
+                            "BUILD OK"
+                        } else if r.timed_out {
+                            "TIMED OUT"
+                        } else {
+                            "BUILD FAILED"
+                        },
+                        r.command,
+                        r.duration_secs
+                    );
                     for d in &r.diagnoses {
                         println!("  matches {}: {}   (ready explain {})", d.rule, d.line, d.rule);
                     }

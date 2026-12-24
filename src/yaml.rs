@@ -26,8 +26,7 @@ pub fn load(text: &str) -> Result<Yaml> {
             Err(e) => bail!("invalid YAML: {e}"),
         }
     }
-    let mut docs = yaml_rust2::YamlLoader::load_from_str(text)
-        .map_err(|e| anyhow::anyhow!("invalid YAML: {e}"))?;
+    let mut docs = yaml_rust2::YamlLoader::load_from_str(text).map_err(|e| anyhow::anyhow!("invalid YAML: {e}"))?;
     if docs.is_empty() {
         return Ok(Yaml::Null);
     }

@@ -14,7 +14,8 @@ pub struct RuleDoc {
 }
 
 const KOTLIN_DOC: &str = "https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin";
-const KOTLIN_AUTHORS: &str = "https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors";
+const KOTLIN_AUTHORS: &str =
+    "https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors";
 const SPM_DOC: &str = "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors";
 const SPM_APP_DOC: &str = "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers";
 const MUI_DOC: &str = "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui";
@@ -35,6 +36,14 @@ pub const RULES: &[RuleDoc] = &[
         status: Status::Warning,
         summary: "kotlin-android is applied inside an if/else or similar condition.",
         fix: "Read the condition: it must skip KGP when the app runs AGP 9 with android.builtInKotlin=true. Confirm with a real build (ready verify-build).",
+        docs: KOTLIN_AUTHORS,
+    },
+    RuleDoc {
+        id: "AGP9-KGP-GUARDED",
+        migration: Migration::Agp9,
+        status: Status::Ready,
+        summary: "kotlin-android is applied only when android.builtInKotlin is off (or on AGP 8): the dual setup that works before and after the migration.",
+        fix: "Nothing to do.",
         docs: KOTLIN_AUTHORS,
     },
     RuleDoc {

@@ -39,7 +39,8 @@ pub struct IndexFile {
 
 impl IndexEntry {
     pub fn from_report(r: &PackageReport) -> IndexEntry {
-        let mut rules: Vec<String> = r.findings.iter().filter(|f| f.status > Status::Ready).map(|f| f.rule.clone()).collect();
+        let mut rules: Vec<String> =
+            r.findings.iter().filter(|f| f.status > Status::Ready).map(|f| f.rule.clone()).collect();
         rules.sort();
         rules.dedup();
         IndexEntry {
@@ -97,23 +98,59 @@ pub fn now_rfc3339() -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, (rem / 60) % 60, rem % 60)
 }
 
-/// Names of the `top` most downloaded plugins on pub.dev.
+/// Search queries used to collect popular plugins. pub.dev returns at most
+/// 100 results per query, so several platform-filtered queries are merged.
+pub const PLUGIN_QUERIES: &[(&str, &str)] = &[
+    ("is:plugin", "downloads"),
+    ("is:plugin platform:android", "downloads"),
+    ("is:plugin platform:ios", "downloads"),
+    ("is:plugin platform:macos", "downloads"),
+    ("is:plugin platform:web", "downloads"),
+    ("is:plugin platform:windows", "downloads"),
+    ("is:plugin platform:linux", "downloads"),
+    ("is:plugin", "likes"),
+    ("is:plugin platform:android", "likes"),
+    ("is:plugin platform:ios", "likes"),
+    ("is:plugin", "points"),
+];
+
+/// Names of about `top` of the most downloaded plugins on pub.dev, merged
+/// rank by rank across [`PLUGIN_QUERIES`].
 pub fn top_plugins(client: &Client, top: usize) -> Result<Vec<String>> {
-    let mut names = Vec::new();
-    let mut page = 1;
-    while names.len() < top {
-        let (batch, more) = client.top_plugins_page(page)?;
-        for n in batch {
-            if !names.contains(&n) {
-                names.push(n);
+    let mut lists: Vec<Vec<String>> = Vec::new();
+    for (q, sort) in PLUGIN_QUERIES {
+        let mut list = Vec::new();
+        for page in 1..=10 {
+            match client.top_plugins_page(q, sort, page) {
+                Ok((batch, more)) => {
+                    list.extend(batch);
+                    if !more || list.len() >= top {
+                        break;
+                    }
+                }
+                Err(e) if page == 1 && lists.is_empty() => return Err(e),
+                Err(_) => break,
             }
         }
-        if !more || page >= 1000 {
+        lists.push(list);
+        if lists.iter().map(Vec::len).sum::<usize>() >= top * 2 {
             break;
         }
-        page += 1;
     }
-    names.truncate(top);
+    let mut names: Vec<String> = Vec::new();
+    let longest = lists.iter().map(Vec::len).max().unwrap_or(0);
+    'outer: for rank in 0..longest {
+        for l in &lists {
+            if let Some(n) = l.get(rank)
+                && !names.contains(n)
+            {
+                names.push(n.clone());
+                if names.len() >= top {
+                    break 'outer;
+                }
+            }
+        }
+    }
     Ok(names)
 }
 
@@ -229,7 +266,11 @@ pub fn html(idx: &IndexFile) -> String {
     }
     let mut counts = String::new();
     for m in Migration::ALL {
-        let ready = idx.packages.iter().filter(|e| e.summary.get(&m).copied().unwrap_or(Status::NotApplicable) <= Status::Ready).count();
+        let ready = idx
+            .packages
+            .iter()
+            .filter(|e| e.summary.get(&m).copied().unwrap_or(Status::NotApplicable) <= Status::Ready)
+            .count();
         let _ = write!(counts, "<li>{}: {ready}/{} not blocked</li>", html_escape(m.title()), idx.packages.len());
     }
     format!(

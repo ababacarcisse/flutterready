@@ -71,7 +71,9 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
         for (loc, align) in libs {
             match align {
                 Some(a) if a >= PAGE_16K => aligned += 1,
-                Some(a) => unaligned.push(Evidence { file: loc, line: None, snippet: Some(format!("LOAD align 0x{a:x}")) }),
+                Some(a) => {
+                    unaligned.push(Evidence { file: loc, line: None, snippet: Some(format!("LOAD align 0x{a:x}")) })
+                }
                 None => unreadable.push(Evidence::file(loc)),
             }
         }
@@ -182,7 +184,10 @@ mod tests {
         m.insert("android/src/main/jniLibs/armeabi-v7a/libold.so".to_string(), b"32-bit ignored".to_vec());
         m.insert(
             "android/libs/sdk.aar".to_string(),
-            aar(&[("jni/x86_64/libsdk.so", synthetic_elf64(&[16384])), ("jni/arm64-v8a/libsdk.so", synthetic_elf64(&[4096]))]),
+            aar(&[
+                ("jni/x86_64/libsdk.so", synthetic_elf64(&[16384])),
+                ("jni/arm64-v8a/libsdk.so", synthetic_elf64(&[4096])),
+            ]),
         );
         let out = check(&MemFiles::from_map(m), &plugin());
         assert_eq!(out[0].rule, "16K-UNALIGNED-SO");
@@ -209,7 +214,10 @@ mod tests {
         );
         let out = check(&MemFiles::from_map(m.clone()), &plugin());
         assert_eq!(out[0].rule, "16K-OLD-NDK");
-        m.insert("android/CMakeLists.txt".to_string(), b"target_link_options(x PRIVATE \"-Wl,-z,max-page-size=16384\")".to_vec());
+        m.insert(
+            "android/CMakeLists.txt".to_string(),
+            b"target_link_options(x PRIVATE \"-Wl,-z,max-page-size=16384\")".to_vec(),
+        );
         let out = check(&MemFiles::from_map(m), &plugin());
         assert_eq!(out[0].rule, "16K-SOURCE-BUILD");
     }

@@ -55,12 +55,8 @@ pub enum Migration {
 }
 
 impl Migration {
-    pub const ALL: [Migration; 4] = [
-        Migration::PageSize16k,
-        Migration::Agp9,
-        Migration::SwiftPm,
-        Migration::MaterialUi,
-    ];
+    pub const ALL: [Migration; 4] =
+        [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm, Migration::MaterialUi];
 
     pub fn id(self) -> &'static str {
         match self {

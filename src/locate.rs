@@ -78,9 +78,10 @@ pub fn pub_cache_dir() -> Option<PathBuf> {
         return Some(PathBuf::from(p));
     }
     if cfg!(windows)
-        && let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return Some(PathBuf::from(local).join("Pub").join("Cache"));
-        }
+        && let Some(local) = std::env::var_os("LOCALAPPDATA")
+    {
+        return Some(PathBuf::from(local).join("Pub").join("Cache"));
+    }
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".pub-cache"))
 }
 
@@ -195,6 +196,9 @@ mod tests {
             path: "packages/x".into(),
             resolved_ref: "abc123".into(),
         };
-        assert_eq!(cache_candidates(&ok, Path::new("/c"), Path::new("/p")), vec![PathBuf::from("/c/git/plugins-abc123/packages/x")]);
+        assert_eq!(
+            cache_candidates(&ok, Path::new("/c"), Path::new("/p")),
+            vec![PathBuf::from("/c/git/plugins-abc123/packages/x")]
+        );
     }
 }

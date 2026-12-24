@@ -161,16 +161,35 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         }
         "ready_explain" => match arg_str(args, "rule_id") {
             None => {
-                let list: Vec<Value> = catalog::RULES.iter().map(|r| json!({"id": r.id, "migration": r.migration, "status": r.status, "summary": r.summary})).collect();
-                text_result(serde_json::to_string_pretty(&list).unwrap_or_default(), Some(json!({"rules": list})), false)
+                let list: Vec<Value> = catalog::RULES
+                    .iter()
+                    .map(|r| json!({"id": r.id, "migration": r.migration, "status": r.status, "summary": r.summary}))
+                    .collect();
+                text_result(
+                    serde_json::to_string_pretty(&list).unwrap_or_default(),
+                    Some(json!({"rules": list})),
+                    false,
+                )
             }
             Some(id) => match catalog::find(id) {
                 Some(doc) => text_result(
-                    format!("{} ({}, {})\n\n{}\n\nFix: {}\n\nGuide: {}", doc.id, doc.migration.title(), doc.status, doc.summary, doc.fix, doc.docs),
+                    format!(
+                        "{} ({}, {})\n\n{}\n\nFix: {}\n\nGuide: {}",
+                        doc.id,
+                        doc.migration.title(),
+                        doc.status,
+                        doc.summary,
+                        doc.fix,
+                        doc.docs
+                    ),
                     Some(json!(doc)),
                     false,
                 ),
-                None => text_result(format!("unknown rule {id:?}; call ready_explain without rule_id to list rules"), None, true),
+                None => text_result(
+                    format!("unknown rule {id:?}; call ready_explain without rule_id to list rules"),
+                    None,
+                    true,
+                ),
             },
         },
         "ready_check_package" => {
@@ -196,13 +215,21 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "ready_verify_build" => {
-            let (Some(path), Some(platform)) = (arg_str(args, "project_path"), arg_str(args, "platform").and_then(Platform::parse)) else {
+            let (Some(path), Some(platform)) =
+                (arg_str(args, "project_path"), arg_str(args, "platform").and_then(Platform::parse))
+            else {
                 return text_result("project_path and platform (android|ios) are required".into(), None, true);
             };
             let minutes = args.get("timeout_minutes").and_then(Value::as_u64).unwrap_or(30).clamp(1, 120);
             match verify(std::path::Path::new(path), platform, Duration::from_secs(minutes * 60), None) {
                 Ok(r) => {
-                    let head = if r.success { "BUILD OK".to_string() } else if r.timed_out { "BUILD TIMED OUT".into() } else { "BUILD FAILED".into() };
+                    let head = if r.success {
+                        "BUILD OK".to_string()
+                    } else if r.timed_out {
+                        "BUILD TIMED OUT".into()
+                    } else {
+                        "BUILD FAILED".into()
+                    };
                     let mut t = format!("{head}: {} ({} s)\n", r.command, r.duration_secs);
                     for d in &r.diagnoses {
                         t.push_str(&format!("matches {}: {}\n", d.rule, d.line));
@@ -237,14 +264,21 @@ pub fn handle(msg: &Value) -> Option<Value> {
     let params = msg.get("params").cloned().unwrap_or(json!({}));
     let requested = params.get("_meta").and_then(|m| m.get(META_VERSION)).and_then(Value::as_str);
     if let Some(v) = requested
-        && !SUPPORTED_VERSIONS.contains(&v) {
-            return Some(error(&id, -32022, "Unsupported protocol version", Some(json!({"supported": SUPPORTED_VERSIONS, "requested": v}))));
-        }
+        && !SUPPORTED_VERSIONS.contains(&v)
+    {
+        return Some(error(
+            &id,
+            -32022,
+            "Unsupported protocol version",
+            Some(json!({"supported": SUPPORTED_VERSIONS, "requested": v})),
+        ));
+    }
     let modern = requested == Some("2026-07-28");
     let mut result = match method {
         "initialize" => {
             let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or(LATEST_LEGACY);
-            let version = if SUPPORTED_VERSIONS.contains(&asked) && asked != "2026-07-28" { asked } else { LATEST_LEGACY };
+            let version =
+                if SUPPORTED_VERSIONS.contains(&asked) && asked != "2026-07-28" { asked } else { LATEST_LEGACY };
             json!({"protocolVersion": version, "capabilities": {"tools": {"listChanged": false}}, "serverInfo": server_info(), "instructions": INSTRUCTIONS})
         }
         "server/discover" => json!({
@@ -328,13 +362,19 @@ mod tests {
         assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
         assert!(handle(&json!({"jsonrpc":"2.0","method":"notifications/initialized"})).is_none());
         let list = handle(&json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).unwrap();
-        let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-        assert_eq!(names, vec!["ready_check_package", "ready_explain", "ready_plan", "ready_scan", "ready_verify_build"]);
+        let names: Vec<&str> =
+            list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+        assert_eq!(
+            names,
+            vec!["ready_check_package", "ready_explain", "ready_plan", "ready_scan", "ready_verify_build"]
+        );
     }
 
     #[test]
     fn unknown_client_version_falls_back() {
-        let init = handle(&json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}})).unwrap();
+        let init =
+            handle(&json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}))
+                .unwrap();
         assert_eq!(init["result"]["protocolVersion"], LATEST_LEGACY);
     }
 
@@ -343,7 +383,10 @@ mod tests {
         let d = handle(&json!({"jsonrpc":"2.0","id":"d","method":"server/discover","params":{"_meta":{META_VERSION:"2026-07-28"}}})).unwrap();
         assert_eq!(d["result"]["resultType"], "complete");
         assert_eq!(d["result"]["_meta"][META_SERVER]["name"], "flutterready");
-        let bad = handle(&json!({"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{META_VERSION:"2099-01-01"}}})).unwrap();
+        let bad = handle(
+            &json!({"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{META_VERSION:"2099-01-01"}}}),
+        )
+        .unwrap();
         assert_eq!(bad["error"]["code"], -32022);
     }
 
@@ -352,7 +395,8 @@ mod tests {
         let r = handle(&json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ready_explain","arguments":{"rule_id":"spm-missing"}}})).unwrap();
         assert_eq!(r["result"]["isError"], false);
         assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("Package.swift"));
-        let u = handle(&json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"rm_rf","arguments":{}}})).unwrap();
+        let u = handle(&json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"rm_rf","arguments":{}}}))
+            .unwrap();
         assert_eq!(u["error"]["code"], -32602);
         let m = handle(&json!({"jsonrpc":"2.0","id":6,"method":"nope"})).unwrap();
         assert_eq!(m["error"]["code"], -32601);
