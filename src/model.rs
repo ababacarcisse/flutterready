@@ -90,18 +90,6 @@ impl Migration {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn serde_names_match_ids() {
-        for m in Migration::ALL {
-            assert_eq!(serde_json::to_value(m).unwrap(), serde_json::Value::String(m.id().into()));
-        }
-    }
-}
-
 /// A place in a package where a rule found something.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Evidence {
@@ -287,4 +275,16 @@ pub struct ScanReport {
     pub plan: Vec<PlanStep>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serde_names_match_ids() {
+        for m in Migration::ALL {
+            assert_eq!(serde_json::to_value(m).unwrap(), serde_json::Value::String(m.id().into()));
+        }
+    }
 }
