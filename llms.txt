@@ -1,0 +1,24 @@
+# FlutterReady
+
+> FlutterReady is an open-source Rust CLI and MCP server that tells, plugin by plugin, whether a Flutter app is ready for the 2026-2027 migrations (Android 16 KB pages, AGP 9 and built-in Kotlin, Swift Package Manager, material_ui / cupertino_ui), shows file-and-line evidence, and gives an ordered migration plan. It can also run a real Flutter build to prove the result.
+
+Key facts:
+- Binary: `ready`. Main commands: `ready scan`, `ready plan`, `ready explain <RULE>`, `ready check <package>`, `ready verify-build`, `ready mcp`, `ready index build`.
+- Statuses: ready, warning, blocker, unknown. Migration ids: page_size_16k, agp9, swift_pm, material_ui.
+- MCP tools: ready_scan, ready_plan, ready_explain, ready_check_package, ready_verify_build.
+- License: Apache-2.0. Index data: CC BY 4.0.
+
+## Docs
+- [README](README.md): overview, install, quick start (French and English)
+- [User guide (English)](docs/en/guide.md): step-by-step usage and how to read results
+- [Guide d'utilisation (français)](docs/fr/guide.md)
+- [Rules reference](docs/rules.md): every rule id, what it means, how to fix it, official source
+- [For AI agents](docs/agents.md): MCP setup, tool schemas, JSON output, migration workflow
+- [Agent skill](skills/flutter-ready/SKILL.md): workflow instructions for coding agents
+- [Architecture](docs/architecture.md): modules, data model, security model, how to add a rule
+
+## Optional
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+- [Index snapshot](data/index-snapshot.json): readiness of 359 popular plugins on 24 December 2026

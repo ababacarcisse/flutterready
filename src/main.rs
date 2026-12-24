@@ -78,7 +78,12 @@ enum Cmd {
     /// Print only the ordered migration plan.
     Plan(ScanArgs),
     /// Explain a rule id, or list all rules.
-    Explain { rule: Option<String> },
+    Explain {
+        rule: Option<String>,
+        /// Print every rule as a Markdown reference.
+        #[arg(long)]
+        markdown: bool,
+    },
     /// Analyse a package published on pub.dev: `ready check camera_android` or `name@1.2.3`.
     Check {
         package: String,
@@ -183,13 +188,17 @@ fn run() -> Result<ExitCode> {
     match cli.command {
         Cmd::Scan(a) => run_scan(&a, false),
         Cmd::Plan(a) => run_scan(&a, true),
-        Cmd::Explain { rule: None } => {
+        Cmd::Explain { markdown: true, .. } => {
+            print!("{}", catalog::markdown());
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Explain { rule: None, .. } => {
             for r in catalog::RULES {
                 println!("{:<26} {:<8} {:<12} {}", r.id, r.status.label(), r.migration.short(), r.summary);
             }
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Explain { rule: Some(id) } => {
+        Cmd::Explain { rule: Some(id), .. } => {
             let Some(r) = catalog::find(&id) else { bail!("unknown rule {id:?} (run `ready explain` to list them)") };
             println!(
                 "{} · {} · {}\n\n{}\n\nFix: {}\n\nGuide: {}",

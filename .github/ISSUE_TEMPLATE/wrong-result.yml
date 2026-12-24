@@ -1,0 +1,29 @@
+name: Wrong result
+description: FlutterReady reports a problem that is not real, or misses one.
+labels: ["rules"]
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package and version
+      placeholder: camera_android 0.6.10
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id (or "missed")
+      placeholder: AGP9-KGP-APPLIED
+    validations:
+      required: true
+  - type: textarea
+    id: reality
+    attributes:
+      label: What a real build does
+      description: Flutter version, AGP version, android.builtInKotlin value, and the build output if it fails.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FlutterReady version (`ready --version`)
