@@ -120,16 +120,29 @@ pub fn top_plugins(client: &Client, top: usize) -> Result<Vec<String>> {
     let mut lists: Vec<Vec<String>> = Vec::new();
     for (q, sort) in PLUGIN_QUERIES {
         let mut list = Vec::new();
-        for page in 1..=10 {
-            match client.top_plugins_page(q, sort, page) {
-                Ok((batch, more)) => {
-                    list.extend(batch);
-                    if !more || list.len() >= top {
+        'pages: for page in 1..=10 {
+            // pub.dev sometimes refuses bursts of searches: retry with a pause.
+            let mut attempt = 0;
+            loop {
+                match client.top_plugins_page(q, sort, page) {
+                    Ok((batch, more)) => {
+                        list.extend(batch);
+                        if !more || list.len() >= top {
+                            break 'pages;
+                        }
                         break;
                     }
+                    Err(e) if attempt < 3 => {
+                        attempt += 1;
+                        eprintln!("search {q:?} ({sort}) page {page} failed, retrying: {e:#}");
+                        std::thread::sleep(std::time::Duration::from_secs(2 * attempt));
+                    }
+                    Err(e) if page == 1 && lists.is_empty() => return Err(e),
+                    Err(e) => {
+                        eprintln!("search {q:?} ({sort}) stopped at page {page}: {e:#}");
+                        break 'pages;
+                    }
                 }
-                Err(e) if page == 1 && lists.is_empty() => return Err(e),
-                Err(_) => break,
             }
         }
         lists.push(list);
