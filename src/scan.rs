@@ -118,7 +118,8 @@ fn analyze_locked(
 }
 
 pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
-    let project = opts.project.canonicalize().with_context(|| format!("cannot open {}", opts.project.display()))?;
+    let project =
+        dunce::canonicalize(&opts.project).with_context(|| format!("cannot open {}", opts.project.display()))?;
     let pubspec_path = project.join("pubspec.yaml");
     if !pubspec_path.is_file() {
         bail!("{} has no pubspec.yaml: point --project at a Flutter app", project.display());

@@ -119,7 +119,7 @@ fn pump(reader: impl Read + Send + 'static, buf: Arc<Mutex<VecDeque<String>>>) -
 }
 
 pub fn verify(project: &Path, platform: Platform, timeout: Duration, flutter: Option<&Path>) -> Result<VerifyResult> {
-    let project = project.canonicalize().with_context(|| format!("cannot open {}", project.display()))?;
+    let project = dunce::canonicalize(project).with_context(|| format!("cannot open {}", project.display()))?;
     if !project.join("pubspec.yaml").is_file() {
         bail!("{} is not a Flutter project (no pubspec.yaml)", project.display());
     }

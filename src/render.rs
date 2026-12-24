@@ -213,7 +213,13 @@ pub fn markdown(r: &ScanReport) -> String {
     if !r.plan.is_empty() {
         let _ = writeln!(o, "\n### Plan\n");
         for s in &r.plan {
-            let _ = writeln!(o, "{}. **[{}]** {}", s.order, s.migration.map_or("Flutter", |m| m.short()), md_escape(&s.title));
+            let _ = writeln!(
+                o,
+                "{}. **[{}]** {}",
+                s.order,
+                s.migration.map_or("Flutter", |m| m.short()),
+                md_escape(&s.title)
+            );
             if !s.packages.is_empty() {
                 let _ = writeln!(o, "   - Packages: {}", md_escape(&s.packages.join(", ")));
             }
