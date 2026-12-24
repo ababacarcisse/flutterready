@@ -1,0 +1,11 @@
+apply plugin: 'com.android.library'
+android {
+    namespace 'com.example.local_tools'
+    compileSdk 34
+    ndkVersion "26.1.10909125"
+    externalNativeBuild {
+        cmake {
+            path "../src/CMakeLists.txt"
+        }
+    }
+}

@@ -1,0 +1,13 @@
+name: url_opener
+version: 6.3.1
+flutter:
+  plugin:
+    platforms:
+      android:
+        default_package: url_opener_android
+      ios:
+        default_package: url_opener_ios
+dependencies:
+  flutter:
+    sdk: flutter
+  url_opener_android: ^6.3.0

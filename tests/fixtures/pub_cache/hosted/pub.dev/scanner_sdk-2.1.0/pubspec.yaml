@@ -1,0 +1,13 @@
+name: scanner_sdk
+version: 2.1.0
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.scanner.sdk
+        pluginClass: ScannerSdkPlugin
+      ios:
+        pluginClass: ScannerSdkPlugin

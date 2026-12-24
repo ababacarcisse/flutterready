@@ -1,0 +1,17 @@
+name: camera_legacy
+description: Camera plugin, legacy Android/iOS build setup.
+version: 0.10.5+9
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.flutter.plugins.camera
+        pluginClass: CameraPlugin
+      ios:
+        pluginClass: CameraPlugin
+dependencies:
+  flutter:
+    sdk: flutter

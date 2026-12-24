@@ -1,0 +1,11 @@
+group = "io.opener"
+apply plugin: "com.android.library"
+android {
+    namespace = "io.opener"
+    compileSdk = 36
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}

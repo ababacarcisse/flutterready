@@ -1,0 +1,11 @@
+// !$*UTF8*$!
+{
+	objects = {
+		97C147031CF9000F007C117D /* Debug */ = {
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				SDKROOT = iphoneos;
+			};
+		};
+	};
+}

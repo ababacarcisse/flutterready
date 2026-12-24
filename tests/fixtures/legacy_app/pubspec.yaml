@@ -1,0 +1,23 @@
+name: shop_app
+description: A realistic app that has not migrated yet.
+version: 1.4.0+12
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  camera_legacy: ^0.10.5
+  share_modern: ^11.0.0
+  scanner_sdk: ^2.1.0
+  old_vibration: ^1.7.0
+  url_opener: ^6.3.0
+  fancy_widgets: ^3.0.0
+  forked_plugin:
+    git:
+      url: https://github.com/acme/flutter-plugins.git
+      path: packages/forked_plugin
+  local_tools:
+    path: ../local_tools
+dev_dependencies:
+  lint_helper: ^1.0.0

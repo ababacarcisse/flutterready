@@ -1,0 +1,12 @@
+name: old_vibration
+version: 1.7.7
+environment:
+  sdk: ">=2.17.0 <4.0.0"
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.vib
+        pluginClass: VibrationPlugin
+      ios:
+        pluginClass: VibrationPlugin

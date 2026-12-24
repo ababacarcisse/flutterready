@@ -1,0 +1,126 @@
+//! material_ui / cupertino_ui migration.
+//!
+//! Source: docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui.
+//! Material and Cupertino were frozen in the SDK in Flutter 3.44, shipped as
+//! standalone packages in 3.47, and the in-SDK libraries are deprecated in 3.50.
+//! `dart fix --apply --code=migrate_design_widgets` rewrites the imports.
+
+use crate::files::PackageFiles;
+use crate::model::{Evidence, Finding, Migration, Status};
+use crate::pubspec::Pubspec;
+
+const LEGACY: &[&str] = &["package:flutter/material.dart", "package:flutter/cupertino.dart"];
+
+/// Import or export directives of the legacy libraries in one Dart file.
+pub fn legacy_directives(src: &str) -> Vec<(u32, bool, String)> {
+    let mut out = Vec::new();
+    let mut in_block_comment = false;
+    for (i, line) in src.lines().enumerate() {
+        let mut t = line.trim_start();
+        if in_block_comment {
+            match t.find("*/") {
+                Some(end) => {
+                    in_block_comment = false;
+                    t = t[end + 2..].trim_start();
+                }
+                None => continue,
+            }
+        }
+        if t.starts_with("/*") && !t.contains("*/") {
+            in_block_comment = true;
+            continue;
+        }
+        let is_export = t.starts_with("export ") || t.starts_with("export'") || t.starts_with("export\"");
+        let is_import = t.starts_with("import ") || t.starts_with("import'") || t.starts_with("import\"");
+        if !(is_import || is_export) {
+            continue;
+        }
+        if LEGACY.iter().any(|l| t.contains(&format!("'{l}'")) || t.contains(&format!("\"{l}\""))) {
+            out.push(((i + 1) as u32, is_export, t.trim_end().to_string()));
+        }
+    }
+    out
+}
+
+pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
+    let dart_files: Vec<&String> = files.under("lib/").filter(|p| p.ends_with(".dart")).collect();
+    if dart_files.is_empty() {
+        return vec![];
+    }
+    let mut imports = Vec::new();
+    let mut exports = Vec::new();
+    let mut affected = 0usize;
+    for path in &dart_files {
+        let Some(src) = files.read_text(path) else { continue };
+        let found = legacy_directives(&src);
+        if !found.is_empty() {
+            affected += 1;
+        }
+        for (line, is_export, text) in found {
+            let ev = Evidence::at(path.as_str(), line, text);
+            if is_export { exports.push(ev) } else { imports.push(ev) }
+        }
+    }
+    let migrated = pubspec.depends_on("material_ui") || pubspec.depends_on("cupertino_ui");
+    let mut out = Vec::new();
+    if !exports.is_empty() {
+        exports.truncate(5);
+        out.push(Finding {
+            rule: "MUI-LEGACY-EXPORT".into(),
+            migration: Migration::MaterialUi,
+            status: Status::Warning,
+            title: "Re-exports the in-SDK Material/Cupertino library".into(),
+            detail: "Apps that use this package get the deprecated library through it. Its public API also \
+                     carries SDK Material types, so it must migrate before apps can fully move to material_ui."
+                .into(),
+            evidence: exports,
+        });
+    }
+    if !imports.is_empty() {
+        let total = imports.len();
+        imports.truncate(5);
+        out.push(Finding {
+            rule: "MUI-LEGACY-IMPORT".into(),
+            migration: Migration::MaterialUi,
+            status: Status::Warning,
+            title: format!("Imports package:flutter/material.dart or cupertino.dart ({affected} file(s), {total} import(s))"),
+            detail: "Deprecated since Flutter 3.50 in favour of package:material_ui and package:cupertino_ui. \
+                     It still builds; an app can bridge it with MaterialUiCompatibilityBridge until the package migrates."
+                .into(),
+            evidence: imports,
+        });
+    }
+    if out.is_empty() && migrated {
+        out.push(Finding {
+            rule: "MUI-MIGRATED".into(),
+            migration: Migration::MaterialUi,
+            status: Status::Ready,
+            title: "Uses material_ui / cupertino_ui".into(),
+            detail: String::new(),
+            evidence: vec![],
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_real_directives_only() {
+        let src = r#"
+// import 'package:flutter/material.dart';
+/*
+import 'package:flutter/cupertino.dart';
+*/
+import 'package:flutter/material.dart' show Colors;
+import "package:flutter/cupertino.dart";
+export 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+final s = "import 'package:flutter/material.dart';";
+"#;
+        let d = legacy_directives(src);
+        assert_eq!(d.iter().map(|x| (x.0, x.1)).collect::<Vec<_>>(), vec![(6, false), (7, false), (8, true)]);
+    }
+}

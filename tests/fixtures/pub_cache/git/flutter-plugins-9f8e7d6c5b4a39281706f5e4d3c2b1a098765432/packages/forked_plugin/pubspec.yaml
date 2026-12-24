@@ -1,0 +1,8 @@
+name: forked_plugin
+version: 0.3.0
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.acme.forked
+        pluginClass: ForkedPlugin

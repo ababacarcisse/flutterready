@@ -1,0 +1,12 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+android {
+    compileSdkVersion 31
+    defaultConfig {
+        minSdkVersion 16
+    }
+    libraryVariants.all { variant ->
+        variant.outputs.all { }
+    }
+}

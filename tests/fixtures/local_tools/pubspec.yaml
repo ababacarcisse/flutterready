@@ -1,0 +1,9 @@
+name: local_tools
+version: 0.0.1
+flutter:
+  plugin:
+    platforms:
+      android:
+        ffiPlugin: true
+      linux:
+        ffiPlugin: true

@@ -1,0 +1,5 @@
+name: fancy_widgets
+version: 3.0.1
+dependencies:
+  flutter:
+    sdk: flutter

@@ -1,0 +1,10 @@
+name: url_opener_android
+version: 6.3.14
+flutter:
+  plugin:
+    implements: url_opener
+    platforms:
+      android:
+        package: io.opener
+        pluginClass: UrlOpenerPlugin
+        dartPluginClass: UrlOpenerAndroid
