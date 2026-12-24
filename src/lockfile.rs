@@ -44,9 +44,19 @@ pub fn is_valid_version(v: &str) -> bool {
     !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b"+-.".contains(&b))
 }
 
+/// Reads a YAML file (pubspec.lock, pubspec.yaml), refusing it before reading
+/// when it is larger than the YAML size cap.
+pub fn read_yaml_file(path: &Path) -> Result<String> {
+    let meta = std::fs::metadata(path).with_context(|| format!("cannot read {}", path.display()))?;
+    if meta.len() > yaml::MAX_YAML_BYTES as u64 {
+        bail!("{} is too large ({} bytes, limit {})", path.display(), meta.len(), yaml::MAX_YAML_BYTES);
+    }
+    std::fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))
+}
+
 impl Lockfile {
     pub fn read(path: &Path) -> Result<Lockfile> {
-        let text = std::fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
+        let text = read_yaml_file(path)?;
         Lockfile::parse(&text)
     }
 

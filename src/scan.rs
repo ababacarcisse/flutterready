@@ -196,7 +196,8 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     if !pubspec_path.is_file() {
         bail!("{} has no pubspec.yaml: point --project at a Flutter app", project.display());
     }
-    let app_pubspec = Pubspec::parse(&std::fs::read_to_string(&pubspec_path)?).context("invalid pubspec.yaml")?;
+    let app_pubspec =
+        Pubspec::parse(&crate::lockfile::read_yaml_file(&pubspec_path)?).context("invalid pubspec.yaml")?;
     let lock_path = locate::find_upwards(&project, "pubspec.lock", 4)
         .context("no pubspec.lock found: run `flutter pub get` first")?;
     let lock = Lockfile::read(&lock_path)?;
