@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use flutterready::model::Status;
-use flutterready::render::{TextStyle, markdown, text};
+use flutterready::render::{TextOptions, markdown, render_plan, render_text};
 use flutterready::rules::catalog;
 use flutterready::scan::{ScanOptions, scan};
 use std::io::IsTerminal;
@@ -150,27 +150,15 @@ fn run_scan(a: &ScanArgs, plan_only: bool) -> Result<ExitCode> {
     let report = scan(&opts)?;
     let color =
         !a.no_color && a.output.is_none() && std::env::var_os("NO_COLOR").is_none() && std::io::stdout().is_terminal();
+    let width =
+        std::env::var("COLUMNS").ok().and_then(|c| c.parse().ok()).unwrap_or(flutterready::render::DEFAULT_WIDTH);
+    let opts = TextOptions { width, color, ascii: false, all: a.all, verbose: a.verbose };
     let out = match (a.format, plan_only) {
         (Format::Json, false) => serde_json::to_string_pretty(&report)? + "\n",
         (Format::Json, true) => serde_json::to_string_pretty(&report.plan)? + "\n",
         (Format::Markdown, _) => markdown(&report),
-        (Format::Text, false) => text(&report, TextStyle { color, all: a.all, verbose: a.verbose }),
-        (Format::Text, true) => {
-            let mut s = String::new();
-            for st in &report.plan {
-                s.push_str(&format!("{:>2}. [{}] {}\n", st.order, st.migration.map_or("Flutter", |m| m.short()), st.title));
-                if !st.packages.is_empty() {
-                    s.push_str(&format!("    {}\n", st.packages.join(", ")));
-                }
-                for c in &st.commands {
-                    s.push_str(&format!("    $ {c}\n"));
-                }
-                if !st.detail.is_empty() {
-                    s.push_str(&format!("    {}\n", st.detail));
-                }
-            }
-            s
-        }
+        (Format::Text, false) => render_text(&report, &opts),
+        (Format::Text, true) => render_plan(&report.plan, &opts),
     };
     write_out(&a.output, &out)?;
     let worst =
