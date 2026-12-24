@@ -47,8 +47,8 @@ flutter pub get
 cd "$work"
 
 step "Scan (JSON, text, ASCII)"
-"$ready" scan --format json realapp > report.json
-"$ready" scan realapp
+"$ready" scan --online --format json realapp > report.json
+"$ready" scan --online realapp
 "$ready" --ascii scan realapp | tee report-ascii.txt
 
 step "Check the report"

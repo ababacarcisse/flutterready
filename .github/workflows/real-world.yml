@@ -85,12 +85,12 @@ jobs:
         working-directory: ${{ env.WORK }}
         # `ready scan` exits 0 without --fail-on, so a non-zero exit is a crash.
         run: |
-          "$READY" scan --format json realapp > report.json
+          "$READY" scan --online --format json realapp > report.json
           echo "report.json: $(wc -c < report.json) bytes"
 
       - name: Scan (text)
         working-directory: ${{ env.WORK }}
-        run: '"$READY" scan realapp'
+        run: '"$READY" scan --online realapp'
 
       - name: Scan (ASCII)
         working-directory: ${{ env.WORK }}

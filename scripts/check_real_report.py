@@ -18,7 +18,7 @@ import sys
 for _stream in (sys.stdout, sys.stderr):
     _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
-REQUIRED_KEYS = ["tool", "tool_version", "rules_version", "project", "app", "packages", "totals", "plan", "notes"]
+REQUIRED_KEYS = ["schema_version", "tool", "tool_version", "rules_version", "project", "app", "packages", "totals", "plan", "notes"]
 
 failures = []
 
@@ -100,10 +100,20 @@ def main():
             break
 
     # 6. leak_tracker_flutter_testing comes only through flutter_test (a dev
-    # dependency). The scanner is being changed to skip it; until that change
-    # lands this is a warning, not a failure. Turn it into fail() afterwards.
+    # dependency, or an SDK package that pins it): it is never listed.
     if "leak_tracker_flutter_testing" in by_name:
-        warn("leak_tracker_flutter_testing is listed in packages (expected to be skipped)")
+        fail("leak_tracker_flutter_testing is listed in packages (it comes only with the Flutter SDK)")
+
+    # 6b. Every upgrade step entry says what it fixes, and no package is in
+    # two upgrade steps.
+    seen = set()
+    for step in report.get("plan") or []:
+        for u in step.get("upgrades") or []:
+            if not u.get("fixes"):
+                fail(f"upgrade of {u.get('package')} fixes nothing")
+            if u.get("package") in seen:
+                fail(f"{u.get('package')} is upgraded twice")
+            seen.add(u.get("package"))
 
     # 7. The plan starts with the Flutter SDK step.
     plan = report.get("plan") or []

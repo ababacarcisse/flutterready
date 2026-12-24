@@ -406,3 +406,38 @@ fn markdown_has_the_same_sections() {
     assert!(md.contains("0. **[Flutter]** Upgrade Flutter"), "{md}");
     assert!(!md.contains("n/a"));
 }
+
+#[test]
+fn upgrade_step_rows_fit_the_width() {
+    use crate::model::PackageUpgrade;
+    let up = |package: &str, from: &str, to: &str, still: Vec<Migration>, via: Vec<&str>| PackageUpgrade {
+        package: package.into(),
+        from: from.into(),
+        to: to.into(),
+        direct: via.is_empty(),
+        fixes: vec![Migration::Agp9, Migration::SwiftPm],
+        still_open: still,
+        via: via.into_iter().map(String::from).collect(),
+    };
+    let mut s =
+        step(2, None, "Upgrade 3 packages to versions that fix their findings", &["flutter pub upgrade x"], "Run it.");
+    s.kind = StepKind::Upgrade;
+    s.upgrades = vec![
+        up("printing", "5.14.3", "6.0.0", vec![Migration::MaterialUi], vec![]),
+        up("shared_preferences_android", "2.4.23", "2.5.5", vec![], vec!["shared_preferences", "supabase_flutter"]),
+        up("x", "1.0.0", "2.0.0", vec![], vec![]),
+    ];
+    for w in [60, 72, 100, 140] {
+        for ascii in [false, true] {
+            let out = render_plan(std::slice::from_ref(&s), &TextOptions { width: w, ascii, ..TextOptions::default() });
+            assert!(out.contains("[Packages]"), "{out}");
+            for line in out.lines().filter(|l| !l.trim_start().starts_with('$')) {
+                assert!(width(line) <= w, "{w} {ascii}: {line:?}\n{out}");
+            }
+            assert!(out.contains("still open") && out.contains("via shared_preferences"), "{out}");
+            if ascii {
+                assert!(out.is_ascii(), "{out}");
+            }
+        }
+    }
+}

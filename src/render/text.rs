@@ -649,27 +649,54 @@ fn upgrade_rows(o: &mut Out, ups: &[PackageUpgrade], hang: usize) {
     let names: Vec<String> = ups.iter().map(|u| clean(&u.package, o.t.ascii).into_owned()).collect();
     let vers: Vec<String> =
         ups.iter().map(|u| format!("{} {arrow} {}", clean(&u.from, o.t.ascii), clean(&u.to, o.t.ascii))).collect();
-    let name_w = names.iter().map(|n| width(n)).max().unwrap_or(0).min(o.width / 3);
+    let name_w = names.iter().map(|n| width(n)).max().unwrap_or(0);
     let ver_w = vers.iter().map(|v| width(v)).max().unwrap_or(0);
+    let detail_col = hang + name_w + 2 + ver_w + 2;
+    // Wide: one aligned row per package. Narrow: name and versions on one
+    // line, what the upgrade fixes on the next.
+    let wide = detail_col + 28 <= o.width;
+    let sep = o.t.sep().trim();
     let ell = o.t.ellipsis();
-    let sep = o.t.sep().trim_start();
     for ((u, name), ver) in ups.iter().zip(&names).zip(&vers) {
         o.spaces(hang);
-        o.put(YELLOW, &truncate(name, name_w, ell));
-        o.pad_to(hang + name_w + 2, 2);
-        o.put(PLAIN, ver);
-        o.pad_to(hang + name_w + 2 + ver_w + 2, 2);
-        let fixes: Vec<&str> = u.fixes.iter().map(|m| m.short()).collect();
-        let mut tail = vec![Item::new(format!("fixes {}", fixes.join(", ")), GREEN)];
-        if !u.still_open.is_empty() {
-            let open: Vec<&str> = u.still_open.iter().map(|m| m.short()).collect();
-            tail.push(Item::new(format!("{}{} still open", sep, open.join(", ")), YELLOW));
-        }
-        if !u.via.is_empty() {
-            tail.push(Item::new(format!("{}via {}", sep, u.via.join(", ")), DIM));
+        if wide {
+            o.put(YELLOW, name);
+            o.pad_to(hang + name_w + 2, 2);
+            o.put(PLAIN, ver);
+            o.pad_to(detail_col, 2);
+        } else {
+            let room = o.width.saturating_sub(hang + 2 + width(ver)).max(8);
+            o.put(YELLOW, &truncate(name, room, ell));
+            o.spaces(2);
+            o.put(PLAIN, ver);
+            o.nl();
+            o.spaces(hang + 2);
         }
         let col = o.col();
-        o.flow(&tail, col);
+        let fixes: Vec<&str> = u.fixes.iter().map(|m| m.short()).collect();
+        let mut pieces = vec![(format!("fixes {}", fixes.join(", ")), GREEN)];
+        if !u.still_open.is_empty() {
+            let open: Vec<&str> = u.still_open.iter().map(|m| m.short()).collect();
+            pieces.push((format!("{} still open", open.join(", ")), YELLOW));
+        }
+        if !u.via.is_empty() {
+            pieces.push((format!("via {}", u.via.join(", ")), DIM));
+        }
+        // A piece that does not fit goes on the next line, under the first,
+        // without a leading separator.
+        for (i, (text, style)) in pieces.iter().enumerate() {
+            if i > 0 {
+                if o.col() + width(sep) + 2 + width(text) <= o.width {
+                    o.spaces(1);
+                    o.put(DIM, sep);
+                    o.spaces(1);
+                } else {
+                    o.nl();
+                    o.spaces(col);
+                }
+            }
+            o.prose(*style, text, col);
+        }
         o.nl();
     }
 }
