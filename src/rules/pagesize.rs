@@ -81,7 +81,7 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     let mut out = Vec::new();
     if !unaligned.is_empty() {
         let n = unaligned.len();
-        unaligned.truncate(8);
+        unaligned.truncate(super::MAX_EVIDENCE);
         out.push(finding(
             "16K-UNALIGNED-SO",
             Status::Blocker,
@@ -96,7 +96,7 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
         ));
     }
     if !unreadable.is_empty() {
-        unreadable.truncate(5);
+        unreadable.truncate(super::MAX_EVIDENCE);
         out.push(finding(
             "16K-UNREADABLE",
             Status::Unknown,

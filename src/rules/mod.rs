@@ -39,6 +39,17 @@ pub struct RuleContext {
     pub macos_deployment_target: Option<Ver>,
 }
 
+/// Evidence items kept per finding: enough to locate the problem, short
+/// enough to read. Counts beyond that go in the title or the detail.
+pub const MAX_EVIDENCE: usize = 3;
+
+/// Caps the evidence of every finding at [`MAX_EVIDENCE`].
+pub fn cap_evidence(findings: &mut [Finding]) {
+    for f in findings {
+        f.evidence.truncate(MAX_EVIDENCE);
+    }
+}
+
 /// Runs every rule on one package.
 pub fn analyze(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -> Vec<Finding> {
     let mut out = Vec::new();
@@ -46,6 +57,7 @@ pub fn analyze(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -
     out.extend(agp9::check(files, pubspec));
     out.extend(swiftpm::check(files, pubspec, ctx));
     out.extend(material::check(files, pubspec));
+    cap_evidence(&mut out);
     out
 }
 

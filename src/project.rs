@@ -323,6 +323,7 @@ pub fn analyze(
         findings.extend(material::check(&files, pubspec));
     }
 
+    crate::rules::cap_evidence(&mut findings);
     let summary = summarize(&findings);
     let report = PackageReport {
         name: pubspec.name.clone(),

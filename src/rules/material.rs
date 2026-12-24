@@ -8,6 +8,7 @@
 use crate::files::PackageFiles;
 use crate::model::{Evidence, Finding, Migration, Status};
 use crate::pubspec::Pubspec;
+use crate::rules::MAX_EVIDENCE;
 
 const LEGACY: &[&str] = &["package:flutter/material.dart", "package:flutter/cupertino.dart"];
 
@@ -41,9 +42,6 @@ pub fn legacy_directives(src: &str) -> Vec<(u32, bool, String)> {
     }
     out
 }
-
-/// Evidence items kept per finding: enough to locate the problem, short enough to read.
-const MAX_EVIDENCE: usize = 3;
 
 /// `1 import`, `2 imports`.
 fn count(n: usize, word: &str) -> String {
