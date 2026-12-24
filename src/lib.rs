@@ -25,7 +25,7 @@ pub mod yaml;
 
 /// Version of the detection rules. Bump when a rule changes so cached
 /// analyses are recomputed.
-pub const RULES_VERSION: &str = "2026.12.2";
+pub const RULES_VERSION: &str = "2026.12.3";
 
 /// Tool version, from Cargo.
 pub const TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");

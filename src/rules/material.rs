@@ -42,6 +42,14 @@ pub fn legacy_directives(src: &str) -> Vec<(u32, bool, String)> {
     out
 }
 
+/// Evidence items kept per finding: enough to locate the problem, short enough to read.
+const MAX_EVIDENCE: usize = 3;
+
+/// `1 import`, `2 imports`.
+fn count(n: usize, word: &str) -> String {
+    if n == 1 { format!("1 {word}") } else { format!("{n} {word}s") }
+}
+
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     let dart_files: Vec<&String> = files.under("lib/").filter(|p| p.ends_with(".dart")).collect();
     if dart_files.is_empty() {
@@ -49,12 +57,18 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     }
     let mut imports = Vec::new();
     let mut exports = Vec::new();
-    let mut affected = 0usize;
+    // Files are counted per directive kind: a file that only re-exports the
+    // library is not an importing file.
+    let mut import_files = 0usize;
+    let mut export_files = 0usize;
     for path in &dart_files {
         let Some(src) = files.read_text(path) else { continue };
         let found = legacy_directives(&src);
-        if !found.is_empty() {
-            affected += 1;
+        if found.iter().any(|d| !d.1) {
+            import_files += 1;
+        }
+        if found.iter().any(|d| d.1) {
+            export_files += 1;
         }
         for (line, is_export, text) in found {
             let ev = Evidence::at(path.as_str(), line, text);
@@ -64,12 +78,17 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     let migrated = pubspec.depends_on("material_ui") || pubspec.depends_on("cupertino_ui");
     let mut out = Vec::new();
     if !exports.is_empty() {
-        exports.truncate(5);
+        let total = exports.len();
+        exports.truncate(MAX_EVIDENCE);
         out.push(Finding {
             rule: "MUI-LEGACY-EXPORT".into(),
             migration: Migration::MaterialUi,
             status: Status::Warning,
-            title: "Re-exports the in-SDK Material/Cupertino library".into(),
+            title: format!(
+                "Re-exports Material/Cupertino from the SDK ({} in {})",
+                count(total, "export"),
+                count(export_files, "file")
+            ),
             detail: "Apps that use this package get the deprecated library through it. Its public API also \
                      carries SDK Material types, so it must migrate before apps can fully move to material_ui."
                 .into(),
@@ -78,14 +97,19 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     }
     if !imports.is_empty() {
         let total = imports.len();
-        imports.truncate(5);
+        imports.truncate(MAX_EVIDENCE);
         out.push(Finding {
             rule: "MUI-LEGACY-IMPORT".into(),
             migration: Migration::MaterialUi,
             status: Status::Warning,
-            title: format!("Imports package:flutter/material.dart or cupertino.dart ({affected} file(s), {total} import(s))"),
-            detail: "Deprecated since Flutter 3.50 in favour of package:material_ui and package:cupertino_ui. \
-                     It still builds; an app can bridge it with MaterialUiCompatibilityBridge until the package migrates."
+            title: format!(
+                "Imports Material/Cupertino from the SDK ({} in {})",
+                count(total, "import"),
+                count(import_files, "file")
+            ),
+            detail: "package:flutter/material.dart and cupertino.dart are deprecated since Flutter 3.50 in favour \
+                     of package:material_ui and package:cupertino_ui. It still builds; an app can bridge it with \
+                     MaterialUiCompatibilityBridge until the package migrates."
                 .into(),
             evidence: imports,
         });
@@ -122,5 +146,26 @@ final s = "import 'package:flutter/material.dart';";
 "#;
         let d = legacy_directives(src);
         assert_eq!(d.iter().map(|x| (x.0, x.1)).collect::<Vec<_>>(), vec![(6, false), (7, false), (8, true)]);
+    }
+
+    #[test]
+    fn counts_importing_and_exporting_files_separately() {
+        let mut map = std::collections::BTreeMap::new();
+        for i in 0..5 {
+            map.insert(format!("lib/screen_{i}.dart"), b"import 'package:flutter/material.dart';\n".to_vec());
+        }
+        map.insert("lib/ui.dart".to_string(), b"export 'package:flutter/material.dart';\n".to_vec());
+        map.insert("lib/theme.dart".to_string(), b"export 'package:flutter/cupertino.dart';\n".to_vec());
+        map.insert(
+            "lib/both.dart".to_string(),
+            b"import 'package:flutter/material.dart';\nimport 'package:flutter/cupertino.dart';\n".to_vec(),
+        );
+        let files = crate::files::MemFiles::from_map(map);
+        let out = check(&files, &Pubspec::default());
+        let import = out.iter().find(|f| f.rule == "MUI-LEGACY-IMPORT").unwrap();
+        assert_eq!(import.title, "Imports Material/Cupertino from the SDK (7 imports in 6 files)");
+        assert_eq!(import.evidence.len(), MAX_EVIDENCE);
+        let export = out.iter().find(|f| f.rule == "MUI-LEGACY-EXPORT").unwrap();
+        assert_eq!(export.title, "Re-exports Material/Cupertino from the SDK (2 exports in 2 files)");
     }
 }
