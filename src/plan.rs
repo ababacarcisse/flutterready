@@ -86,16 +86,16 @@ fn flutter_requirements(r: &ScanReport, installed: Option<&str>) -> Vec<String> 
         add(Ver(3, 47, 0), "android.builtInKotlin=true");
     }
     add(Ver(3, 47, 0), "material_ui / cupertino_ui 1.0");
-    add(Ver(3, 50, 0), "the in-SDK Material/Cupertino libraries deprecated");
+    add(Ver(3, 50, 0), "in-SDK Material/Cupertino deprecated");
     add(
         FLUTTER_TARGET,
-        "flutter gen-l10n generating material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still use the \
-         deprecated ones)",
+        "flutter gen-l10n generates material_ui / cupertino_ui delegates; 3.50.0 and 3.50.1 still use the \
+         deprecated ones",
     );
     by_release
         .into_iter()
         .filter(|(v, _)| installed.and_then(|i| older_than(i, *v)).unwrap_or(true))
-        .map(|(v, items)| format!("{v}: {}", items.join(", ")))
+        .map(|(v, items)| format!("{v} ({})", items.join(", ")))
         .collect()
 }
 
@@ -106,7 +106,7 @@ fn flutter_step(b: &mut Builder, r: &ScanReport) {
             format!("Upgrade Flutter to {FLUTTER_TARGET} or later"),
             vec!["flutter upgrade".into()],
             format!(
-                "Flutter {v} is installed. The steps below need: {}.",
+                "Flutter {v} is installed. Releases this plan relies on: {}.",
                 flutter_requirements(r, installed).join("; ")
             ),
             true,
@@ -118,7 +118,7 @@ fn flutter_step(b: &mut Builder, r: &ScanReport) {
             vec!["flutter --version".into()],
             format!(
                 "The installed Flutter version could not be read (run `flutter pub get` so \
-                 .dart_tool/package_config.json points at the SDK). The steps below need: {}.",
+                 .dart_tool/package_config.json points at the SDK). Releases this plan relies on: {}.",
                 flutter_requirements(r, None).join("; ")
             ),
             false,
@@ -451,8 +451,8 @@ mod tests {
         assert_eq!(plan[0].commands, vec!["flutter upgrade"]);
         assert!(plan[0].blocking);
         assert!(plan[0].detail.starts_with("Flutter 3.38.4 is installed."), "{}", plan[0].detail);
-        assert!(plan[0].detail.contains("3.44: AGP 9 with android.builtInKotlin=false"));
-        assert!(plan[0].detail.contains("3.47: android.builtInKotlin=true"));
+        assert!(plan[0].detail.contains("3.44 (AGP 9 with android.builtInKotlin=false)"), "{}", plan[0].detail);
+        assert!(plan[0].detail.contains("3.47 (android.builtInKotlin=true, material_ui / cupertino_ui 1.0)"));
         assert!(!plan[0].detail.contains("Swift Package Manager"), "no iOS in this project");
 
         // Only the releases newer than the installed one are listed.
@@ -460,7 +460,8 @@ mod tests {
         let plan = build(&r);
         assert_eq!(
             plan[0].detail,
-            "Flutter 3.50.1 is installed. The steps below need: 3.50.2: flutter gen-l10n generating material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still use the deprecated ones)."
+            "Flutter 3.50.1 is installed. Releases this plan relies on: 3.50.2 (flutter gen-l10n generates \
+             material_ui / cupertino_ui delegates; 3.50.0 and 3.50.1 still use the deprecated ones)."
         );
 
         // A pre-release of the target is older than the target.
