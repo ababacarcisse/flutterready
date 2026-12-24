@@ -58,15 +58,26 @@ ready scan --online
 
 ## 4. Lire les résultats
 
-Le scan affiche trois parties.
+Le scan affiche quelques sections courtes, la plus importante d'abord.
 
-**Le tableau.** Une ligne par paquet qui contient du code natif (plus tout paquet qui a un problème), une colonne par migration :
+**Le résumé.** Une ligne par migration avec son pire statut et les nombres, puis la prochaine étape du plan :
 
 ```
-Package             Version       16KB         AGP9         SwiftPM      material_ui
-shop_app (app)      1.4.0+12      ✖ blocker    ✖ blocker    ·            ▲ warning
-camera_legacy       0.10.5+9      ● ready      ✖ blocker    ✖ blocker    ·
-share_modern        11.0.0        ● ready      ● ready      ✖ blocker    ● ready
+ Summary
+  ✖  16 KB pages              2 blockers · 1 warning
+  ✖  AGP 9 / built-in Kotlin  3 blockers · 1 warning · 1 fixed by upgrading
+  ✖  Swift Package Manager    4 blockers · 1 fixed by upgrading
+  ▲  material_ui              app + 1 package still import SDK Material (deprecated, still builds)
+  →  Next step: Upgrade the Android Gradle Plugin to 8.5.1 or later
+```
+
+**Le tableau.** Ton app et chaque plugin qui contient du code natif (plus tout paquet qui a un blocage), une colonne par migration, et ce que changerait la dernière version :
+
+```
+  Package             Version   16KB       AGP9       SwiftPM    material_ui  Latest
+  shop_app (app)      1.4.0+12  ✖ blocker  ✖ blocker  ·          ▲ warning
+  camera_legacy       0.10.5+9  ● ready    ✖ blocker  ✖ blocker  ·            → 0.11.2 ready
+  share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready
 ```
 
 | Symbole | Statut | Ce que ça veut dire |
@@ -77,24 +88,23 @@ share_modern        11.0.0        ● ready      ● ready      ✖ blocker    �
 | ? | unknown (inconnu) | FlutterReady n'a pas pu trancher (fichiers manquants, organisation inhabituelle). À vérifier à la main ou par un vrai build. |
 | · | non concerné | La migration ne s'applique pas (par exemple, un paquet 100 % Dart n'a pas de code Android). |
 
-La première ligne est **ton app elle-même** : son `android/app/build.gradle`, sa version iOS minimale, ses propres imports.
+La première ligne est **ton app elle-même** : son `android/app/build.gradle`, sa version iOS minimale, ses propres imports. Dans un terminal étroit, le tableau n'affiche que les symboles.
 
-**Les détails.** Pour chaque avertissement ou blocage, tu as l'identifiant de la règle, une explication d'une ligne et la preuve, par exemple :
+**Les blocages.** Chaque paquet bloqué avec ce que donnerait une mise à jour, puis chaque blocage avec l'identifiant de la règle et les premières lignes de preuve :
 
 ```
-camera_legacy 0.10.5+9
-  ✖ AGP9-KGP-APPLIED  Applies the Kotlin Gradle Plugin (kotlin-android)
+  camera_legacy 0.10.5+9  → upgrade to 0.11.2 (ready)
+    ✖ AGP9-KGP-APPLIED  Applies the Kotlin Gradle Plugin (kotlin-android)
       android/build.gradle:24  apply plugin: 'kotlin-android'
-  → latest 0.11.2 is ready
 ```
 
 Lance `ready explain AGP9-KGP-APPLIED` pour lire ce que la règle signifie, comment corriger, et le guide officiel dont elle vient. La liste complète est dans [docs/rules.md](../rules.md) (en anglais).
 
+**Les avertissements**, une ligne chacun, et **material_ui**, qui résume en une ligne les imports de ton app et liste les paquets qui importent encore Material depuis le SDK (avec la version qui corrige, quand il y en a une). Les paquets illisibles sont listés sous **Problems**.
+
 **Le plan.** Une liste d'étapes dans l'ordre, avec les commandes à lancer. L'ordre est : pages de 16 Ko d'abord (à cause de l'échéance Google Play), puis AGP 9 et Kotlin intégré, puis Swift Package Manager, puis material_ui. Les étapes marquées comme bloquantes doivent être faites avant d'activer la migration.
 
-Les paquets 100 % Dart qui n'ont rien à signaler sont masqués. `ready scan --all` les montre ; `ready scan --verbose` montre aussi les résultats « prêt ».
-
-Les messages de l'outil sont en anglais, pour que toute la communauté Flutter et les agents IA les comprennent.
+Les paquets 100 % Dart qui n'ont rien à signaler sont masqués. `ready scan --all` les montre ; `ready scan --verbose` montre tous les résultats, « prêt » compris, avec jusqu'à dix lignes de preuve. Les couleurs suivent ton terminal (`NO_COLOR=1` ou `--no-color` les coupe) ; `--ascii` remplace les symboles par `[OK] [!!] [XX] [?] -` pour les terminaux qui ne savent pas les afficher.
 
 ## 5. Les quatre migrations, en mots simples
 
@@ -192,7 +202,7 @@ ready scan --index https://example.org/flutterready/index.json
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `ready scan [DOSSIER]` | Scanne une app. Options : `--online`, `--index <fichier ou URL https>`, `--include-dev`, `--all`, `--verbose`, `--format text\|json\|markdown`, `--fail-on never\|warning\|blocker`, `--pub-cache <dossier>`, `-o <fichier>`, `--no-color`. |
+| `ready scan [DOSSIER]` | Scanne une app. Options : `--online`, `--index <fichier ou URL https>`, `--include-dev`, `--all`, `--verbose`, `--format text\|json\|markdown`, `--fail-on never\|warning\|blocker`, `--pub-cache <dossier>`, `-o <fichier>`, `--no-color`, `--ascii`. |
 | `ready plan [DOSSIER]` | Affiche seulement le plan ordonné. Mêmes options que `scan`. |
 | `ready explain [RÈGLE]` | Explique une règle, ou liste toutes les règles. `--markdown` affiche la référence complète. |
 | `ready check NOM[@VERSION]` | Analyse un paquet publié sur pub.dev. |

@@ -33,7 +33,7 @@ Every rule reads a package through the `PackageFiles` trait, so the CLI scan (lo
 | `src/elf.rs` | Minimal bounds-checked ELF program-header reader. |
 | `src/yaml.rs` | YAML loading with a size cap and alias refusal. |
 | `src/plan.rs` | Turns a report into ordered steps. |
-| `src/render.rs` | Text, Markdown and JSON output; strips control characters from package-provided text. |
+| `src/render/` | Text and Markdown output as pure functions over one buffer: `facts.rs` (what each section says), `layout.rs` (display width, wrapping), `style.rs` (glyphs, colors, ASCII fallback), `text.rs`, `markdown.rs`. `sanitize` strips control characters from package-provided text. |
 | `src/pubdev.rs` | pub.dev client (rustls, proxy and custom CA support), archive download with SHA-256 check, analysis cache. |
 | `src/index.rs` | Index builder: collects popular plugins, writes JSON, badges and a static HTML page. |
 | `src/verify.rs` | Runs a real `flutter build` with a timeout and maps known errors to rule ids. |
