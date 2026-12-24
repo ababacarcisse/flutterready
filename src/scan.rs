@@ -132,7 +132,8 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
         .and_then(|p| locate::read_package_config(&p));
     let cache = opts.pub_cache.clone().or_else(locate::pub_cache_dir);
 
-    let app = project::analyze(&project, &app_pubspec, lock.flutter_sdk.clone(), lock.dart_sdk.clone());
+    let flutter_root = config.as_ref().and_then(|c| c.get("flutter")).map(PathBuf::as_path);
+    let app = project::analyze(&project, &app_pubspec, lock.flutter_sdk.clone(), lock.dart_sdk.clone(), flutter_root);
     let ctx = app.ctx.clone();
 
     let selected: Vec<&LockedPackage> = lock
