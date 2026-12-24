@@ -332,3 +332,23 @@ fn package_text_cannot_inject_escapes() {
     let md = markdown(&r);
     assert!(!md.contains('\x1b') && !md.contains('\u{202e}'));
 }
+
+#[test]
+fn markdown_has_the_same_sections() {
+    let md = markdown(&sample());
+    for s in [
+        "### Summary",
+        "### Plugins with native code",
+        "### Blockers",
+        "### Warnings",
+        "### material_ui",
+        "### Problems",
+        "### Plan",
+    ] {
+        assert!(md.contains(s), "missing {s}: {md}");
+    }
+    assert!(md.contains("| camera_legacy | 0.10.5+9 |"));
+    assert!(md.contains("→ 1.0.5 ✅"), "{md}");
+    assert!(md.contains("0. **[Flutter]** Upgrade Flutter"), "{md}");
+    assert!(!md.contains("n/a"));
+}
