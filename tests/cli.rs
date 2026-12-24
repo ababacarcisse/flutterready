@@ -10,6 +10,8 @@ fn bin() -> Command {
     // Keep tests hermetic: no network cache shared with the user.
     c.env("FLUTTERREADY_CACHE", std::env::temp_dir().join("flutterready-test-cache"));
     c.env("NO_COLOR", "1");
+    // The installed Flutter version must come from the fixtures only.
+    c.env_remove("FLUTTER_ROOT");
     c
 }
 
@@ -84,8 +86,13 @@ fn legacy_app_statuses() {
     assert!(pkg(&r, "vanished_pkg")["error"].as_str().unwrap().contains("not found"));
     // Dev dependencies and SDK packages are skipped.
     assert!(r["packages"].as_array().unwrap().iter().all(|p| p["name"] != "lint_helper" && p["name"] != "flutter"));
-    // Plan is ordered and starts with 16 KB.
-    assert_eq!(r["plan"][0]["migration"], "page_size_16k");
+    // No SDK can be found for this fixture: the plan starts with a
+    // non-blocking Flutter version check, then 16 KB.
+    assert!(r["project"]["flutter_version"].is_null());
+    assert!(r["plan"][0]["migration"].is_null());
+    assert_eq!(r["plan"][0]["title"], "Check that Flutter is 3.50.2 or later");
+    assert_eq!(r["plan"][0]["blocking"], false);
+    assert_eq!(r["plan"][1]["migration"], "page_size_16k");
 }
 
 #[test]

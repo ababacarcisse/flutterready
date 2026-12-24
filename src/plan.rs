@@ -1,9 +1,21 @@
 //! Turns a scan into an ordered migration plan.
 //!
-//! Order: 16 KB pages first (Google Play blocks updates from 1 February 2027),
-//! then AGP 9 / built-in Kotlin, Swift Package Manager, and material_ui.
+//! Order: Flutter itself first (every migration needs a recent SDK), then
+//! 16 KB pages (Google Play blocks updates from 1 February 2027), AGP 9 /
+//! built-in Kotlin, Swift Package Manager, and material_ui.
+//!
+//! Flutter versions quoted here come from docs.flutter.dev: AGP 9 is supported
+//! from 3.44 with android.builtInKotlin=false, built-in Kotlin needs 3.47,
+//! Swift Package Manager is the default from 3.44, material_ui / cupertino_ui
+//! 1.0 are published from 3.47, the in-SDK libraries are deprecated in 3.50,
+//! and `flutter gen-l10n` generates material_ui / cupertino_ui delegates from
+//! 3.50.2.
 
 use crate::model::{Migration, PackageReport, PlanStep, ScanReport, SourceKind, Status};
+use crate::rules::Ver;
+
+/// The Flutter version every step of the plan can rely on.
+pub const FLUTTER_TARGET: Ver = Ver(3, 50, 2);
 
 struct Builder {
     steps: Vec<PlanStep>,
@@ -19,8 +31,98 @@ impl Builder {
         detail: String,
         blocking: bool,
     ) {
+        self.push_step(Some(migration), title, packages, commands, detail, blocking);
+    }
+
+    /// A step that belongs to no single migration, such as upgrading Flutter.
+    fn push_general(&mut self, title: String, commands: Vec<String>, detail: String, blocking: bool) {
+        self.push_step(None, title, vec![], commands, detail, blocking);
+    }
+
+    fn push_step(
+        &mut self,
+        migration: Option<Migration>,
+        title: String,
+        packages: Vec<String>,
+        commands: Vec<String>,
+        detail: String,
+        blocking: bool,
+    ) {
         let order = self.steps.len() + 1;
-        self.steps.push(PlanStep { order, migration: Some(migration), title, packages, commands, detail, blocking });
+        self.steps.push(PlanStep { order, migration, title, packages, commands, detail, blocking });
+    }
+}
+
+/// True when the installed version is older than `min`. A pre-release of
+/// `min` itself (`3.50.2-0.1.pre`) counts as older.
+fn older_than(installed: &str, min: Ver) -> Option<bool> {
+    let v = Ver::parse(installed)?;
+    let pre = installed.split('+').next().is_some_and(|core| core.contains('-'));
+    Some(v < min || (v == min && pre))
+}
+
+/// What each Flutter release brings that this project's plan relies on,
+/// keeping only the releases newer than `installed` (all of them when unknown).
+fn flutter_requirements(r: &ScanReport, installed: Option<&str>) -> Vec<String> {
+    let android = r.project.agp_version.is_some()
+        || r.app.findings.iter().any(|f| f.migration == Migration::Agp9)
+        || r.packages.iter().any(|p| p.native_platforms.iter().any(|x| x == "android"));
+    let darwin = r.project.ios_deployment_target.is_some()
+        || r.packages.iter().any(|p| p.native_platforms.iter().any(|x| x == "ios" || x == "macos"));
+    let (android, darwin) = if android || darwin { (android, darwin) } else { (true, true) };
+
+    let mut by_release: Vec<(Ver, Vec<&str>)> = Vec::new();
+    let mut add = |v: Ver, what: &'static str| match by_release.iter_mut().find(|(x, _)| *x == v) {
+        Some((_, items)) => items.push(what),
+        None => by_release.push((v, vec![what])),
+    };
+    if android {
+        add(Ver(3, 44, 0), "AGP 9 with android.builtInKotlin=false");
+    }
+    if darwin {
+        add(Ver(3, 44, 0), "Swift Package Manager by default");
+    }
+    if android {
+        add(Ver(3, 47, 0), "android.builtInKotlin=true");
+    }
+    add(Ver(3, 47, 0), "material_ui / cupertino_ui 1.0");
+    add(Ver(3, 50, 0), "the in-SDK Material/Cupertino libraries deprecated");
+    add(
+        FLUTTER_TARGET,
+        "flutter gen-l10n generating material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still use the \
+         deprecated ones)",
+    );
+    by_release
+        .into_iter()
+        .filter(|(v, _)| installed.and_then(|i| older_than(i, *v)).unwrap_or(true))
+        .map(|(v, items)| format!("{v}: {}", items.join(", ")))
+        .collect()
+}
+
+fn flutter_step(b: &mut Builder, r: &ScanReport) {
+    let installed = r.project.flutter_version.as_deref();
+    match installed.map(|v| (v, older_than(v, FLUTTER_TARGET))) {
+        Some((v, Some(true))) => b.push_general(
+            format!("Upgrade Flutter to {FLUTTER_TARGET} or later"),
+            vec!["flutter upgrade".into()],
+            format!(
+                "Flutter {v} is installed. The steps below need: {}.",
+                flutter_requirements(r, installed).join("; ")
+            ),
+            true,
+        ),
+        Some((_, Some(false))) => {}
+        // Unknown or unreadable version.
+        _ => b.push_general(
+            format!("Check that Flutter is {FLUTTER_TARGET} or later"),
+            vec!["flutter --version".into()],
+            format!(
+                "The installed Flutter version could not be read (run `flutter pub get` so \
+                 .dart_tool/package_config.json points at the SDK). The steps below need: {}.",
+                flutter_requirements(r, None).join("; ")
+            ),
+            false,
+        ),
     }
 }
 
@@ -114,6 +216,9 @@ fn app_has(r: &ScanReport, rule: &str) -> bool {
 pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let mut b = Builder { steps: vec![] };
 
+    // 0. Flutter itself.
+    flutter_step(&mut b, r);
+
     // 1. 16 KB pages.
     let m = Migration::PageSize16k;
     if app_has(r, "APP-AGP-BELOW-8-5-1") {
@@ -184,14 +289,11 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let m = Migration::SwiftPm;
     let has_darwin = r.packages.iter().any(|p| p.native_platforms.iter().any(|x| x == "ios" || x == "macos"));
     // Deployment target: one app change fixes every SPM-MIN-ABOVE-APP finding.
-    let mut needs: Vec<(String, crate::rules::Ver)> = Vec::new();
+    let mut needs: Vec<(String, Ver)> = Vec::new();
     for p in &r.packages {
         for f in p.findings.iter().filter(|f| f.rule == "SPM-MIN-ABOVE-APP") {
-            if let Some(v) = f
-                .title
-                .split("needs iOS ")
-                .nth(1)
-                .and_then(|t| crate::rules::Ver::parse(t.split(',').next().unwrap_or("")))
+            if let Some(v) =
+                f.title.split("needs iOS ").nth(1).and_then(|t| Ver::parse(t.split(',').next().unwrap_or("")))
             {
                 needs.push((p.name.clone(), v));
             }
@@ -265,13 +367,13 @@ pub fn build(r: &ScanReport) -> Vec<PlanStep> {
             m,
             Status::Warning,
             "still import the in-SDK Material/Cupertino libraries",
-            "They still build (deprecated, not removed). Wrap the app with MaterialUiCompatibilityBridge in MaterialApp.builder until they migrate.",
+            "They still build (deprecated, not removed). Until they migrate, wrap the app in MaterialUiCompatibilityBridge (and CupertinoUiCompatibilityBridge for Cupertino) in MaterialApp.builder, with `// ignore: deprecated_member_use`: the bridges are temporary and deprecated by design.",
         );
     }
     if app_has(r, "MUI-LEGACY-IMPORT") || app_has(r, "MUI-LEGACY-EXPORT") {
         b.push(m, "Migrate the app's imports to material_ui / cupertino_ui".into(), vec![],
             vec!["flutter pub add material_ui".into(), "flutter pub add cupertino_ui   # if you use Cupertino".into(), "dart fix --apply --code=migrate_design_widgets".into()],
-            "Requires Flutter 3.47+ (deprecated in 3.50). Restrict flutter_localizations to `show GlobalWidgetsLocalizations` if you get ambiguous_import errors.".into(), false);
+            "material_ui / cupertino_ui 1.0 need Flutter 3.47+; the in-SDK libraries are deprecated in 3.50. If you use flutter gen-l10n, use Flutter 3.50.2+, which generates material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still generate the deprecated ones). Restrict flutter_localizations to `show GlobalWidgetsLocalizations` if you get ambiguous_import errors.".into(), false);
     }
     b.steps
 }
@@ -335,6 +437,46 @@ mod tests {
         assert!(agp.last().unwrap().title.contains("Turn on built-in Kotlin"));
         assert!(agp.last().unwrap().detail.contains("only after the steps above"));
         // Orders are 1..n.
+        assert!(plan.iter().enumerate().all(|(i, s)| s.order == i + 1));
+    }
+
+    #[test]
+    fn flutter_step_comes_first() {
+        let mut r = report(vec![]);
+        r.project.flutter_version = Some("3.38.4".into());
+        r.project.agp_version = Some("8.11.1".into());
+        let plan = build(&r);
+        assert_eq!(plan[0].migration, None);
+        assert_eq!(plan[0].title, "Upgrade Flutter to 3.50.2 or later");
+        assert_eq!(plan[0].commands, vec!["flutter upgrade"]);
+        assert!(plan[0].blocking);
+        assert!(plan[0].detail.starts_with("Flutter 3.38.4 is installed."), "{}", plan[0].detail);
+        assert!(plan[0].detail.contains("3.44: AGP 9 with android.builtInKotlin=false"));
+        assert!(plan[0].detail.contains("3.47: android.builtInKotlin=true"));
+        assert!(!plan[0].detail.contains("Swift Package Manager"), "no iOS in this project");
+
+        // Only the releases newer than the installed one are listed.
+        r.project.flutter_version = Some("3.50.1".into());
+        let plan = build(&r);
+        assert_eq!(
+            plan[0].detail,
+            "Flutter 3.50.1 is installed. The steps below need: 3.50.2: flutter gen-l10n generating material_ui / cupertino_ui delegates (3.50.0 and 3.50.1 still use the deprecated ones)."
+        );
+
+        // A pre-release of the target is older than the target.
+        r.project.flutter_version = Some("3.50.2-0.1.pre".into());
+        assert_eq!(build(&r)[0].migration, None);
+
+        for recent in ["3.50.2", "3.51.0-0.1.pre", "4.0.0"] {
+            r.project.flutter_version = Some(recent.into());
+            assert!(build(&r).iter().all(|s| s.migration.is_some()), "{recent}");
+        }
+
+        r.project.flutter_version = None;
+        let plan = build(&r);
+        assert_eq!(plan[0].title, "Check that Flutter is 3.50.2 or later");
+        assert_eq!(plan[0].commands, vec!["flutter --version"]);
+        assert!(!plan[0].blocking);
         assert!(plan.iter().enumerate().all(|(i, s)| s.order == i + 1));
     }
 
