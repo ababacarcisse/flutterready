@@ -154,6 +154,9 @@ pub enum DependencyKind {
     DirectDev,
     DirectOverridden,
     Transitive,
+    /// Reachable only through dev_dependencies (for example through flutter_test):
+    /// it does not ship in the app.
+    DevOnly,
     Root,
 }
 
@@ -185,6 +188,19 @@ pub struct PackageReport {
     /// A problem that stopped the analysis of this package (not found, unreadable).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+}
+
+impl Latest {
+    /// Worst status of the newer version. A version with nothing to report
+    /// (`not_applicable` everywhere) counts as ready.
+    pub fn worst(&self) -> Status {
+        self.summary.values().copied().max().unwrap_or(Status::NotApplicable).max(Status::Ready)
+    }
+
+    /// Status of the newer version for one migration, `not_applicable` counted as ready.
+    pub fn status(&self, m: Migration) -> Status {
+        self.summary.get(&m).copied().unwrap_or(Status::NotApplicable).max(Status::Ready)
+    }
 }
 
 impl PackageReport {
@@ -219,6 +235,10 @@ pub struct ProjectInfo {
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flutter_constraint: Option<String>,
+    /// Installed Flutter SDK version used by the project, when it can be read
+    /// from the SDK (`bin/cache/flutter.version.json` or `version`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flutter_version: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dart_constraint: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
