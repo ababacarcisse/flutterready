@@ -35,12 +35,9 @@ fn split(packages: &[PackageReport], m: Migration, at_least: Status) -> Split<'_
     let mut s = Split { upgradable: vec![], stuck: vec![], unknown_latest: vec![] };
     for p in packages.iter().filter(|p| p.status(m) >= at_least && p.status(m) != Status::Unknown) {
         match &p.latest {
-            Some(l)
-                if l.version != p.version
-                    && l.summary.get(&m).copied().unwrap_or(Status::NotApplicable) <= Status::Ready =>
-            {
-                s.upgradable.push(p)
-            }
+            // `Latest::status` counts "nothing to report" (not_applicable) as
+            // ready, like every other place that shows a newer version.
+            Some(l) if l.version != p.version && l.status(m) <= Status::Ready => s.upgradable.push(p),
             Some(_) => s.stuck.push(p),
             None if p.source == SourceKind::Hosted => s.unknown_latest.push(p),
             None => s.stuck.push(p),
@@ -339,5 +336,25 @@ mod tests {
         assert!(agp.last().unwrap().detail.contains("only after the steps above"));
         // Orders are 1..n.
         assert!(plan.iter().enumerate().all(|(i, s)| s.order == i + 1));
+    }
+
+    #[test]
+    fn latest_with_nothing_to_report_is_an_upgrade() {
+        // A newer version that no longer touches Material at all has an
+        // all-not_applicable summary: it is ready, and the package belongs in
+        // the upgrade step, not in the "no ready version" step.
+        let mut p = pkg("widgets_like", Migration::MaterialUi, Status::Warning, None);
+        p.native_platforms = vec![];
+        p.latest = Some(Latest {
+            version: "1.0.5".into(),
+            summary: Migration::ALL.iter().map(|&x| (x, Status::NotApplicable)).collect(),
+        });
+        assert_eq!(p.latest.as_ref().unwrap().worst(), Status::Ready);
+        let plan = build(&report(vec![p]));
+        let mui: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::MaterialUi)).collect();
+        assert!(mui[0].title.starts_with("Upgrade 1 package"), "{:?}", mui[0].title);
+        assert_eq!(mui[0].packages, vec!["widgets_like"]);
+        assert!(mui[0].detail.contains("widgets_like 1.0.0 -> 1.0.5"));
+        assert!(!plan.iter().any(|s| s.title.contains("no ready version")));
     }
 }
