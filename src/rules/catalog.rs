@@ -286,7 +286,7 @@ mod coverage {
     /// docs/rules.md must match the catalog (regenerate with `ready explain --markdown > docs/rules.md`).
     #[test]
     fn rules_doc_is_up_to_date() {
-        let doc = include_str!("../../docs/rules.md");
+        let doc = include_str!("../../docs/rules.md").replace("\r\n", "\n");
         assert_eq!(doc, super::markdown(), "docs/rules.md is stale: run `ready explain --markdown > docs/rules.md`");
     }
 
