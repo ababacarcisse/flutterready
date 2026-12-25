@@ -135,6 +135,7 @@
             }
         }
         if (-not $Expected) { throw "flutterready: $Zip is not listed in SHA256SUMS" }
+        if ($Expected -notmatch '^[0-9A-Fa-f]{64}$') { throw "flutterready: SHA256SUMS has an invalid hash for ${Zip}: $Expected" }
         $Actual = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash
         if ($Actual -ne $Expected) {   # -ne ignores case
             throw "flutterready: checksum mismatch for ${Zip}: expected $Expected, got $Actual. Nothing was installed."
@@ -165,13 +166,14 @@
     # User PATH, in the registry (HKCU\Environment). Read the raw value so
     # entries such as %USERPROFILE%\bin stay unexpanded, and write it back as
     # REG_EXPAND_SZ: [Environment]::SetEnvironmentVariable would store a plain
-    # REG_SZ and break such entries. Entries are compared without a trailing
-    # backslash and without case.
+    # REG_SZ and break such entries. Entries are compared expanded, without a
+    # trailing backslash and without case.
     if ($OnWindows) {
         $Key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
         try {
             $UserPath = [string] $Key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-            $Entries = @($UserPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+            $Entries = @($UserPath -split ';' | Where-Object { $_ } |
+                ForEach-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') })
             $Added = $false
             if ($Entries -notcontains $InstallDir.TrimEnd('\')) {
                 if ($UserPath -and -not $UserPath.EndsWith(';')) { $UserPath += ';' }
@@ -194,9 +196,10 @@
     } else {
         Warn 'test mode outside Windows: the user PATH is not changed'
     }
-    $SessionEntries = @($env:Path -split [IO.Path]::PathSeparator | ForEach-Object { $_.TrimEnd('\') })
+    # $env:PATH, not $env:Path: names are case-sensitive outside Windows.
+    $SessionEntries = @("$env:PATH" -split [IO.Path]::PathSeparator | ForEach-Object { $_.TrimEnd('\') })
     if ($SessionEntries -notcontains $InstallDir.TrimEnd('\')) {
-        $env:Path = $InstallDir + [IO.Path]::PathSeparator + $env:Path
+        $env:PATH = $InstallDir + [IO.Path]::PathSeparator + $env:PATH
     }
 
     $Installed = & $Exe --version
