@@ -1,39 +1,86 @@
 # FlutterReady
 
-**Is your Flutter app ready for 2027? Find out in under a second, plugin by plugin.**
+**Is your Flutter app ready for 2027? One command tells you, plugin by plugin, and gives you the plan to fix it.**
+
+<!-- demo -->
 
 [![CI](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml/badge.svg)](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ababacarcisse/flutterready)](https://github.com/ababacarcisse/flutterready/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)
 ![MCP](https://img.shields.io/badge/MCP-server-purple.svg)
 
 English · [Français](#français)
 
-FlutterReady is a "Can I use" for Flutter plugins. It reads your `pubspec.lock`, opens every dependency (transitive ones included), and tells you which plugin blocks which of the four migrations of 2026-2027, with the exact file and line, a link to the official guide, and an ordered plan to fix it. An MCP server and an agent skill let Claude Code, Cursor and other AI agents run the migration and stop only when a real build passes.
+FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones too), and tells you which plugin blocks which of the four Flutter migrations of 2026-2027. You get the exact file and line, a link to the official guide, and an ordered plan with the commands to run. It works offline, takes under a second, and never changes your project.
 
-| Migration | Why it matters | What FlutterReady checks |
-|---|---|---|
-| **Android 16 KB pages** | Google Play blocks app updates without 16 KB support from **1 February 2027**. | Every 64-bit `.so` shipped by a plugin (also inside `.aar` files) is aligned to 16 KB; NDK older than r28; app AGP ≥ 8.5.1. |
-| **AGP 9 and built-in Kotlin** | One plugin that still applies `kotlin-android` breaks the whole Android build once built-in Kotlin is on. | Kotlin Gradle Plugin applied (always, under a condition, or only when built-in Kotlin is off), `kotlinOptions`, `kotlin-android-extensions`, missing `namespace`, legacy variant API, and the app's own module. |
-| **Swift Package Manager** | SwiftPM is the default since Flutter 3.44; the CocoaPods registry is read-only since 2 December 2026. | `Package.swift` present at the right path, plugin minimum iOS version vs your app's, CocoaPods pods still pulled (the optional `FlutterFramework` dependency is reported for plugin authors only). |
-| **material_ui / cupertino_ui** | Material and Cupertino in the SDK are deprecated since Flutter 3.50. | Imports and re-exports of `package:flutter/material.dart` and `cupertino.dart`, in your app and in every dependency. |
+**Why now?** Four changes land at the same time:
 
-## 30-second tour
+- Google Play blocks app updates without 16 KB page support from **1 February 2027**.
+- AGP 9 compiles Kotlin itself, and one plugin that still applies `kotlin-android` breaks the whole Android build once built-in Kotlin is on.
+- Swift Package Manager is the default since Flutter 3.44, and the CocoaPods registry is read-only since 2 December 2026.
+- Material and Cupertino in the SDK are deprecated since Flutter 3.50.
+
+Your own code is quick to migrate. Checking every plugin by hand is not.
+
+## Install
+
+One command. It downloads a ready-made binary named `ready` and checks its SHA-256 checksum. No Rust needed.
+
+**macOS and Linux**
 
 ```sh
-cd my_app && flutter pub get
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+**From source** (any system with Rust 1.88 or later)
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked
+```
+
+**Manual download:** ready-made binaries for Linux (x86_64 and aarch64, static), macOS (x86_64 and aarch64) and Windows (x86_64), with a `SHA256SUMS` file, are on the [releases page](https://github.com/ababacarcisse/flutterready/releases).
+
+Then check that it works. On Windows, open a new terminal first, so the new `PATH` is used.
+
+```sh
+ready --version
+```
+
+The script installs `ready` into `~/.local/bin` on macOS and Linux, and into `%LOCALAPPDATA%\Programs\flutterready\bin` on Windows. A pinned version, another folder, proxies, updates and uninstall: see **[the install page](docs/install.md)**.
+
+## First scan in 3 steps
+
+**1. Prepare your app.** FlutterReady reads `pubspec.lock` and the packages in your pub cache, so download them first:
+
+```sh
+cd ~/apps/shop_app
+flutter pub get
+```
+
+**2. Scan it.** `--online` also asks pub.dev whether a newer version of each plugin fixes the problem:
+
+```sh
 ready scan --online
 ```
 
 ```
+ FlutterReady 0.2.0 · rules 2026.12.4
+
  shop_app 1.4.0+12
+ ~/apps/shop_app
  Flutter >=3.35.0 (pubspec) · AGP 8.3.2 · Gradle 8.4 · iOS 12.0 · SwiftPM in Xcode: no
 
  Summary
   ✖  16 KB pages              2 blockers · 1 warning
   ✖  AGP 9 / built-in Kotlin  3 blockers · 1 warning · 1 fixed by upgrading
   ✖  Swift Package Manager    4 blockers · 1 fixed by upgrading
-  ▲  material_ui              app + 1 package still import SDK Material (deprecated, still builds)
+  ▲  material_ui              app + 1 package use SDK Material (deprecated)
   →  Next step: Check that Flutter is 3.50.2 or later
 
  Plugins with native code
@@ -43,21 +90,69 @@ ready scan --online
   scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ·            up to date
   share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready
 
- Blockers
-  camera_legacy 0.10.5+9  → upgrade to 0.11.2 (ready)
-    ✖ AGP9-KGP-APPLIED  Applies the Kotlin Gradle Plugin (kotlin-android)
-      android/build.gradle:24  apply plugin: 'kotlin-android'
-
- Plan  15 steps
+ Plan  14 steps
    1  [Flutter]      Check that Flutter is 3.50.2 or later
-   2  [16KB]         Upgrade the Android Gradle Plugin to 8.5.1 or later
-   ...
-   7  [AGP9]         Upgrade 1 package whose latest version is ready for AGP 9 / built-in Kotlin
+   2  [Packages]     Upgrade 1 package to versions that fix their findings
+                     $ flutter pub upgrade --major-versions --dry-run camera_legacy
                      $ flutter pub upgrade --major-versions camera_legacy
+                     camera_legacy  0.10.5+9 → 0.11.2  fixes AGP9, SwiftPM
+   3  [16KB]         Upgrade the Android Gradle Plugin to 8.5.1 or later
    ...
 ```
 
-(Shortened output on the fixture app in [`tests/fixtures/legacy_app`](tests/fixtures/legacy_app). In a terminal the statuses are in color; `NO_COLOR=1` or `--no-color` turns colors off, `--ascii` swaps the symbols for `[OK] [!!] [XX]`, and piped output is always plain.)
+This is a shortened run on the sample app in [`tests/fixtures/legacy_app`](tests/fixtures/legacy_app). The statuses are:
+
+| Symbol | Status | Meaning |
+|---|---|---|
+| ● | ready | Nothing to do. |
+| ▲ | warning | Works today, with a caveat or a deprecation. Plan it. |
+| ✖ | blocker | Fix it before you switch the migration on. |
+| ? | unknown | FlutterReady could not decide. Check with a real build. |
+| · | not concerned | The migration does not apply to this package. |
+
+**3. Follow the plan, top to bottom.** Each step says what to do and gives the commands. After each step, run `ready scan` again. When the plan is done, prove it with a real build:
+
+```sh
+ready verify-build --platform android
+```
+
+The **[step-by-step guide](docs/en/guide.md)** explains every section of the output and every step of the plan.
+
+## Use it with your AI agent
+
+AI coding agents were trained before these migrations, so they guess. FlutterReady gives them facts. `ready mcp` is an MCP server with five tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package` and `ready_verify_build`.
+
+| Agent | How to connect it |
+|---|---|
+| Claude Code | run `claude mcp add flutterready -- ready mcp` |
+| Cursor | add the JSON below to `.cursor/mcp.json` |
+| VS Code (GitHub Copilot) | add it to `.vscode/mcp.json`, with `"servers"` instead of `"mcpServers"` and `"type": "stdio"` |
+| Codex CLI | add `[mcp_servers.flutterready]` to `~/.codex/config.toml` |
+| Gemini CLI | add the JSON below to `~/.gemini/settings.json` |
+| Windsurf | add the JSON below to `~/.codeium/windsurf/mcp_config.json` |
+| Claude Desktop | add the JSON below to `claude_desktop_config.json` |
+
+```json
+{ "mcpServers": { "flutterready": { "command": "ready", "args": ["mcp"] } } }
+```
+
+Then ask: *"Migrate this app with FlutterReady."* With the skill or the snippet below, the agent scans, follows the plan in order, asks you before it forks or replaces a plugin, and stops only when a real build passes.
+
+- Exact snippets for each agent, Windows notes and the full tool reference: **[docs/agents.md](docs/agents.md)**.
+- Claude Code skill: copy [`skills/flutter-ready`](skills/flutter-ready/SKILL.md) into `~/.claude/skills/`.
+- Any other agent: paste [`docs/ai/AGENTS-snippet.md`](docs/ai/AGENTS-snippet.md) into your app's `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.github/copilot-instructions.md`.
+- For LLMs: [llms.txt](llms.txt) (overview) and [llms-full.txt](llms-full.txt) (all the docs in one file).
+
+## What it checks
+
+| Migration | Why it matters | What FlutterReady checks |
+|---|---|---|
+| **Android 16 KB pages** | Google Play blocks app updates without 16 KB support from **1 February 2027**. | Every 64-bit `.so` shipped by a plugin (also inside `.aar` files) is aligned to 16 KB; NDK older than r28; app AGP 8.5.1 or later. |
+| **AGP 9 and built-in Kotlin** | One plugin that still applies `kotlin-android` breaks the whole Android build once built-in Kotlin is on. | Kotlin Gradle Plugin applied (always, under a condition, or only when built-in Kotlin is off), `kotlinOptions`, `kotlin-android-extensions`, missing `namespace`, legacy variant API, and the app's own module. |
+| **Swift Package Manager** | SwiftPM is the default since Flutter 3.44; the CocoaPods registry is read-only since 2 December 2026. | `Package.swift` at the right path, the plugin's minimum iOS version against your app's, CocoaPods pods still pulled. The optional `FlutterFramework` dependency is reported for plugin authors only. |
+| **material_ui / cupertino_ui** | Material and Cupertino in the SDK are deprecated since Flutter 3.50. | Imports and re-exports of `package:flutter/material.dart` and `cupertino.dart`, in your app and in every dependency. |
+
+Every rule, what it means and how to fix it: [docs/rules.md](docs/rules.md), or `ready explain <RULE>`.
 
 ## What the ecosystem looks like today
 
@@ -68,39 +163,53 @@ We ran FlutterReady on 359 popular plugins from pub.dev on 24 December 2026 ([da
 - **57** still import Material or Cupertino from the SDK.
 - None ships a bundled native library misaligned for 16 KB (libraries pulled from Maven are only visible in a real build).
 
-## Install
-
-FlutterReady is a single binary named `ready`. With [Rust](https://rustup.rs) 1.88 or later:
+## Use it in CI
 
 ```sh
-git clone https://github.com/ababacarcisse/flutterready
-cd flutterready
-cargo install --path .
+ready scan --fail-on blocker        # exit code 1 while a blocker remains
 ```
 
-## Use it
+In GitHub Actions, the same scan can write its report to the job summary:
+
+```yaml
+- run: flutter pub get
+- run: curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+- run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+- run: ready scan --fail-on blocker --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+The complete workflow file is in [the guide](docs/en/guide.md#6-put-it-in-ci).
+
+## All commands
 
 ```sh
-ready scan                     # table, details and plan for the app in the current folder
+ready scan                     # summary, table, details and plan for the app in this folder
 ready scan --online            # also find the newer version that fixes each blocker
 ready plan --online            # the ordered plan only
 ready explain AGP9-KGP-APPLIED # what a rule means, how to fix it, official source
 ready check camera_android     # check a pub.dev package before you add it
 ready verify-build --platform android   # prove it with a real build
-ready scan --fail-on blocker   # for CI: exit code 1 while a blocker remains
+ready mcp                      # MCP server for AI agents
 ```
 
-Full walkthrough: **[User guide](docs/en/guide.md)** · [Rules reference](docs/rules.md) · [For AI agents](docs/agents.md) · [Architecture](docs/architecture.md)
+`ready <command> --help` lists every option. The [guide](docs/en/guide.md#8-reference) has the full reference.
 
-## For AI agents
+## Docs
 
-AI agents were trained before these migrations, so they guess. FlutterReady gives them facts.
+- **[User guide](docs/en/guide.md)** ([français](docs/fr/guide.md)): install, first scan, reading the plan, fixing a blocker, CI, FAQ.
+- [Install](docs/install.md): every way to install, update and uninstall.
+- [For AI agents](docs/agents.md): MCP setup per client, tools, JSON fields, workflow.
+- [Rules reference](docs/rules.md): every rule id with its official source.
+- [Architecture](docs/architecture.md) and [Contributing](CONTRIBUTING.md): for people who work on FlutterReady.
 
-```sh
-claude mcp add flutterready -- ready mcp
-```
+## Built to be trusted
 
-Five tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package`, `ready_verify_build`. Copy [`skills/flutter-ready`](skills/flutter-ready/SKILL.md) into your agent's skills folder and ask: *"Migrate this app with FlutterReady."* The agent scans, follows the plan in order, asks you before forking or replacing a plugin, and finishes only when the build is green. Details in [docs/agents.md](docs/agents.md). Machine-readable overview: [llms.txt](llms.txt).
+- **Fast:** 359 real plugins (1.5 GB of sources) scanned in 0.07 s.
+- **Consistent:** the local scan and the pub.dev archive analysis give the same result on all 359 plugins ([scripts/real_world_check.py](scripts/real_world_check.py)).
+- **Tested:** unit and end-to-end tests on realistic fixtures, plus a CI job that scans a real Flutter app on Linux, macOS and Windows.
+- **Safe on untrusted packages:** no `unsafe` code, archives read in memory with size caps, SHA-256 checked, no symlink following, YAML alias bombs refused, terminal and HTML output escaped. See [the security model](docs/architecture.md#security-model).
+- **Sourced:** every rule links the official Flutter or Android guide it follows.
+- **Private:** `ready scan` works offline and sends nothing anywhere.
 
 ## Public index and badges
 
@@ -109,15 +218,6 @@ ready index build --top 1000 --out site   # index.json, packages/*.json, badges/
 ```
 
 Plugin authors can show readiness in their README with the generated badge. [A GitHub Actions workflow](.github/workflows/index.yml) rebuilds the index every night once GitHub Pages is turned on for the repository.
-
-## Built to be trusted
-
-- **Fast:** 359 real plugins (1.5 GB of sources) scanned in 0.07 s.
-- **Consistent:** the local scan and the pub.dev archive analysis give the same result on all 359 plugins ([scripts/real_world_check.py](scripts/real_world_check.py)).
-- **Tested:** 106 unit and end-to-end tests, plus a CI job that scans a real Flutter app on Linux, macOS and Windows on realistic fixtures (hosted, Git and path dependencies, missing packages).
-- **Safe on untrusted packages:** no `unsafe` code, archives read in memory with size caps, SHA-256 checked, no symlink following, YAML alias bombs refused, terminal and HTML output escaped. See [the security model](docs/architecture.md#security-model).
-- **Sourced:** every rule links the official Flutter or Android guide it follows.
-- **Private:** `ready scan` works offline and sends nothing anywhere.
 
 ## Open source, and what comes next
 
@@ -139,38 +239,84 @@ Wrong result? That is the most useful report you can send: [open an issue](https
 
 ## Français
 
-**Ton app Flutter est-elle prête pour 2027 ? Réponse en moins d'une seconde, plugin par plugin.**
+**Ton app Flutter est-elle prête pour 2027 ? Une commande te le dit, plugin par plugin, avec le plan pour corriger.**
 
-FlutterReady est un « Can I use » pour les plugins Flutter. Il lit ton `pubspec.lock`, ouvre chaque dépendance (y compris les transitives) et te dit quel plugin bloque laquelle des quatre migrations de 2026-2027, avec le fichier et la ligne exacts, le lien vers le guide officiel, et un plan ordonné pour corriger. Un serveur MCP et un skill permettent à Claude Code, Cursor et aux autres agents IA de faire la migration et de ne s'arrêter qu'avec un vrai build vert.
+FlutterReady lit ton `pubspec.lock`, ouvre chaque dépendance (les transitives aussi) et te dit quel plugin bloque laquelle des quatre migrations Flutter de 2026-2027. Tu obtiens le fichier et la ligne exacts, le lien vers le guide officiel et un plan ordonné avec les commandes à lancer. Ça marche hors ligne, ça prend moins d'une seconde, et ça ne touche jamais à ton projet.
 
-| Migration | Pourquoi c'est important | Ce que FlutterReady vérifie |
-|---|---|---|
-| **Pages de 16 Ko (Android)** | Google Play bloque les mises à jour sans support 16 Ko à partir du **1er février 2027**. | Chaque `.so` 64 bits livré par un plugin (aussi dans les `.aar`) est aligné sur 16 Ko ; NDK plus ancien que r28 ; AGP de l'app ≥ 8.5.1. |
-| **AGP 9 et Kotlin intégré** | Un seul plugin qui applique encore `kotlin-android` casse tout le build Android dès que le Kotlin intégré est activé. | Plugin Gradle Kotlin appliqué (toujours, sous condition, ou seulement quand le Kotlin intégré est désactivé), `kotlinOptions`, `kotlin-android-extensions`, `namespace` manquant, ancienne API des variantes, et le module de ton app. |
-| **Swift Package Manager** | SwiftPM est le mode par défaut depuis Flutter 3.44 ; le registre CocoaPods est en lecture seule depuis le 2 décembre 2026. | `Package.swift` au bon endroit, version iOS minimale du plugin comparée à celle de ton app, pods CocoaPods encore tirés (la dépendance `FlutterFramework`, facultative pour une app, n'est signalée qu'aux auteurs de plugins). |
-| **material_ui / cupertino_ui** | Material et Cupertino du SDK sont dépréciés depuis Flutter 3.50. | Imports et réexports de `package:flutter/material.dart` et `cupertino.dart`, dans ton app et dans chaque dépendance. |
+**Pourquoi maintenant ?** Quatre changements arrivent en même temps :
 
-### Démarrage rapide
+- Google Play bloque les mises à jour sans support des pages de 16 Ko à partir du **1er février 2027**.
+- AGP 9 compile Kotlin lui-même, et un seul plugin qui applique encore `kotlin-android` casse tout le build Android dès que le Kotlin intégré est activé.
+- Swift Package Manager est le mode par défaut depuis Flutter 3.44, et le registre CocoaPods est en lecture seule depuis le 2 décembre 2026.
+- Material et Cupertino du SDK sont dépréciés depuis Flutter 3.50.
 
-```sh
-git clone https://github.com/ababacarcisse/flutterready
-cd flutterready && cargo install --path .     # il faut Rust 1.88 ou plus récent
+Ton propre code se migre vite. Vérifier chaque plugin à la main, beaucoup moins.
 
-cd mon_app && flutter pub get
-ready scan --online
-```
+### Installation
 
-La sortie commence par un résumé : une ligne par migration et la prochaine étape à faire. Le tableau donne ensuite un statut par plugin et par migration : ● prêt, ▲ avertissement (ça marche, mais à planifier), ✖ blocage (à corriger avant d'activer la migration), ? inconnu. Viennent enfin les preuves (fichier et ligne) et le plan, étape par étape, avec les commandes. Les paquets utilisés seulement par les tests sont mis de côté (`--include-dev` les montre). Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent une sortie lisible.
+Une seule commande. Elle télécharge un binaire tout prêt, `ready`, et vérifie sa somme SHA-256. Pas besoin de Rust.
 
-**Guide complet en français : [docs/fr/guide.md](docs/fr/guide.md)**. Il explique chaque migration avec des mots simples, comment lire les résultats, comment corriger un blocage, la CI, les agents IA et les questions fréquentes.
-
-### Avec un agent IA
+**macOS et Linux**
 
 ```sh
-claude mcp add flutterready -- ready mcp
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
 ```
 
-Copie [`skills/flutter-ready`](skills/flutter-ready/SKILL.md) dans le dossier des skills de ton agent et demande : *« Migre cette app avec FlutterReady. »* L'agent scanne, suit le plan dans l'ordre, te demande avant de forker ou de remplacer un plugin, et ne s'arrête qu'avec un build vert.
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+**Téléchargement manuel :** les binaires pour Linux (x86_64 et aarch64, statiques), macOS (x86_64 et aarch64) et Windows (x86_64), avec un fichier `SHA256SUMS`, sont sur la [page des releases](https://github.com/ababacarcisse/flutterready/releases).
+
+**Depuis les sources** (tout système avec Rust 1.88 ou plus récent)
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked
+```
+
+Vérifie ensuite que ça marche. Sous Windows, ouvre d'abord un nouveau terminal pour qu'il prenne le nouveau `PATH`.
+
+```sh
+ready --version
+```
+
+Le script installe `ready` dans `~/.local/bin` sous macOS et Linux, et dans `%LOCALAPPDATA%\Programs\flutterready\bin` sous Windows. Version précise, autre dossier, proxy, mise à jour et désinstallation : voir **[la page d'installation](docs/install.md)**.
+
+### Premier scan en 3 étapes
+
+1. **Prépare ton app.** FlutterReady lit `pubspec.lock` et les paquets de ton cache pub, alors télécharge-les d'abord : `cd ~/apps/shop_app && flutter pub get`.
+2. **Scanne-la** avec `ready scan --online`. Le résumé en haut donne une ligne par migration et la prochaine étape. Le tableau donne un statut par plugin : ● prêt, ▲ avertissement (ça marche, à planifier), ✖ blocage (à corriger avant d'activer la migration), ? inconnu, · non concerné.
+3. **Suis le plan dans l'ordre.** Chaque étape dit quoi faire et donne les commandes. Relance `ready scan` après chaque étape, puis prouve le résultat avec `ready verify-build --platform android`.
+
+Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent une sortie lisible.
+
+**Le guide complet, pas à pas, en français : [docs/fr/guide.md](docs/fr/guide.md).**
+
+### Avec ton agent IA
+
+`ready mcp` est un serveur MCP avec cinq outils. Pour le brancher :
+
+| Agent | Comment faire |
+|---|---|
+| Claude Code | lance `claude mcp add flutterready -- ready mcp` |
+| Cursor | ajoute le JSON ci-dessous dans `.cursor/mcp.json` |
+| VS Code (GitHub Copilot) | ajoute-le dans `.vscode/mcp.json`, avec `"servers"` au lieu de `"mcpServers"` et `"type": "stdio"` |
+| Codex CLI | ajoute `[mcp_servers.flutterready]` dans `~/.codex/config.toml` |
+| Gemini CLI | ajoute le JSON ci-dessous dans `~/.gemini/settings.json` |
+| Windsurf | ajoute le JSON ci-dessous dans `~/.codeium/windsurf/mcp_config.json` |
+| Claude Desktop | ajoute le JSON ci-dessous dans `claude_desktop_config.json` |
+
+```json
+{ "mcpServers": { "flutterready": { "command": "ready", "args": ["mcp"] } } }
+```
+
+Demande ensuite : *« Migre cette app avec FlutterReady. »* Avec le skill ou le bloc à coller, l'agent scanne, suit le plan dans l'ordre, te demande avant de forker ou de remplacer un plugin, et ne s'arrête qu'avec un vrai build vert. Les configurations exactes sont dans [docs/agents.md](docs/agents.md). Pour n'importe quel agent, colle [`docs/ai/AGENTS-snippet.md`](docs/ai/AGENTS-snippet.md) dans le `AGENTS.md`, le `CLAUDE.md`, le `.cursorrules` ou le `.github/copilot-instructions.md` de ton app.
+
+### Dans la CI
+
+`ready scan --fail-on blocker` sort avec le code 1 tant qu'il reste un blocage. Un workflow GitHub Actions complet est dans [le guide](docs/fr/guide.md#6-lintégrer-à-la-ci).
 
 ### L'état de l'écosystème
 

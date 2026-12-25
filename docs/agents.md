@@ -1,141 +1,562 @@
 # FlutterReady for AI agents
 
-This page is written for two readers: people who set up an AI coding agent, and the agents themselves. It describes the MCP server, every tool, the JSON it returns, and the workflow that leads to a migration that actually builds.
+This page is the reference for AI coding agents and for the people who set them up. It covers the MCP server, each tool, the JSON it returns, and the workflow that leads to a migration that really builds.
+
+- [Quick start for agents](#quick-start-for-agents)
+- [Why an agent needs FlutterReady](#why-an-agent-needs-flutterready)
+- [Install the binary](#install-the-binary)
+- [Connect your agent](#connect-your-agent)
+- [Tell the agent how to work](#tell-the-agent-how-to-work)
+- [Workflow for agents](#workflow-for-agents)
+- [Rules for agents](#rules-for-agents)
+- [Tool reference](#tool-reference)
+- [JSON fields an agent can rely on](#json-fields-an-agent-can-rely-on)
+- [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp)
+- [Protocol support](#protocol-support)
+- [Troubleshooting](#troubleshooting)
+
+## Quick start for agents
+
+If you are an agent and `ready` is installed, this is all you need:
+
+1. Run `flutter pub get` in the app folder.
+2. Call `ready_scan` with `project_path` (absolute path of the app) and `online: true`. Read `next_step`: it is the first thing to do.
+3. Call `ready_plan` with the same `project_path`. Do the steps in `order`, one at a time.
+4. Before you fork a plugin, add `dependency_overrides` or replace a package, ask the user.
+5. After each step, call `ready_scan` again. The plan updates itself.
+6. Finish with `ready_verify_build` for `android` (and `ios` on macOS). A passing build is the proof, not a clean scan.
+
+No MCP server? Run the same steps with the CLI: `ready scan --online --format json` and `ready plan --online --format json` in the app folder. See [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp).
 
 ## Why an agent needs FlutterReady
 
-AGP 9, built-in Kotlin, Swift Package Manager by default, the read-only CocoaPods registry and `material_ui` all arrived in 2026. Most models were trained before that, so they guess version matrices and file layouts. FlutterReady replaces guesses with facts read from the real files, each with a file, a line and a link to the official guide.
+AGP 9, built-in Kotlin, Swift Package Manager by default, the read-only CocoaPods registry and `material_ui` all arrived in 2026. Most models were trained before that, so they guess version numbers and file layouts. FlutterReady replaces guesses with facts read from the real files. Each fact has a file, a line, a rule id and a link to the official guide.
 
-## Setup
+## Install the binary
 
-The server is the `ready` binary itself, speaking MCP over stdio:
+The MCP server is the `ready` binary itself. Install it once:
 
 ```sh
-cargo install --path .                      # from a clone of this repository
-claude mcp add flutterready -- ready mcp    # Claude Code
+# macOS and Linux: installs into ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
 ```
 
-Cursor (`.cursor/mcp.json`), Windsurf, Antigravity and other MCP clients use the same command:
+```powershell
+# Windows PowerShell: installs into %LOCALAPPDATA%\Programs\flutterready\bin and adds it to your user PATH
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+Then open a new terminal and check it with `ready --version`. Other ways to install (manual download, a pinned version, from source) are on [the install page](install.md).
+
+If you are an agent, do not install it without asking: it changes the user's machine. Give the user the command for their system and wait for their yes.
+
+## Connect your agent
+
+Every client runs the same command, `ready mcp`, over stdio. Only the file and its format change.
+
+### Claude Code
+
+```sh
+claude mcp add flutterready -- ready mcp
+```
+
+To share the server with your team, put it in `.mcp.json` at the root of the app's repository instead:
 
 ```json
-{ "mcpServers": { "flutterready": { "command": "ready", "args": ["mcp"] } } }
+{
+  "mcpServers": {
+    "flutterready": { "command": "ready", "args": ["mcp"] }
+  }
+}
 ```
 
-Then install the skill: copy `skills/flutter-ready/` into `~/.claude/skills/` or `<project>/.claude/skills/`. The skill gives the agent the workflow and the rules below.
+Claude Code can also use the skill in [`skills/flutter-ready`](../skills/flutter-ready/SKILL.md): copy that folder into `~/.claude/skills/` (for all your projects) or into `.claude/skills/` in the app's repository.
 
-## Protocol support
+### Cursor
 
-- Revision **2026-07-28** (stateless): `server/discover`, per-request `_meta["io.modelcontextprotocol/protocolVersion"]`, `resultType` on every result, `ttlMs` and `cacheScope` on `tools/list`. Unknown versions get error `-32022` with the supported list.
-- Revisions **2024-11-05 to 2025-11-25**: the `initialize` / `notifications/initialized` handshake and `ping`.
-- Newline-delimited JSON-RPC on stdin/stdout. Messages over 4 MB are refused. Logs never go to stdout.
+`.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for every project:
 
-## Tools
+```json
+{
+  "mcpServers": {
+    "flutterready": { "command": "ready", "args": ["mcp"] }
+  }
+}
+```
 
-All tools return a human-readable `content` text and, when useful, `structuredContent` with the same data as JSON. Tool failures come back as results with `isError: true` and an explanation, never as crashes.
+### VS Code with GitHub Copilot
+
+`.vscode/mcp.json` in the project. VS Code uses `"servers"`, not `"mcpServers"`, and wants the transport type:
+
+```json
+{
+  "servers": {
+    "flutterready": { "type": "stdio", "command": "ready", "args": ["mcp"] }
+  }
+}
+```
+
+### Codex CLI
+
+`~/.codex/config.toml`:
+
+```toml
+[mcp_servers.flutterready]
+command = "ready"
+args = ["mcp"]
+```
+
+### Gemini CLI
+
+`~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "flutterready": { "command": "ready", "args": ["mcp"] }
+  }
+}
+```
+
+### Claude Desktop
+
+`claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "flutterready": { "command": "ready", "args": ["mcp"] }
+  }
+}
+```
+
+Desktop apps do not always see the `PATH` of your terminal. If the server does not start, put the full path of the binary in `"command"`, for example `"/Users/you/.local/bin/ready"`.
+
+### Windsurf
+
+`~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "flutterready": { "command": "ready", "args": ["mcp"] }
+  }
+}
+```
+
+### Any other MCP client
+
+Configure a **stdio** server with the command `ready` and the single argument `mcp`. The server reads newline-delimited JSON-RPC on stdin and writes responses on stdout. You can test it by hand:
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | ready mcp
+```
+
+The second response lists five tools: `ready_check_package`, `ready_explain`, `ready_plan`, `ready_scan` and `ready_verify_build`.
+
+### Windows
+
+The binary is `ready.exe`. Most clients find it as `ready` once `%LOCALAPPDATA%\Programs\flutterready\bin` is on your `PATH`. A client that was already open when you installed does not see the new `PATH`: restart it, or give the full path. In JSON, double each backslash:
+
+```json
+{ "command": "C:\\Users\\you\\AppData\\Local\\Programs\\flutterready\\bin\\ready.exe", "args": ["mcp"] }
+```
+
+### Pub cache and environment
+
+The tools read packages from the default pub cache: `$PUB_CACHE` when it is set, otherwise `~/.pub-cache` (macOS, Linux) or `%LOCALAPPDATA%\Pub\Cache` (Windows). If your client starts the server without your shell environment and your pub cache is elsewhere, set `PUB_CACHE` in the server's environment. Proxy and certificate variables (`HTTPS_PROXY`, `FLUTTERREADY_CA_FILE`) work the same way. They are listed in [the guide](en/guide.md#environment-variables).
+
+## Tell the agent how to work
+
+The MCP server gives the tools. The workflow and the rules below tell the agent how to use them. Give them to your agent in one of two ways:
+
+- **Claude Code:** install the [skill](../skills/flutter-ready/SKILL.md).
+- **Any agent:** paste [`docs/ai/AGENTS-snippet.md`](ai/AGENTS-snippet.md) into your app's `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.github/copilot-instructions.md`.
+
+Then ask: *"Migrate this app with FlutterReady."*
+
+## Workflow for agents
+
+1. Run `flutter pub get` in the app. FlutterReady reads `pubspec.lock`, the pub cache and `.dart_tool/package_config.json`, which this command writes.
+2. Call `ready_scan` with `online: true`. Read `next_step`.
+3. Call `ready_plan` and follow it **in order**: the Flutter step (`kind: flutter`), the package upgrades (`kind: upgrade`), then the migration steps (`kind: migration`) for 16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager and material_ui.
+4. For the `upgrade` step, run its `--dry-run` command first. It changes nothing, while a failed real run can leave `pubspec.yaml` rewritten. If pub reports a conflict with a package in `project.pinned_dependencies`, add that package to both commands. Ask the user first when a comment in `pubspec.yaml` explains the pin. A transitive package (`direct: false`) only moves inside its parent's constraint: if it does not move, upgrade a package from its `via` list. Read the changelogs of new major versions, run `flutter analyze`, fix the errors and report the deprecations.
+5. For a package with no ready version, call `ready_explain` on its rule and present the options to the user: wait for the maintainer, use another package (check it first with `ready_check_package`), or fork it. **Ask before** you fork, add `dependency_overrides` or replace a package.
+6. Change the app's own files as the rule's fix says. For example, remove `kotlin-android` from `android/app/build.gradle(.kts)`, or run `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
+7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 steps.
+8. Call `ready_verify_build` for `android`, and for `ios` on macOS. If it fails, read `diagnoses` and `tail`, call `ready_explain` on each matched rule, fix the cause and build again.
+9. Call `ready_scan` again. Stop when no blocker that you can fix remains and the builds pass. Report what changed, what still waits on a plugin maintainer, and the build results.
+
+## Rules for agents
+
+- **Dry run first.** Run the `--dry-run` command of the upgrade step before the real one.
+- **Ask before** you fork a plugin, add `dependency_overrides`, or replace a package with another one.
+- **Never disable** tests, lints, checks or a migration flag to get a green build.
+- **Never edit the pub cache.** Changes there are shared by every project, lost at the next `flutter pub get`, and invisible to the team.
+- **One migration per commit,** so the user can review and revert each one.
+- **The real build is the proof.** A static scan cannot see native libraries that Gradle or CocoaPods download during the build. Only `ready_verify_build` proves the result.
+- Packages with `dependency: with_flutter` are pinned by the Flutter SDK. Upgrading Flutter is the only way to change them.
+- `SPM-NO-FLUTTERFRAMEWORK` is information with status `ready`. Apps build without it. Do not upgrade or fork a plugin only for it.
+
+## Tool reference
+
+Every tool returns a text block in `content` (Markdown or plain text, for people) and, on success, the same data as JSON in `structuredContent` (for you). A failure comes back as a normal result with `isError: true` and a message that says what to do, never as a crash.
+
+| Tool | Reads | Network | Writes |
+|---|---|---|---|
+| `ready_scan` | the app and the pub cache | only with `online: true` | nothing in the project |
+| `ready_plan` | the app and the pub cache | yes by default (`online: true`) | nothing in the project |
+| `ready_explain` | the built-in rule catalog | no | nothing |
+| `ready_check_package` | a pub.dev archive | yes | nothing in the project |
+| `ready_verify_build` | the app | what `flutter build` does | the app's `build/` folder |
+
+Online analyses of pub.dev packages are cached in FlutterReady's own cache folder (`FLUTTERREADY_CACHE` changes it), never in the project.
 
 ### `ready_scan`
 
-Scans an app. Read-only.
+Scans an app: one status per package and per migration, with evidence, and the plan.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `project_path` | string, required | | Absolute path of the app folder (with `pubspec.yaml` and `pubspec.lock`). |
-| `online` | boolean | `false` | Ask pub.dev for the latest version of each package that is not ready, and analyse it. |
-| `include_dev` | boolean | `false` | Also report packages that do not ship in the app (dev dependencies) and packages pinned by the Flutter SDK (dependency `with_flutter`). |
+| `online` | boolean | `false` | Ask pub.dev for the newest version of each package that is not ready, and analyse it. Fills `latest`. |
+| `include_dev` | boolean | `false` | Also report packages that do not ship in the app (`dev_only`) and packages pinned by the Flutter SDK (`with_flutter`). |
 
-`structuredContent`:
+`structuredContent` has these keys: `schema_version`, `project`, `app`, `packages`, `totals`, `next_step`, `plan`, `notes`. Here is an excerpt of a real result on the sample app in `tests/fixtures/legacy_app` (paths shortened, long strings cut with `...`):
 
 ```json
 {
   "schema_version": 2,
-  "project": {"name": "shop_app", "flutter_version": "3.41.2", "pinned_dependencies": {"pdf": "3.12.0"}, "agp_version": "8.3.2", "ios_deployment_target": "12.0", "...": "..."},
-  "app": {"name": "shop_app", "summary": {"agp9": "blocker"}, "findings": [{"rule": "APP-KGP-APPLIED", "status": "blocker", "title": "...", "evidence": [{"file": "android/app/build.gradle", "line": 3, "snippet": "id \"kotlin-android\""}]}]},
+  "project": {
+    "name": "shop_app",
+    "path": "/home/me/apps/shop_app",
+    "flutter_constraint": ">=3.35.0",
+    "dart_constraint": ">=3.9.0 <4.0.0",
+    "agp_version": "8.3.2",
+    "gradle_version": "8.4",
+    "ios_deployment_target": "12.0",
+    "swift_pm_integrated": false,
+    "swift_pm_disabled_in_pubspec": false
+  },
+  "app": {
+    "name": "shop_app",
+    "version": "1.4.0+12",
+    "dependency": "root",
+    "summary": {"agp9": "blocker", "material_ui": "warning", "page_size_16k": "blocker"},
+    "findings": [
+      {
+        "rule": "APP-KGP-APPLIED",
+        "status": "blocker",
+        "title": "The app module applies kotlin-android",
+        "evidence": [{"file": "android/app/build.gradle", "line": 3, "snippet": "id \"kotlin-android\""}]
+      }
+    ],
+    "latest": null,
+    "error": null,
+    "root": "/home/me/apps/shop_app"
+  },
   "packages": [
     {
       "name": "camera_legacy",
       "version": "0.10.5+9",
       "dependency": "direct_main",
-      "summary": {"page_size_16k": "ready", "agp9": "blocker", "swift_pm": "blocker"},
-      "findings": [{"rule": "AGP9-KGP-APPLIED", "status": "blocker", "title": "...", "evidence": [{"file": "android/build.gradle", "line": 24}]}],
-      "latest": {"version": "0.11.2", "summary": {"agp9": "ready"}},
+      "summary": {"agp9": "blocker", "page_size_16k": "ready", "swift_pm": "blocker"},
+      "findings": [
+        {
+          "rule": "AGP9-KGP-APPLIED",
+          "status": "blocker",
+          "title": "Applies the Kotlin Gradle Plugin (kotlin-android)",
+          "evidence": [
+            {"file": "android/build.gradle", "line": 24, "snippet": "apply plugin: 'kotlin-android'"},
+            {"file": "android/build.gradle", "line": 37, "snippet": "kotlinOptions {"}
+          ]
+        },
+        {
+          "rule": "SPM-MISSING",
+          "status": "blocker",
+          "title": "ios: no Package.swift (CocoaPods only)",
+          "evidence": [{"file": "ios/camera_legacy.podspec"}]
+        }
+      ],
+      "latest": null,
       "error": null,
       "root": "/home/me/.pub-cache/hosted/pub.dev/camera_legacy-0.10.5+9"
+    },
+    {
+      "name": "url_opener_android",
+      "version": "6.3.14",
+      "dependency": "transitive",
+      "summary": {"agp9": "ready", "page_size_16k": "ready"},
+      "findings": [],
+      "latest": null,
+      "error": null,
+      "root": "/home/me/.pub-cache/hosted/pub.dev/url_opener_android-6.3.14",
+      "via": ["url_opener"]
+    },
+    {
+      "name": "vanished_pkg",
+      "version": "0.1.0",
+      "dependency": "transitive",
+      "summary": {},
+      "findings": [],
+      "latest": null,
+      "error": "not found locally: run `flutter pub get` first",
+      "root": null
     }
   ],
-  "totals": {"packages": 11, "plugins": 7, "per_migration": {"agp9": {"blocker": 2, "ready": 5}}},
-  "next_step": {"order": 1, "kind": "flutter", "title": "Upgrade Flutter to 3.50.2 or later", "commands": ["flutter upgrade"], "blocking": true},
-  "plan": [
-    {"order": 1, "kind": "flutter", "title": "Upgrade Flutter to 3.50.2 or later", "commands": ["flutter upgrade"], "detail": "...", "blocking": true},
-    {"order": 2, "kind": "upgrade", "title": "Upgrade 2 packages to versions that fix their findings",
-     "packages": ["camera_legacy", "url_launcher_android"],
-     "commands": ["flutter pub upgrade --major-versions --dry-run camera_legacy", "flutter pub upgrade --major-versions camera_legacy", "flutter pub upgrade url_launcher_android"],
-     "upgrades": [
-       {"package": "camera_legacy", "from": "0.10.5+9", "to": "0.11.2", "direct": true, "fixes": ["agp9", "swift_pm"]},
-       {"package": "url_launcher_android", "from": "6.3.30", "to": "6.3.35", "direct": false, "fixes": ["agp9"], "via": ["url_launcher"]}
-     ],
-     "detail": "...", "blocking": true},
-    {"order": 3, "kind": "migration", "migration": "agp9", "title": "...", "packages": [], "commands": [], "detail": "...", "blocking": true}
-  ],
-  "notes": ["..."]
+  "totals": {"packages": 11, "plugins": 8, "per_migration": {"agp9": {"not_applicable": 4, "ready": 4, "warning": 1, "blocker": 2}}},
+  "next_step": {
+    "order": 1,
+    "kind": "flutter",
+    "title": "Check that Flutter is 3.50.2 or later",
+    "commands": ["flutter --version"],
+    "detail": "The installed Flutter version could not be read (...)",
+    "blocking": false
+  },
+  "plan": ["... every step, see ready_plan ..."],
+  "notes": ["1 package was not found locally. Run `flutter pub get` and scan again.", "..."]
 }
 ```
 
-Only packages with native code, with a non-ready status, or with an error are listed. `summary` leaves out migrations that do not concern the package. Statuses are `ready`, `warning`, `blocker` and `unknown`. Migration ids are `page_size_16k`, `agp9`, `swift_pm` and `material_ui`.
+What the tool leaves out, to stay small:
 
-Fields an agent can rely on:
+- `packages` lists only packages with native code, a status other than ready, or an error. Pure Dart packages with nothing to report are left out.
+- `summary` leaves out migrations that do not concern the package (`not_applicable`).
+- `findings` keeps only findings that are not ready (`unknown`, `warning`, `blocker`), each with `rule`, `status`, `title` and at most three `evidence` entries.
+- `via` appears only on transitive packages.
 
-- `schema_version` changes only when a field is removed, renamed or changes meaning. New fields can appear at any time, so ignore the ones you do not know.
-- `dependency` is `direct_main`, `direct_dev`, `direct_overridden`, `transitive`, `dev_only` (reached only through dev dependencies, does not ship) or `with_flutter` (reached only through Flutter SDK packages such as flutter_test, which pin its version: upgrading Flutter is the only way to change it). `dev_only` and `with_flutter` packages are left out unless `include_dev` is true; a note counts them and names those with findings.
-- `via` (transitive packages) lists the app's direct dependencies that pull the package in: upgrade one of them when the package cannot move on its own.
-- `project.pinned_dependencies` lists dependencies that pubspec.yaml pins to one exact version. They are the usual reason `flutter pub upgrade` fails to resolve.
-- Plan steps have a `kind`: `flutter` (upgrade the SDK), `upgrade` (packages whose newer version fixes something, listed in `upgrades` with `fixes`, `still_open` and `via`) or `migration` (one step of `migration`). Each package appears in one upgrade step only; a package whose newer version still leaves a migration open (`still_open`) also appears in that migration's "no ready version yet" step.
+The CLI JSON (`ready scan --format json`) has every field. See [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp).
 
 ### `ready_plan`
 
-The ordered plan only. Same arguments as `ready_scan`, but `online` defaults to `true` so the plan can say which upgrades fix which blockers. Each step has `order`, `kind`, `migration` (for `kind: migration`), `title`, `packages`, `commands`, `detail`, `blocking` (true when the step must be done before the migration is switched on) and, for `kind: upgrade`, `upgrades`.
+The ordered plan only.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `project_path` | string, required | | Absolute path of the app folder. |
+| `online` | boolean | **`true`** | Ask pub.dev for newer versions, so the plan can say which upgrade fixes which blocker. |
+
+`structuredContent` is `{"plan": [...], "notes": [...]}`. Each plan step has:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `order` | integer | Position in the plan, from 1. Do the steps in this order. |
+| `kind` | `flutter`, `upgrade` or `migration` | What the step is about. See below. |
+| `migration` | migration id | Only for `kind: migration`: the migration this step belongs to. |
+| `title` | string | What to do, in one line. |
+| `packages` | list of names | The packages this step is about. Left out when empty. |
+| `commands` | list of strings | Shell commands to run, in order. Left out when empty. |
+| `detail` | string | Why, and what to watch for. Left out when empty. |
+| `blocking` | boolean | `true` when the step must be done before the migration is switched on. |
+| `upgrades` | list | Only for `kind: upgrade`: one entry per package. See below. |
+
+The three step kinds:
+
+- **`flutter`**: upgrade or check the Flutter SDK. When the installed Flutter is older than 3.50.2, the title is "Upgrade Flutter to 3.50.2 or later" and the command is `flutter upgrade`. When the version cannot be read, the title is "Check that Flutter is 3.50.2 or later" and the command is `flutter --version`. When Flutter is recent enough, there is no such step.
+- **`upgrade`**: one step for every package whose newer version fixes at least one migration. Its `upgrades` list says what each upgrade fixes.
+- **`migration`**: one step of one migration (`page_size_16k`, `agp9`, `swift_pm`, then `material_ui`).
+
+The upgrade step from a real run (with the sample index standing in for pub.dev):
+
+```json
+{
+  "order": 2,
+  "kind": "upgrade",
+  "title": "Upgrade 1 package to versions that fix their findings",
+  "packages": ["camera_legacy"],
+  "commands": [
+    "flutter pub upgrade --major-versions --dry-run camera_legacy",
+    "flutter pub upgrade --major-versions camera_legacy"
+  ],
+  "detail": "A new major version can change APIs: read the changelogs and run your tests. Run the dry run first: it changes nothing and names any constraint that blocks the upgrade.",
+  "blocking": true,
+  "upgrades": [
+    {"package": "camera_legacy", "from": "0.10.5+9", "to": "0.11.2", "direct": true, "fixes": ["agp9", "swift_pm"]}
+  ]
+}
+```
+
+Each `upgrades` entry has:
+
+| Field | Meaning |
+|---|---|
+| `package` | Package name. |
+| `from` | Version in `pubspec.lock` today. |
+| `to` | Newer version that FlutterReady analysed. |
+| `direct` | `true` when the package is listed in the app's `pubspec.yaml`. Direct packages get `flutter pub upgrade --major-versions`; transitive ones get a plain `flutter pub upgrade <name>`. |
+| `fixes` | Migrations that the newer version makes ready. |
+| `still_open` | Migrations still not ready in the newer version. Left out when empty. Such a package also appears in that migration's "has no ready version yet" step. |
+| `via` | For a transitive package: the app's direct dependencies that pull it in. Left out when empty. |
+
+A package appears in one upgrade step only.
 
 ### `ready_explain`
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `rule_id` | string, optional | For example `AGP9-KGP-APPLIED` (case-insensitive). Without it, the tool lists every rule. |
+| `rule_id` | string, optional | A rule id such as `AGP9-KGP-APPLIED`. Case does not matter. Without it, the tool lists every rule. |
 
-Returns what the rule means, how to fix it, and the official guide. The same content is in [rules.md](rules.md).
+With `rule_id`, `structuredContent` is the rule: `id`, `migration`, `status`, `summary`, `fix` and `docs` (the URL of the official guide). Without it, `structuredContent` is `{"rules": [...]}`, each with `id`, `migration`, `status` and `summary`. An unknown id returns `isError: true`. The same content is in [rules.md](rules.md).
 
 ### `ready_check_package`
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `name` | string, required | A pub.dev package name. |
-| `version` | string, optional | An exact version. Omit for the latest. |
+| `name` | string, required | A pub.dev package name, for example `camera_android`. |
+| `version` | string, optional | An exact version. Omit it for the latest. |
 
-Downloads the archive from pub.dev (SHA-256 verified, analysed in memory) and returns the full report for that package. Use it before adding a dependency, or to compare versions.
+Downloads the archive from pub.dev, checks its SHA-256 and analyses it in memory. `structuredContent` is a full package report: `name`, `version`, `source`, `dependency`, `is_plugin`, `native_platforms`, `summary`, `findings` (ready ones included, with `migration` and `detail`), and `latest` and `error` when they apply. Use it before you add a dependency, or to compare two versions of a package.
 
 ### `ready_verify_build`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `project_path` | string, required | | The app folder. |
-| `platform` | `"android"` or `"ios"` | | `ios` works only on macOS with Xcode. |
-| `timeout_minutes` | integer 1-120 | `30` | The build is stopped after this time. |
+| `project_path` | string, required | | Absolute path of the app folder. |
+| `platform` | `"android"` or `"ios"`, required | | `ios` works only on macOS with Xcode. |
+| `timeout_minutes` | integer, 1 to 120 | `30` | The build is stopped after this time. |
 
-Runs `flutter build apk --debug` or `flutter build ios --no-codesign --debug` in the project, with no shell and no extra arguments. `structuredContent` has `success`, `exit_code`, `timed_out`, `duration_secs`, `diagnoses` (rule ids matching known error lines) and `tail` (last 300 output lines). This tool writes build outputs in the project's `build/` folder; it changes nothing else.
+Runs `flutter build apk --debug` (android) or `flutter build ios --no-codesign --debug` (ios) in the app, with no shell and no extra arguments. It uses the `flutter` on the `PATH`, or the one in `FLUTTER_BIN`. It can take several minutes.
 
-## Workflow for agents
+`structuredContent` has `platform`, `command`, `success`, `exit_code`, `timed_out`, `duration_secs`, `diagnoses` (a list of `{rule, line}`: known error lines and the rule that explains them) and `tail` (the last 300 lines of output). When the build fails, the result has `isError: true` and still carries `structuredContent`: read `diagnoses` first, then `tail`.
 
-1. Run `flutter pub get` in the app.
-2. Call `ready_scan` with `online: true`.
-3. Call `ready_plan` and follow it **in order**: Flutter, the package upgrades, then 16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, material_ui.
-4. For the `upgrade` step, run the `--dry-run` command first. It changes nothing; a failed real run can leave pubspec.yaml rewritten. If pub reports a conflict with a package in `project.pinned_dependencies`, add that package to both commands, or ask the user when the pin has a comment explaining it. Read the changelogs of new major versions, then run `flutter analyze`: fix errors, report deprecations.
-5. For a package with no ready version, call `ready_explain` on the rule and present the options (wait, alternative, fork) to the user. **Ask before** forking, adding `dependency_overrides` or replacing a package.
-6. Change the app's own files as the rule's fix says (for example remove `kotlin-android` from `android/app/build.gradle.kts`, or run `dart fix --apply --code=migrate_design_widgets`). `dart fix` does not rewrite `export` directives: change those by hand. After the material_ui step, `flutter analyze` can report `ambiguous_import` for GlobalMaterialLocalizations: import flutter_localizations with `show GlobalWidgetsLocalizations`.
-7. Switch a migration on only when its blockers are gone (for example `android.builtInKotlin=true` in `android/gradle.properties`, which needs Flutter 3.47+).
-8. Call `ready_verify_build` for `android`, and for `ios` on macOS. If it fails, read `diagnoses` and `tail`, fix the cause, build again.
-9. Call `ready_scan` again. Stop when no fixable blocker remains and both builds pass. Report what changed, what still waits on a maintainer, and the build results.
+## JSON fields an agent can rely on
 
-## Rules for agents
+These fields are the same in MCP results and in the CLI JSON.
 
-- Never disable tests, lints, checks or migration flags to get a green build.
-- Never edit files in the pub cache.
-- Keep each migration in its own commit.
-- A green static scan is not proof. Only `ready_verify_build` is.
+**`schema_version`** is `2`. It changes only when a field is removed, renamed or changes meaning. New fields can appear at any time: ignore the ones you do not know.
+
+**Statuses**, from best to worst: `not_applicable`, `ready`, `unknown`, `warning`, `blocker`.
+
+**Migration ids:** `page_size_16k`, `agp9`, `swift_pm`, `material_ui`.
+
+**`dependency`** says how the package reaches the app, from `pubspec.lock`:
+
+| Value | Meaning |
+|---|---|
+| `root` | The app itself (only in `app`). |
+| `direct_main` | Listed under `dependencies` in the app's `pubspec.yaml`. |
+| `direct_dev` | Listed under `dev_dependencies`. It does not ship, so it is left out unless `include_dev` is true. |
+| `direct_overridden` | Listed under `dependency_overrides`, for example a fork. |
+| `transitive` | Pulled in by another package. `via` names the app's direct dependencies that bring it. |
+| `dev_only` | Reached only through dev dependencies: it does not ship in the app. Left out unless `include_dev` is true. |
+| `with_flutter` | Reached only through Flutter SDK packages, for example `leak_tracker_flutter_testing` through `flutter_test`. The SDK pins its version, so upgrading Flutter is the only way to change it. Left out unless `include_dev` is true. |
+
+A note counts the `dev_only` and `with_flutter` packages that were left out, and names those with findings.
+
+**`via`** lists, for a transitive package, the app's direct dependencies that pull it in. When a transitive package cannot reach the fixed version on its own, upgrade one of them.
+
+**`project.pinned_dependencies`** maps each dependency that `pubspec.yaml` pins to one exact version (for example `"pdf": "3.12.0"`) to that version. Pins are the usual reason `flutter pub upgrade` fails to resolve. Left out when there are none.
+
+**`latest`** is the analysis of a newer version: `{"version": "0.11.2", "summary": {...}}`. It is filled only with `online: true` (or `--index` in the CLI), and only for packages from pub.dev that have a warning or a blocker.
+
+**`next_step`** (MCP `ready_scan` only) is the first plan step, so you know where to start without reading the whole plan. It is `null` when the plan is empty.
+
+**`error`** on a package means FlutterReady could not analyse it, for example `not found locally: run flutter pub get first`.
+
+## Using the CLI instead of MCP
+
+When your agent has a shell but no MCP client, use the CLI. Run it in the app folder, or pass the app folder as an argument:
+
+```sh
+ready scan --online --format json     # the full report
+ready plan --online --format json     # only the list of plan steps
+ready explain AGP9-KGP-APPLIED        # one rule, as text
+ready check camera_android --format json
+ready verify-build --platform android --format json
+```
+
+Differences from MCP:
+
+- `ready scan --format json` prints the whole report: `schema_version`, `tool`, `tool_version`, `rules_version`, `project`, `app`, `packages`, `totals`, `plan` and `notes`. Every package that ships is listed, with `source`, `is_plugin`, `native_platforms` and every finding, ready ones included. There is no `next_step`: use `plan[0]`.
+- `ready plan --format json` prints only the array of steps, with the same fields as `ready_plan`.
+- `--online` is off by default for both commands. Add it to fill `latest` and the upgrade step.
+- `--pub-cache <dir>` and `--index <file or https URL>` are available. The MCP tools do not take them.
+- Empty fields are left out (for example `via`, `latest`, `error`, `evidence`), while MCP results show `latest`, `error` and `root` as `null`.
+- Exit codes: `0` success, `1` when the `--fail-on` level is reached (or the build fails, for `verify-build`), `2` for an error such as a missing `pubspec.lock`. The error message goes to stderr.
+
+A real excerpt of the CLI JSON on the sample app, with the sample index standing in for `--online` (paths shortened):
+
+```sh
+ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.json tests/fixtures/legacy_app --format json
+```
+
+```json
+{
+  "schema_version": 2,
+  "tool": "flutterready",
+  "tool_version": "0.2.0",
+  "rules_version": "2026.12.4",
+  "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
+  "app": {"...": "..."},
+  "packages": [
+    {
+      "name": "camera_legacy",
+      "version": "0.10.5+9",
+      "source": "hosted",
+      "dependency": "direct_main",
+      "is_plugin": true,
+      "native_platforms": ["android", "ios"],
+      "root": "/home/me/.pub-cache/hosted/pub.dev/camera_legacy-0.10.5+9",
+      "summary": {"page_size_16k": "ready", "agp9": "blocker", "swift_pm": "blocker", "material_ui": "not_applicable"},
+      "findings": [
+        {
+          "rule": "16K-READY",
+          "migration": "page_size_16k",
+          "status": "ready",
+          "title": "Ready for 16 KB pages",
+          "detail": "No bundled native libraries. Libraries pulled from Maven dependencies are not inspected (only a real build shows them)."
+        },
+        {
+          "rule": "AGP9-KGP-APPLIED",
+          "migration": "agp9",
+          "status": "blocker",
+          "title": "Applies the Kotlin Gradle Plugin (kotlin-android)",
+          "detail": "Builds on AGP 9 only with android.builtInKotlin=false (Flutter 3.44+). The app cannot turn on built-in Kotlin (Flutter 3.47+) until this plugin removes kotlin-android and moves kotlinOptions to kotlin { compilerOptions { ... } }. Flutter plans to drop KGP support.",
+          "evidence": [
+            {"file": "android/build.gradle", "line": 24, "snippet": "apply plugin: 'kotlin-android'"},
+            {"file": "android/build.gradle", "line": 37, "snippet": "kotlinOptions {"}
+          ]
+        },
+        {
+          "rule": "SPM-MISSING",
+          "migration": "swift_pm",
+          "status": "blocker",
+          "title": "ios: no Package.swift (CocoaPods only)",
+          "detail": "Only CocoaPods is supported, so this plugin keeps the app on the CocoaPods path (read-only trunk since 2 December 2026).",
+          "evidence": [{"file": "ios/camera_legacy.podspec"}]
+        }
+      ],
+      "latest": {
+        "version": "0.11.2",
+        "summary": {"page_size_16k": "ready", "agp9": "ready", "swift_pm": "ready", "material_ui": "not_applicable"}
+      }
+    }
+  ],
+  "totals": {"...": "..."},
+  "plan": [
+    {"order": 1, "kind": "flutter", "title": "Check that Flutter is 3.50.2 or later", "commands": ["flutter --version"], "detail": "...", "blocking": false},
+    {"order": 2, "kind": "upgrade", "title": "Upgrade 1 package to versions that fix their findings", "...": "..."},
+    {"order": 3, "kind": "migration", "migration": "page_size_16k", "title": "Upgrade the Android Gradle Plugin to 8.5.1 or later", "detail": "Older AGP versions do not 16 KB-align uncompressed native libraries in the APK/AAB.", "blocking": true}
+  ],
+  "notes": ["..."]
+}
+```
+
+## Protocol support
+
+- Revision **2026-07-28** (stateless): `server/discover`, the protocol version in each request's `_meta["io.modelcontextprotocol/protocolVersion"]`, `resultType` on every result, `ttlMs` and `cacheScope` on `tools/list`. An unknown version gets error `-32022` with the supported list.
+- Revisions **2024-11-05 to 2025-11-25**: the `initialize` and `notifications/initialized` handshake, and `ping`. An unknown version in `initialize` falls back to 2025-11-25.
+- Newline-delimited JSON-RPC on stdin and stdout, batches included. Messages over 4 MB are refused. Logs never go to stdout.
+- The `initialize` result carries short `instructions` for the agent: scan, follow the plan, explain rules, finish with a real build.
+
+## Troubleshooting
+
+**The client says the server failed to start.** Run `ready --version` in a terminal. If it is not found, the install folder is not on the `PATH` the client sees: restart the client, or put the full path of the binary in `"command"`.
+
+**`ready_scan` says `no pubspec.lock found: run flutter pub get first`.** Run `flutter pub get` in the app folder, and pass the app folder (the one with `pubspec.yaml`), not the root of a monorepo.
+
+**Packages show `not found locally`.** The pub cache the server reads is not the one `flutter pub get` filled. Set `PUB_CACHE` in the server's environment.
+
+**`ready_plan` is slow or fails behind a proxy.** It goes online by default. Set `HTTPS_PROXY` (and `FLUTTERREADY_CA_FILE` if your proxy re-signs TLS) in the server's environment, or call it with `online: false`.
