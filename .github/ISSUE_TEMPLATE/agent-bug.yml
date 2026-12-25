@@ -1,0 +1,94 @@
+name: Bug reported by an agent
+description: A wrong result, a crash or a missed problem, prepared by `ready report` and reviewed by the user.
+title: "Bug: "
+labels: ["agent-report", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is filled by `ready report` (or the MCP tool `ready_report`): a wrong status, a crash, invalid JSON, or a problem FlutterReady missed.
+        Before you submit: search the [existing issues](https://github.com/ababacarcisse/flutterready/issues), keep one problem per issue, and check that nothing private is left (paths of your machine, app names, emails, tokens).
+  - type: input
+    id: version
+    attributes:
+      label: FlutterReady version
+      description: "`ready --version`"
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: rules-version
+    attributes:
+      label: Rules version
+      description: "The `rules_version` of a JSON report."
+      placeholder: "2026.12.6"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and architecture
+      placeholder: macos aarch64
+    validations:
+      required: true
+  - type: input
+    id: kind
+    attributes:
+      label: Kind
+      description: "bug, false-positive or missed"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: "The rule the report is about (`ready explain` lists them). Leave empty if none."
+      placeholder: UISCENE-APP-DELEGATE-ONLY
+  - type: input
+    id: package
+    attributes:
+      label: Package
+      description: "The pub.dev package, if the report is about one."
+      placeholder: uni_links
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      placeholder: "0.5.1"
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: "One line: what is wrong."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: "What was run and what shows it, for example the plugin file and line, or the official guide. No paths of your machine, no app names, no secrets."
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: "What the status should be, and what shows it (a real build, the official guide)."
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: "What FlutterReady reported."
+  - type: input
+    id: reported-by
+    attributes:
+      label: Reported by
+      description: "an AI agent, or a person."
+      placeholder: an AI agent
+    validations:
+      required: true
+  - type: checkboxes
+    id: reviewed
+    attributes:
+      label: Review
+      options:
+        - label: The user reviewed this report and it contains no private data.
+          required: true

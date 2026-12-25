@@ -19,6 +19,7 @@ pub mod project;
 pub mod pubdev;
 pub mod pubspec;
 pub mod render;
+pub mod report;
 pub mod rules;
 pub mod scan;
 pub mod source;

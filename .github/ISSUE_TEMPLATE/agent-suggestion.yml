@@ -1,0 +1,94 @@
+name: Suggestion from an agent
+description: An idea for FlutterReady (a rule, a plugin layout, an option), prepared by `ready report` and reviewed by the user.
+title: "Suggestion: "
+labels: ["agent-report", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is filled by `ready report --kind suggestion` (or the MCP tool `ready_report`): a rule to add or update, a plugin layout to handle, an option.
+        Before you submit: search the [existing issues](https://github.com/ababacarcisse/flutterready/issues), keep one idea per issue, and check that nothing private is left (paths of your machine, app names, emails, tokens).
+  - type: input
+    id: version
+    attributes:
+      label: FlutterReady version
+      description: "`ready --version`"
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: rules-version
+    attributes:
+      label: Rules version
+      description: "The `rules_version` of a JSON report."
+      placeholder: "2026.12.6"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and architecture
+      placeholder: macos aarch64
+    validations:
+      required: true
+  - type: input
+    id: kind
+    attributes:
+      label: Kind
+      description: "suggestion"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: "The rule the report is about (`ready explain` lists them). Leave empty if none."
+      placeholder: UISCENE-APP-DELEGATE-ONLY
+  - type: input
+    id: package
+    attributes:
+      label: Package
+      description: "The pub.dev package, if the report is about one."
+      placeholder: uni_links
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      placeholder: "0.5.1"
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: "One line: the idea."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: "What was run and what shows it, for example the plugin file and line, or the official guide. No paths of your machine, no app names, no secrets."
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: "What you would like FlutterReady to do."
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: "What it does today."
+  - type: input
+    id: reported-by
+    attributes:
+      label: Reported by
+      description: "an AI agent, or a person."
+      placeholder: an AI agent
+    validations:
+      required: true
+  - type: checkboxes
+    id: reviewed
+    attributes:
+      label: Review
+      options:
+        - label: The user reviewed this report and it contains no private data.
+          required: true

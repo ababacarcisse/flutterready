@@ -477,3 +477,105 @@ fn badge_refuses_bad_names_and_urls() {
     let out = bin().args(["badge", "camera", "--index-url", "http://me.github.io"]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn report_prints_the_issue_and_sends_nothing() {
+    let args = [
+        "report",
+        "--kind",
+        "false-positive",
+        "--rule",
+        "UISCENE-APP-DELEGATE-ONLY",
+        "--package",
+        "uni_links",
+        "--package-version",
+        "0.5.1",
+        "--summary",
+        "Reported as app-delegate-only but it adds a scene delegate",
+        "--by",
+        "agent",
+    ];
+    let out = bin().args(args).output().unwrap();
+    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    let os = format!("{} {}", std::env::consts::OS, std::env::consts::ARCH);
+    let os_url = os.replace(' ', "%20");
+    let version = env!("CARGO_PKG_VERSION");
+    let rules = flutterready::RULES_VERSION;
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!(
+            "Title:  False positive (UISCENE-APP-DELEGATE-ONLY, uni_links 0.5.1): Reported as app-delegate-only but it adds a scene delegate\n\
+             Labels: agent-report, bug\n\
+             Form:   agent-bug.yml\n\
+             \n\
+             Body:\n\
+             \n\
+             ### FlutterReady version\n\n{version}\n\n\
+             ### Rules version\n\n{rules}\n\n\
+             ### OS and architecture\n\n{os}\n\n\
+             ### Kind\n\nfalse-positive\n\n\
+             ### Rule id\n\nUISCENE-APP-DELEGATE-ONLY\n\n\
+             ### Package\n\nuni_links\n\n\
+             ### Package version\n\n0.5.1\n\n\
+             ### Summary\n\nReported as app-delegate-only but it adds a scene delegate\n\n\
+             ### Reported by\n\nan AI agent\n\n\
+             <sub>Prepared with `ready report`.</sub>\n\
+             \n\
+             1. Search existing issues first; if one matches, add to it instead:\n   \
+             https://github.com/ababacarcisse/flutterready/issues?q=is%3Aissue%20UISCENE-APP-DELEGATE-ONLY\n\
+             2. Read the report. If you agree to make it public, open this link: it fills the form on GitHub.\n   \
+             Nothing is sent until you submit the form there.\n   \
+             https://github.com/ababacarcisse/flutterready/issues/new?template=agent-bug.yml\
+             &title=False%20positive%20%28UISCENE-APP-DELEGATE-ONLY%2C%20uni_links%200.5.1%29%3A%20Reported%20as%20app-delegate-only%20but%20it%20adds%20a%20scene%20delegate\
+             &labels=agent-report%2Cbug&version={version}&rules-version={rules}&os={os_url}&kind=false-positive\
+             &rule=UISCENE-APP-DELEGATE-ONLY&package=uni_links&package-version=0.5.1\
+             &summary=Reported%20as%20app-delegate-only%20but%20it%20adds%20a%20scene%20delegate&reported-by=an%20AI%20agent\n\
+             \n\
+             FlutterReady never posts anything itself.\n"
+        )
+    );
+
+    let out = bin().args(args).args(["--format", "url"]).output().unwrap();
+    let url = String::from_utf8(out.stdout).unwrap();
+    assert!(url.starts_with("https://github.com/ababacarcisse/flutterready/issues/new?template=agent-bug.yml&"));
+    assert_eq!(url.lines().count(), 1);
+
+    let out = bin().args(args).args(["--format", "json"]).output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["labels"], serde_json::json!(["agent-report", "bug"]));
+    assert_eq!(v["url_complete"], true);
+
+    let out = bin()
+        .args([
+            "report",
+            "--kind",
+            "suggestion",
+            "--summary",
+            "Mail me@example.com about /home/me/app",
+            "--format",
+            "markdown",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let body = String::from_utf8(out.stdout).unwrap();
+    assert!(body.contains("### Summary\n\nMail [removed] about [removed]\n") && body.contains("a person"), "{body}");
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert!(err.contains("summary: an email address") && err.contains("summary: an absolute path"), "{err}");
+}
+
+#[test]
+fn report_refuses_bad_input() {
+    for extra in [
+        &["--kind", "bug", "--summary", "s", "--rule", "NOT-A-RULE"][..],
+        &["--kind", "bug", "--summary", "s", "--package", "Camera"],
+        &["--kind", "bug", "--summary", "s", "--package", "camera", "--package-version", "latest"],
+        &["--kind", "bug", "--summary", "two\nlines"],
+        &["--kind", "false-positive", "--summary", "which rule?"],
+        &["--kind", "rant", "--summary", "s"],
+    ] {
+        let out = bin().arg("report").args(extra).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "{extra:?}");
+        assert!(out.stdout.is_empty(), "{extra:?}");
+    }
+}

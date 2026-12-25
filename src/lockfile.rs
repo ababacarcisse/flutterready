@@ -40,6 +40,38 @@ pub fn is_valid_package_name(name: &str) -> bool {
         && !name.as_bytes()[0].is_ascii_digit()
 }
 
+/// Dart reserved words: pub refuses them as package names.
+const DART_RESERVED_WORDS: &[&str] = &[
+    "assert", "break", "case", "catch", "class", "const", "continue", "default", "do", "else", "enum", "extends",
+    "false", "final", "finally", "for", "if", "in", "is", "new", "null", "rethrow", "return", "super", "switch",
+    "this", "throw", "true", "try", "var", "void", "while", "with",
+];
+
+/// Checks a name typed by a person or an agent against pub.dev's package
+/// name rules: lowercase ASCII letters, digits and `_`, starting with a
+/// letter, at most 64 characters, not a Dart reserved word. The error says
+/// what to fix. `ready badge` and `ready report` share it.
+pub fn check_package_name(name: &str) -> Result<()> {
+    if name.is_empty() {
+        bail!("the package name is empty");
+    }
+    if let Some((base, _)) = name.split_once('@') {
+        bail!("{name:?}: give the package name without a version (try `{base}`)");
+    }
+    if name.len() > 64 {
+        bail!("{name:?} is not a valid pub package name: it has more than 64 characters");
+    }
+    if !is_valid_package_name(name) || !name.as_bytes()[0].is_ascii_lowercase() {
+        bail!(
+            "{name:?} is not a valid pub package name: use lowercase letters, digits and underscores, starting with a letter (for example `my_plugin`)"
+        );
+    }
+    if DART_RESERVED_WORDS.contains(&name) {
+        bail!("{name:?} is not a valid pub package name: it is a Dart reserved word");
+    }
+    Ok(())
+}
+
 /// Versions are semver strings; keep to a safe character set.
 pub fn is_valid_version(v: &str) -> bool {
     !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b"+-.".contains(&b))

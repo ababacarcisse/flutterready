@@ -21,7 +21,9 @@ const META_SERVER: &str = "io.modelcontextprotocol/serverInfo";
 const INSTRUCTIONS: &str = "FlutterReady checks a Flutter app's dependencies for the 2026-2027 migrations \
 (16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, material_ui). Start with ready_scan on the app \
 folder, follow ready_plan step by step, use ready_explain for any rule id, and finish only when \
-ready_verify_build passes for android (and ios on macOS). Never disable tests or checks to make a build pass.";
+ready_verify_build passes for android (and ios on macOS). Never disable tests or checks to make a build pass. \
+When a result is wrong (confirmed by a real build or the official guide), FlutterReady crashes, or a rule is missing, \
+ready_report prepares a GitHub issue: show it to the user and let them decide; it never posts anything.";
 
 fn server_info() -> Value {
     json!({"name": "flutterready", "title": "FlutterReady", "version": crate::TOOL_VERSION})
@@ -145,7 +147,14 @@ mod tests {
             list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
         assert_eq!(
             names,
-            vec!["ready_check_package", "ready_explain", "ready_plan", "ready_scan", "ready_verify_build"]
+            vec![
+                "ready_check_package",
+                "ready_explain",
+                "ready_plan",
+                "ready_report",
+                "ready_scan",
+                "ready_verify_build"
+            ]
         );
     }
 

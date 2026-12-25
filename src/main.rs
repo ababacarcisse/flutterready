@@ -44,6 +44,66 @@ enum BadgeFormat {
     Json,
 }
 
+#[derive(Copy, Clone, ValueEnum)]
+enum ReportFormat {
+    Text,
+    Markdown,
+    Json,
+    Url,
+}
+
+#[derive(Copy, Clone, ValueEnum)]
+enum ReportKind {
+    /// A crash, an error or invalid output.
+    Bug,
+    /// A status that is wrong: the package is fine.
+    FalsePositive,
+    /// A real problem that FlutterReady did not report.
+    Missed,
+    /// An idea: a rule, a plugin layout, an option.
+    Suggestion,
+}
+
+#[derive(Copy, Clone, ValueEnum)]
+enum ReportBy {
+    Agent,
+    Person,
+}
+
+#[derive(clap::Args)]
+struct ReportArgs {
+    /// What the report is about.
+    #[arg(long, value_enum)]
+    kind: ReportKind,
+    /// The rule id it is about (`ready explain` lists them).
+    #[arg(long)]
+    rule: Option<String>,
+    /// The pub.dev package it is about.
+    #[arg(long)]
+    package: Option<String>,
+    /// The version of that package, for example 0.5.1.
+    #[arg(long)]
+    package_version: Option<String>,
+    /// One line, at most 120 characters: what is wrong, or the idea.
+    #[arg(long)]
+    summary: String,
+    /// What shows it: the plugin file and line, the build error, the guide (at most 2000 characters).
+    #[arg(long)]
+    details: Option<String>,
+    /// What the result should be (at most 500 characters).
+    #[arg(long)]
+    expected: Option<String>,
+    /// What FlutterReady reported (at most 500 characters).
+    #[arg(long)]
+    actual: Option<String>,
+    /// Who writes the report.
+    #[arg(long, value_enum, default_value_t = ReportBy::Person)]
+    by: ReportBy,
+    /// `text` shows everything; `markdown` prints only the body, `url` only the link.
+    #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
+    format: ReportFormat,
+}
+
 #[derive(Copy, Clone, ValueEnum, PartialEq)]
 enum FailOn {
     Never,
@@ -114,6 +174,9 @@ enum Cmd {
         #[arg(long, value_enum, default_value_t = BadgeFormat::Text)]
         format: BadgeFormat,
     },
+    /// Prepare a GitHub issue about a wrong result, a crash, a missed problem or an idea.
+    /// Prints it with a link that fills the form; nothing is sent.
+    Report(ReportArgs),
     /// Build the static index of popular plugins.
     Index {
         #[command(subcommand)]
@@ -299,6 +362,42 @@ fn run() -> Result<ExitCode> {
                 BadgeFormat::Json => serde_json::to_string_pretty(&s)? + "\n",
             };
             emit(None, &out, false, look)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Report(a) => {
+            use flutterready::report::{self, Kind, Reporter};
+            let input = report::Input {
+                kind: Some(match a.kind {
+                    ReportKind::Bug => Kind::Bug,
+                    ReportKind::FalsePositive => Kind::FalsePositive,
+                    ReportKind::Missed => Kind::Missed,
+                    ReportKind::Suggestion => Kind::Suggestion,
+                }),
+                rule: a.rule,
+                package: a.package,
+                package_version: a.package_version,
+                summary: a.summary,
+                details: a.details,
+                expected: a.expected,
+                actual: a.actual,
+                by: match a.by {
+                    ReportBy::Agent => Reporter::Agent,
+                    ReportBy::Person => Reporter::Person,
+                },
+            };
+            let r = report::build(&input, &report::Env::current())?;
+            let out = match a.format {
+                ReportFormat::Text => report::render_text(&r),
+                ReportFormat::Markdown => r.body.clone(),
+                ReportFormat::Json => serde_json::to_string_pretty(&r)? + "\n",
+                ReportFormat::Url => r.url.clone() + "\n",
+            };
+            emit(None, &out, false, look)?;
+            if !matches!(a.format, ReportFormat::Text | ReportFormat::Json) {
+                for line in &r.removed {
+                    eprintln!("changed to keep private data out: {line}");
+                }
+            }
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Index { command: IndexCmd::Build { top, packages, extra_packages, site_url, out, jobs } } => {

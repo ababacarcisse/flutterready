@@ -2,7 +2,6 @@
 //! the copy-paste snippets that `ready badge` prints for plugin maintainers.
 //! Pure functions, no I/O.
 
-use crate::lockfile::is_valid_package_name;
 use crate::model::{Migration, Status};
 use anyhow::{Result, bail};
 use serde::Serialize;
@@ -11,37 +10,15 @@ use std::collections::BTreeMap;
 /// Where the nightly workflow publishes the index (GitHub Pages).
 pub const DEFAULT_INDEX_URL: &str = "https://ababacarcisse.github.io/flutterready";
 
-/// Dart reserved words: pub refuses them as package names.
-const DART_RESERVED_WORDS: &[&str] = &[
-    "assert", "break", "case", "catch", "class", "const", "continue", "default", "do", "else", "enum", "extends",
-    "false", "final", "finally", "for", "if", "in", "is", "new", "null", "rethrow", "return", "super", "switch",
-    "this", "throw", "true", "try", "var", "void", "while", "with",
-];
-
-/// Checks a name against pub.dev's package name rules: lowercase ASCII
-/// letters, digits and `_`, starting with a letter, at most 64 characters,
-/// not a Dart reserved word. The error says what to fix.
+/// Checks a name against pub.dev's package name rules (see
+/// [`crate::lockfile::check_package_name`]). The error says what to fix.
 pub fn check_package_name(name: &str) -> Result<()> {
-    if name.is_empty() {
-        bail!("the package name is empty");
-    }
     if let Some((base, _)) = name.split_once('@') {
         bail!(
             "{name:?}: give the package name without a version (try `{base}`); the badge always shows the latest version in the index"
         );
     }
-    if name.len() > 64 {
-        bail!("{name:?} is not a valid pub package name: it has more than 64 characters");
-    }
-    if !is_valid_package_name(name) || !name.as_bytes()[0].is_ascii_lowercase() {
-        bail!(
-            "{name:?} is not a valid pub package name: use lowercase letters, digits and underscores, starting with a letter (for example `my_plugin`)"
-        );
-    }
-    if DART_RESERVED_WORDS.contains(&name) {
-        bail!("{name:?} is not a valid pub package name: it is a Dart reserved word");
-    }
-    Ok(())
+    crate::lockfile::check_package_name(name)
 }
 
 /// Checks the base URL of an index site and returns it without a trailing

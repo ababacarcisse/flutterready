@@ -42,6 +42,22 @@ pub(super) fn definitions() -> Value {
             "annotations": {"readOnlyHint": true, "openWorldHint": true}
         },
         {
+            "name": "ready_report",
+            "title": "Prepare a feedback report",
+            "description": "Prepares a GitHub issue for the FlutterReady project about a wrong result (false-positive), a problem it missed (missed), a crash or invalid output (bug), or an idea (suggestion). It sends nothing: it returns the title, labels, Markdown body and a URL that opens GitHub's form already filled in. Rules: never submit or open the URL without the user's explicit yes, after they have read the report; search existing issues first (search_url) and add to a matching one instead; one problem per report; give the rule id and the package version when there is one; put no private data in the text (no paths of the user's machine, app names, file contents, emails, tokens or secrets; a redaction pass masks what looks private and lists it in `removed`). Report a wrong status only when a real build or the official guide confirms it.",
+            "inputSchema": {"type": "object", "properties": {
+                "kind": {"type": "string", "enum": ["bug", "false-positive", "missed", "suggestion"]},
+                "rule": {"type": "string", "description": "Rule id the report is about, for example UISCENE-APP-DELEGATE-ONLY. Required for false-positive."},
+                "package": {"type": "string", "description": "pub.dev package name, without a version."},
+                "package_version": {"type": "string", "description": "Version of that package, for example 0.5.1."},
+                "summary": {"type": "string", "maxLength": crate::report::MAX_SUMMARY, "description": "One line: what is wrong, or the idea."},
+                "details": {"type": "string", "maxLength": crate::report::MAX_DETAILS, "description": "What shows it: the plugin file and line, the build error, the official guide."},
+                "expected": {"type": "string", "maxLength": crate::report::MAX_EXPECTED_ACTUAL, "description": "What the result should be."},
+                "actual": {"type": "string", "maxLength": crate::report::MAX_EXPECTED_ACTUAL, "description": "What FlutterReady reported."}
+            }, "required": ["kind", "summary"], "additionalProperties": false},
+            "annotations": {"readOnlyHint": true, "openWorldHint": false}
+        },
+        {
             "name": "ready_scan",
             "title": "Scan a Flutter app",
             "description": "Reads pubspec.lock (transitive dependencies included) and the packages in the local pub cache, and reports per package and per migration: ready, warning or blocker, with file and line evidence.",
@@ -123,6 +139,7 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         "ready_explain" => explain(args),
         "ready_check_package" => check_package(args),
         "ready_verify_build" => verify_build(args),
+        "ready_report" => report(args),
         _ => text_result(format!("unknown tool {name:?}"), None, true),
     }
 }
@@ -222,6 +239,41 @@ fn check_package(args: &Value) -> Value {
     }
 }
 
+/// `ready_report`: prepares a GitHub issue for the user to review. Nothing
+/// is sent; the agent shows it and the user decides.
+fn report(args: &Value) -> Value {
+    use crate::report::{Env, Input, Kind, Reporter, build, next_step};
+    let Some(kind) = arg_str(args, "kind").and_then(Kind::parse) else {
+        return text_result("kind is required: bug, false-positive, missed or suggestion".into(), None, true);
+    };
+    let text = |key: &str| arg_str(args, key).map(str::to_string);
+    let input = Input {
+        kind: Some(kind),
+        rule: text("rule"),
+        package: text("package"),
+        package_version: text("package_version"),
+        summary: text("summary").unwrap_or_default(),
+        details: text("details"),
+        expected: text("expected"),
+        actual: text("actual"),
+        by: Reporter::Agent,
+    };
+    match build(&input, &Env::current()) {
+        Ok(r) => {
+            let next = next_step(&r);
+            let mut t = format!("Title: {}\nLabels: {}\n\n{}\n", r.title, r.labels.join(", "), r.body);
+            if !r.removed.is_empty() {
+                t.push_str(&format!("Changed to keep private data out: {}\n", r.removed.join("; ")));
+            }
+            t.push_str(&format!("URL: {}\n\nNext step: {next}\n", r.url));
+            let structured = json!({"title": r.title, "labels": r.labels, "body": r.body, "url": r.url,
+                "url_complete": r.url_complete, "search_url": r.search_url, "removed": r.removed, "next_step": next});
+            text_result(t, Some(structured), false)
+        }
+        Err(e) => text_result(format!("{e:#}"), None, true),
+    }
+}
+
 /// `ready_verify_build`: runs a real build and reports the verdict, the
 /// matched rules and the last 60 output lines.
 fn verify_build(args: &Value) -> Value {
@@ -272,6 +324,72 @@ mod tests {
     }
 
     #[test]
+    fn report_tool_prepares_an_issue_and_sends_nothing() {
+        let r = call_tool(
+            "ready_report",
+            &json!({"kind": "false-positive", "rule": "uiscene-app-delegate-only", "package": "uni_links",
+                    "package_version": "0.5.1", "summary": "Reported as app-delegate-only but it adds a scene delegate",
+                    "details": "Seen in /Users/me/app with token ghp_abcdefghijklmnopqrstuvwxyz0123"}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let s = &r["structuredContent"];
+        assert_eq!(s["labels"], json!(["agent-report", "bug"]));
+        assert!(
+            s["title"].as_str().unwrap().starts_with("False positive (UISCENE-APP-DELEGATE-ONLY, uni_links 0.5.1)")
+        );
+        assert!(s["body"].as_str().unwrap().contains("### Reported by\n\nan AI agent"));
+        assert!(
+            s["url"]
+                .as_str()
+                .unwrap()
+                .starts_with("https://github.com/ababacarcisse/flutterready/issues/new?template=agent-bug.yml&title=")
+        );
+        assert_eq!(s["removed"], json!(["details: an absolute path", "details: a token or key"]));
+        let body = s["body"].as_str().unwrap();
+        assert!(!body.contains("/Users/me") && !body.contains("ghp_"));
+        let next = s["next_step"].as_str().unwrap();
+        assert!(next.starts_with("Show this report to the user. If they agree, they open the URL (or paste the body) to create the issue. Search existing issues first: https://github.com/ababacarcisse/flutterready/issues?q="));
+        for key in ["title", "labels", "body", "url", "removed", "next_step"] {
+            assert!(!s[key].is_null(), "{key}");
+        }
+        // Bad input is a tool error that says what to fix.
+        for args in [
+            json!({"kind": "rant", "summary": "s"}),
+            json!({"kind": "bug"}),
+            json!({"kind": "bug", "summary": "s", "rule": "NOPE"}),
+            json!({"kind": "bug", "summary": "s", "package": "Bad-Name"}),
+            json!({"kind": "bug", "summary": "s", "package": "camera", "package_version": "latest"}),
+        ] {
+            assert_eq!(call_tool("ready_report", &args)["isError"], true, "{args}");
+        }
+    }
+
+    #[test]
+    fn report_schema_matches_the_inputs() {
+        let defs = definitions();
+        let t = defs.as_array().unwrap().iter().find(|t| t["name"] == "ready_report").unwrap();
+        let props: Vec<&String> = t["inputSchema"]["properties"].as_object().unwrap().keys().collect();
+        let mut want = vec!["actual", "details", "expected", "kind", "package", "package_version", "rule", "summary"];
+        want.sort();
+        let mut got: Vec<&str> = props.iter().map(|s| s.as_str()).collect();
+        got.sort();
+        assert_eq!(got, want);
+        assert_eq!(t["inputSchema"]["required"], json!(["kind", "summary"]));
+        assert_eq!(t["annotations"]["readOnlyHint"], true);
+        let d = t["description"].as_str().unwrap();
+        for must in [
+            "never submit",
+            "search existing issues first",
+            "one problem per report",
+            "rule id",
+            "package version",
+            "no private data",
+        ] {
+            assert!(d.to_lowercase().contains(must), "description lacks {must:?}");
+        }
+    }
+
+    #[test]
     fn plan_markdown_lists_packages_commands_and_detail() {
         let step = PlanStep {
             order: 1,
@@ -295,7 +413,7 @@ mod tests {
 
     #[test]
     fn missing_arguments_are_tool_errors() {
-        for name in ["ready_scan", "ready_plan", "ready_check_package", "ready_verify_build", "nope"] {
+        for name in ["ready_scan", "ready_plan", "ready_check_package", "ready_verify_build", "ready_report", "nope"] {
             assert_eq!(call_tool(name, &json!({}))["isError"], true, "{name}");
         }
     }
