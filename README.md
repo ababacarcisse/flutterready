@@ -279,10 +279,9 @@ FlutterReady's CLI, rules, MCP server, skill and index data are free and open so
 On the roadmap:
 
 - **Real build farm:** every popular plugin built on Flutter stable and beta, AGP 8 and 9, SwiftPM on and off, with results merged into the index.
-- **FlutterReady for teams** (paid, in preparation): a GitHub App that opens a tested migration pull request at each Flutter stable release, for private repositories and for agencies that maintain many apps.
 - **Community fixes:** verified patches for abandoned plugins, offered upstream.
 
-Interested in the team version, or in continuous verification of your plugin? Open an issue and tell us about your setup.
+Want your plugin verified continuously? Open an issue and tell us about it.
 
 ## Contributing
 
@@ -420,7 +419,7 @@ Le badge mène à la page de ton plugin, qui liste ce qu'il reste à corriger. V
 
 ### Open source et suite
 
-Le CLI, les règles, le serveur MCP, le skill et les données de l'index sont gratuits et open source, sous [licence Apache 2.0](LICENSE) (données de l'index sous CC BY 4.0). Une version pour les équipes est en préparation : une app GitHub qui ouvre une pull request de migration testée à chaque version stable de Flutter, pour les dépôts privés et les agences qui gèrent beaucoup d'apps. Pour être prévenu, ouvre un ticket sur le dépôt.
+Le CLI, les règles, le serveur MCP, le skill et les données de l'index sont gratuits et open source, sous [licence Apache 2.0](LICENSE) (données de l'index sous CC BY 4.0).
 
 Les contributions en français sont les bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
