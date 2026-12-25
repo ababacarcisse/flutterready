@@ -1,10 +1,10 @@
 # File: README.md
 
-# FlutterReady
+# <img src="docs/assets/logo.svg" alt="" width="44" align="center"> FlutterReady
 
 **Is your Flutter app ready for 2027? One command tells you, plugin by plugin, and gives you the plan to fix it.**
 
-<p align="center"><img src="docs/assets/demo.svg" alt="ready scan on a sample app: a summary per migration, the plugins table and the first blockers" width="820"></p>
+<p align="center"><img src="docs/assets/ready-scan.gif" alt="ready scan on a sample app: a summary per migration, the plugins table, then the blockers with their file and line" width="820"></p>
 
 [![CI](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml/badge.svg)](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ababacarcisse/flutterready)](https://github.com/ababacarcisse/flutterready/releases)
@@ -688,7 +688,7 @@ FlutterReady garde aussi un cache de téléchargements pour `--online`, `ready c
 
 # File: docs/en/guide.md
 
-# FlutterReady user guide
+# <img src="../assets/logo.svg" alt="" width="40" align="center"> FlutterReady user guide
 
 This guide takes you from zero to a migrated app, one step at a time. You do not need to know Rust, Gradle, CocoaPods or Swift Package Manager. Every command below can be copied as it is.
 

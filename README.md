@@ -1,4 +1,4 @@
-# FlutterReady
+# <img src="docs/assets/logo.svg" alt="" width="44" align="center"> FlutterReady
 
 **Is your Flutter app ready for 2027? One command tells you, plugin by plugin, and gives you the plan to fix it.**
 

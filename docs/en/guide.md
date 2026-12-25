@@ -1,4 +1,4 @@
-# FlutterReady user guide
+# <img src="../assets/logo.svg" alt="" width="40" align="center"> FlutterReady user guide
 
 This guide takes you from zero to a migrated app, one step at a time. You do not need to know Rust, Gradle, CocoaPods or Swift Package Manager. Every command below can be copied as it is.
 
