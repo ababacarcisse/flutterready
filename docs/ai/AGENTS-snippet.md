@@ -17,6 +17,10 @@ Setup check: run `ready --version`. If it is missing, ask me before installing i
 - macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh`
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex`
 
+Update: same command, and only with my yes. Compare `ready --version` with the
+latest tag (`curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest`,
+`Location` header), and after updating ask me to restart the MCP server.
+
 Tools: the `flutterready` MCP server (`ready_scan`, `ready_plan`, `ready_explain`,
 `ready_check_package`, `ready_verify_build`). Without MCP, run the CLI in the app
 folder: `ready scan --online --format json`, `ready plan --online --format json`,

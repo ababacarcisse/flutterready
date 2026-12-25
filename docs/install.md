@@ -11,7 +11,7 @@ FlutterReady is one program, `ready`. It has no runtime dependency: no Rust, no 
 - [Install from a script, CI or an AI agent](#install-from-a-script-ci-or-an-ai-agent)
 - [Manual download](#manual-download)
 - [Build from source](#build-from-source)
-- [Upgrade](#upgrade)
+- [Update FlutterReady](#update-flutterready)
 - [Uninstall](#uninstall)
 - [Troubleshooting](#troubleshooting)
 
@@ -178,9 +178,109 @@ cargo install --git https://github.com/ababacarcisse/flutterready --locked
 
 Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
-## Upgrade
+## Update FlutterReady
 
-Run the same one-line command again. It replaces the binary in place, even while an old `ready` is running. To go back to an older version, pin it with `FLUTTERREADY_VERSION`. Check with `ready --version`.
+New releases add rules and fix wrong results, so update from time to time. It takes one command. There is nothing to migrate and nothing to clean up.
+
+### 1. Compare your version with the latest one
+
+```sh
+ready --version
+```
+
+It prints `ready` and the version, for example `ready 0.4.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
+
+To print the latest version in a terminal (no `jq`, no GitHub API call):
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+It prints the tag, for example `v0.4.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
+
+Windows (PowerShell):
+
+```powershell
+$r = (Invoke-WebRequest https://github.com/ababacarcisse/flutterready/releases/latest -Method Head -UseBasicParsing).BaseResponse
+if ($r.PSObject.Properties['ResponseUri']) { $r.ResponseUri.Segments[-1] } else { $r.RequestMessage.RequestUri.Segments[-1] }
+```
+
+It prints the tag too. The `if` is there because Windows PowerShell 5.1 and PowerShell 7 store the final address in different places.
+
+### 2. Run the install command again
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+```
+
+Windows (PowerShell), then open a new terminal:
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+The installer downloads the latest release, checks its SHA-256 and replaces the old binary in place, even while an old `ready` is running. If you installed into another folder with `FLUTTERREADY_INSTALL_DIR`, set it again: without it, the new binary goes to the default folder.
+
+### 3. Check
+
+```sh
+ready --version
+```
+
+Still the old version? Another `ready` comes first on your `PATH`: see [Updating a cargo install](#updating-a-cargo-install).
+
+### Pin a version, or go back
+
+Pin the version you want, with or without the `v`. For example, to go back to 0.3.0:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.3.0'
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+```
+
+On Windows, the last line clears the setting, so the next update takes the latest release again. In CI, change the pinned `FLUTTERREADY_VERSION` in your workflow file when you update.
+
+### Updating a cargo install
+
+If you installed with `cargo install`, update the same way:
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
+```
+
+`--force` replaces the installed binary. Add `--tag v0.4.0` for a given release.
+
+**Watch out if you have two `ready` binaries.** If you once used `cargo install` and later the installer, you have `~/.cargo/bin/ready` and `~/.local/bin/ready` (on Windows, `%USERPROFILE%\.cargo\bin\ready.exe` and `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Your shell runs the one that comes first on `PATH`, often the old cargo one. Check which one runs:
+
+```sh
+command -v ready
+```
+
+```powershell
+Get-Command ready -All
+```
+
+`Get-Command -All` lists every `ready` in `PATH` order: the first one runs. Keep one and remove the other. To remove the cargo one:
+
+```sh
+cargo uninstall flutterready
+```
+
+Then open a new terminal (or run `hash -r` in bash and zsh) and check `ready --version` again.
+
+### After an update
+
+- **AI agents (MCP):** a running MCP server keeps the old binary in memory. Restart your AI client, or restart the `flutterready` server from its MCP settings, so it starts the new `ready`.
+- **Skill and snippet:** a copied [skill](../skills/flutter-ready/SKILL.md) or [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) does not update itself. Copy the new version if it changed.
+- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.4.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
+- **Cache:** FlutterReady stores its analyses of pub.dev packages per rules version. After an update with new rules, packages are analysed again with the new rules. You have nothing to clear.
 
 ## Uninstall
 
@@ -210,7 +310,7 @@ FlutterReady also keeps a download cache for `--online`, `ready check` and `read
 
 **`ready: command not found` (or "not recognized" on Windows).** The install directory is not on your `PATH` yet. On macOS and Linux, the installer printed the line to add. Run it, then open a new terminal. Or call `~/.local/bin/ready` directly. On Windows, open a new terminal: windows opened before the install keep the old `PATH`.
 
-**Another `ready` runs instead.** The installer warns when another `ready` comes first on your `PATH`. Check with `command -v ready` (macOS, Linux) or `Get-Command ready` (Windows), then remove the other one or put the install directory first.
+**Another `ready` runs instead.** The installer warns when another `ready` comes first on your `PATH`. Check with `command -v ready` (macOS, Linux) or `Get-Command ready` (Windows), then remove the other one or put the install directory first. The usual case is an old `cargo install`: see [Updating a cargo install](#updating-a-cargo-install).
 
 **macOS says the developer cannot be verified.** The binaries are not notarized. This happens only when a browser downloaded the file. The installer clears the flag for you. After a manual download, run `xattr -d com.apple.quarantine ~/.local/bin/ready`.
 
@@ -395,9 +495,105 @@ cargo install --git https://github.com/ababacarcisse/flutterready --locked
 
 Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
-### Mettre à jour
+### Mettre à jour FlutterReady
 
-Relance la même commande. Elle remplace le binaire sur place, même si un ancien `ready` tourne encore. Pour revenir à une version plus ancienne, fixe-la avec `FLUTTERREADY_VERSION`. Vérifie avec `ready --version`.
+Chaque nouvelle version ajoute des règles et corrige des résultats faux : mets à jour de temps en temps. Une seule commande suffit. Il n'y a rien à migrer ni à nettoyer.
+
+**1. Compare ta version avec la dernière.**
+
+```sh
+ready --version
+```
+
+La commande affiche `ready` et la version, par exemple `ready 0.4.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
+
+Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'API GitHub) :
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+Elle affiche le tag, par exemple `v0.4.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
+
+Windows (PowerShell) :
+
+```powershell
+$r = (Invoke-WebRequest https://github.com/ababacarcisse/flutterready/releases/latest -Method Head -UseBasicParsing).BaseResponse
+if ($r.PSObject.Properties['ResponseUri']) { $r.ResponseUri.Segments[-1] } else { $r.RequestMessage.RequestUri.Segments[-1] }
+```
+
+Elle affiche aussi le tag. Le `if` est là parce que Windows PowerShell 5.1 et PowerShell 7 rangent l'adresse finale à deux endroits différents.
+
+**2. Relance la commande d'installation.**
+
+macOS et Linux :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+```
+
+Windows (PowerShell), puis ouvre un nouveau terminal :
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+Le script télécharge la dernière release, vérifie son SHA-256 et remplace l'ancien binaire sur place, même si un ancien `ready` tourne encore. Si tu avais installé ailleurs avec `FLUTTERREADY_INSTALL_DIR`, redéfinis-la : sans elle, le nouveau binaire va dans le dossier par défaut.
+
+**3. Vérifie.**
+
+```sh
+ready --version
+```
+
+Toujours l'ancienne version ? Un autre `ready` passe avant dans ton `PATH` : voir plus bas, « Si tu avais installé avec cargo ».
+
+**Fixer une version, ou revenir en arrière.** Indique la version voulue, avec ou sans `v`. Par exemple, pour revenir à la 0.3.0 :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.3.0'
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+```
+
+Sous Windows, la dernière ligne efface le réglage : la prochaine mise à jour reprendra la dernière release. Dans une CI, change le `FLUTTERREADY_VERSION` fixé dans ton workflow quand tu mets à jour.
+
+**Si tu avais installé avec cargo.** Mets à jour de la même façon :
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
+```
+
+`--force` remplace le binaire déjà installé. Ajoute `--tag v0.4.0` pour une release précise.
+
+Attention si tu as deux binaires `ready`. Si tu as d'abord utilisé `cargo install`, puis le script, tu as `~/.cargo/bin/ready` et `~/.local/bin/ready` (sous Windows, `%USERPROFILE%\.cargo\bin\ready.exe` et `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Ton shell lance celui qui vient en premier dans le `PATH`, souvent l'ancien, celui de cargo. Vérifie lequel se lance :
+
+```sh
+command -v ready
+```
+
+```powershell
+Get-Command ready -All
+```
+
+`Get-Command -All` liste chaque `ready` dans l'ordre du `PATH` : le premier est celui qui se lance. Garde-en un seul et supprime l'autre. Pour supprimer celui de cargo :
+
+```sh
+cargo uninstall flutterready
+```
+
+Ouvre ensuite un nouveau terminal (ou lance `hash -r` dans bash et zsh) et vérifie de nouveau `ready --version`.
+
+**Après une mise à jour.**
+
+- **Agents IA (MCP) :** un serveur MCP déjà lancé garde l'ancien binaire en mémoire. Redémarre ton client IA, ou redémarre le serveur `flutterready` depuis ses réglages MCP, pour qu'il lance le nouveau `ready`.
+- **Skill et bloc à coller :** un [skill](../skills/flutter-ready/SKILL.md) ou un [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) que tu as copié ne se met pas à jour tout seul. Recopie la nouvelle version s'il a changé.
+- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.4.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
+- **Cache :** FlutterReady range ses analyses des paquets pub.dev par version des règles. Après une mise à jour avec de nouvelles règles, les paquets sont analysés de nouveau avec ces règles. Tu n'as rien à vider.
 
 ### Désinstaller
 
@@ -427,7 +623,7 @@ FlutterReady garde aussi un cache de téléchargements pour `--online`, `ready c
 
 **`ready: command not found` (ou « n'est pas reconnu » sur Windows).** Le dossier d'installation n'est pas encore dans ton `PATH`. Sur macOS et Linux, le script t'a affiché la ligne à ajouter. Lance-la, puis ouvre un nouveau terminal. Tu peux aussi appeler `~/.local/bin/ready` directement. Sur Windows, ouvre un nouveau terminal : les fenêtres ouvertes avant l'installation gardent l'ancien `PATH`.
 
-**Un autre `ready` se lance à la place.** Le script te prévient quand un autre `ready` passe avant dans ton `PATH`. Vérifie avec `command -v ready` (macOS, Linux) ou `Get-Command ready` (Windows). Supprime l'autre, ou place le dossier d'installation en premier.
+**Un autre `ready` se lance à la place.** Le script te prévient quand un autre `ready` passe avant dans ton `PATH`. Vérifie avec `command -v ready` (macOS, Linux) ou `Get-Command ready` (Windows). Supprime l'autre, ou place le dossier d'installation en premier. Le cas le plus courant, c'est un ancien `cargo install` : voir [Mettre à jour FlutterReady](#mettre-à-jour-flutterready).
 
 **macOS dit que le développeur ne peut pas être vérifié.** Les binaires ne sont pas notarisés. Ça n'arrive que si un navigateur a téléchargé le fichier. Le script retire l'attribut pour toi. Après un téléchargement manuel, lance `xattr -d com.apple.quarantine ~/.local/bin/ready`.
 

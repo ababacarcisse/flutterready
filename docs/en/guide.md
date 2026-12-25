@@ -4,7 +4,9 @@ This guide takes you from zero to a migrated app, one step at a time. You do not
 
 FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, opens every plugin your app uses (the ones you added and the ones they pull in), and tells you which plugin blocks which migration, with the file and the line. Then it gives you an ordered plan. It never changes your project.
 
+- [How do I…?](#how-do-i)
 - [0. Install](#0-install)
+  - [Update FlutterReady](#update-flutterready)
 - [1. Prepare your app](#1-prepare-your-app)
 - [2. Your first scan](#2-your-first-scan)
 - [3. Read the plan step by step](#3-read-the-plan-step-by-step)
@@ -15,6 +17,11 @@ FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, op
 - [6. Put it in CI](#6-put-it-in-ci)
 - [7. FAQ and troubleshooting](#7-faq-and-troubleshooting)
 - [8. Reference](#8-reference)
+  - [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+  - [Get the result as JSON](#get-the-result-as-json)
+  - [Network, offline and proxies](#network-offline-and-proxies)
+  - [Check your own plugin (plugin authors)](#check-your-own-plugin-plugin-authors)
+  - [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
 
 **The five migrations in one minute.** In 2026 the Flutter ecosystem changed five things at the same time:
 
@@ -25,6 +32,31 @@ FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, op
 5. **Material and Cupertino move out of the SDK** into the `material_ui` and `cupertino_ui` packages. The SDK versions are deprecated since Flutter 3.50.
 
 Your own code is usually quick to migrate. The slow part is checking every plugin. That is what FlutterReady does.
+
+## How do I…?
+
+One line per task. Each link opens the section with the steps.
+
+- **Install FlutterReady:** [0. Install](#0-install)
+- **Update FlutterReady:** [Update FlutterReady](#update-flutterready)
+- **Uninstall it:** [Uninstall](../install.md#uninstall), on the install page
+- **Scan my app:** [1. Prepare your app](#1-prepare-your-app), then [2. Your first scan](#2-your-first-scan)
+- **Scan one app of a monorepo or a pub workspace:** [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+- **Read the plan:** [3. Read the plan step by step](#3-read-the-plan-step-by-step)
+- **Understand a rule (`ready explain`):** [Blockers](#blockers), and every rule in [the rules reference](../rules.md)
+- **Check one pub.dev package before I add it:** [Checking a package before you add it](#checking-a-package-before-you-add-it)
+- **Fix a blocker, or use a fork with `dependency_overrides`:** [4. Fix a blocker](#4-fix-a-blocker)
+- **Prove it with a real build:** [5. Verify with a real build](#5-verify-with-a-real-build)
+- **Fail CI while a blocker remains (`--fail-on`):** [6. Put it in CI](#6-put-it-in-ci)
+- **Get the result as JSON:** [Get the result as JSON](#get-the-result-as-json)
+- **Work offline, or behind a proxy:** [Network, offline and proxies](#network-offline-and-proxies)
+- **Add the badge to my plugin:** [Add the badge to your plugin](#add-the-badge-to-your-plugin)
+- **Check my own plugin, as its author:** [Check your own plugin (plugin authors)](#check-your-own-plugin-plugin-authors)
+- **Connect an AI agent (MCP):** [Connect your agent](../agents.md#connect-your-agent), on the agents page
+- **Migrate an iOS app to UIScene:** [UIScene (iOS), step by step](#uiscene-ios-step-by-step)
+- **Meet Flutter 3.50's Android minimums (AGP, Gradle, Kotlin):** [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step)
+- **Report a wrong result:** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
+- **Help test FlutterReady:** [The 5-minute test](../testing.md#the-5-minute-test)
 
 ## 0. Install
 
@@ -57,6 +89,43 @@ ready --version
 ```
 
 You should see `ready 0.4.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+
+### Update FlutterReady
+
+New releases add rules and fix wrong results. To update:
+
+1. Check your version:
+
+   ```sh
+   ready --version
+   ```
+
+2. Look at the latest version on [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest), or print it in a terminal:
+
+   ```sh
+   curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+   ```
+
+3. Run the install command again. It replaces the old binary with the latest release.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+   ```
+
+   ```powershell
+   irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+   ```
+
+   On Windows, open a new terminal after it.
+4. Check again with `ready --version`.
+
+Good to know:
+
+- **Installed with `cargo install`?** Update with `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. If you also ran the installer, you have two `ready` binaries and the old one may run first. `command -v ready` (or `Get-Command ready -All` on Windows) shows which one runs.
+- **Using the MCP server?** Restart your AI client, or the `flutterready` server in its MCP settings, so it runs the new binary.
+- **Nothing to clear.** Cached analyses of pub.dev packages are kept per rules version, so new rules analyse them again.
+
+A pinned version, going back to an older one, the PowerShell version of step 2 and the two-binaries fix: [Update FlutterReady](../install.md#update-flutterready) on the install page.
 
 ## 1. Prepare your app
 
@@ -641,7 +710,7 @@ Tips:
 
 ## 7. FAQ and troubleshooting
 
-**`` error: no pubspec.lock found: run `flutter pub get` first ``** Run `flutter pub get` in the app folder. Run the scan in the app folder too, not at the root of a monorepo (or give the path: `ready scan apps/my_app`). Pub workspaces are supported: the lockfile is searched up to four folders above the app.
+**`` error: no pubspec.lock found: run `flutter pub get` first ``** Run `flutter pub get` in the app folder. Run the scan in the app folder too, not at the root of a monorepo (or give the path: `ready scan apps/my_app`). Pub workspaces are supported: the lockfile is searched up to four folders above the app. See [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace).
 
 **`` not found locally: run `flutter pub get` first `` under Problems.** The package is in `pubspec.lock` but not in your pub cache. Run `flutter pub get`. If you use a custom cache, set `PUB_CACHE` or pass `--pub-cache <folder>`.
 
@@ -702,6 +771,67 @@ Tips:
 
 `ready check <name>` downloads the package archive from pub.dev, checks its SHA-256, and analyses it in memory. Nothing is written to your project.
 
+```sh
+ready check camera_android                 # latest version on pub.dev
+ready check camera_android@0.6.10          # a specific version
+ready check camera_android --format json   # for scripts
+```
+
+It needs network access to pub.dev. The result is cached, so the same version is not downloaded twice.
+
+### Scan an app in a monorepo or a pub workspace
+
+Scan the app's own folder, the one with its `pubspec.yaml`, not the root of the repository:
+
+```sh
+cd ~/code/my_monorepo/apps/my_app
+flutter pub get
+cd ~/code/my_monorepo
+ready scan apps/my_app --online
+```
+
+- The path is optional: `ready scan` alone scans the current folder.
+- FlutterReady looks for `pubspec.lock` and `.dart_tool/package_config.json` in the app folder and up to four folders above it. In a pub workspace, both files sit at the workspace root, and they are found.
+- Several apps? Scan each one on its own: `ready scan apps/shop`, then `ready scan apps/admin`. Each gets its own plan.
+
+### Get the result as JSON
+
+Every command that reports something takes `--format json`:
+
+```sh
+ready scan --online --format json -o report.json   # the full report, in a file
+ready plan --online --format json                  # only the list of plan steps
+ready check camera_android --format json           # one pub.dev package
+ready verify-build --platform android --format json
+ready badge your_plugin --format json              # every badge URL
+```
+
+- `-o <file>` writes the report to a file (`scan` and `plan`). Without it, the report goes to stdout and errors go to stderr.
+- `--format markdown` gives a report for a pull request comment or a GitHub job summary.
+- The exit codes are in [6. Put it in CI](#6-put-it-in-ci). The JSON fields are described in [JSON fields an agent can rely on](../agents.md#json-fields-an-agent-can-rely-on).
+
+### Network, offline and proxies
+
+`ready scan` and `ready plan` are fully offline by default. They read your app and your pub cache, and send nothing anywhere. Only these use the network:
+
+| What | Network use |
+|---|---|
+| `--online` | asks pub.dev for newer versions of the packages that are not ready |
+| `--index <https URL>` | downloads an index file |
+| `ready check` | downloads one package archive from pub.dev |
+| `ready index build` | downloads many package archives from pub.dev |
+
+`ready verify-build` runs `flutter build`, which uses the network the way Flutter and Gradle always do.
+
+To know which upgrade fixes a blocker without going online during the scan, download the public index once, then pass the file:
+
+```sh
+curl -fsSL -o index.json https://ababacarcisse.github.io/flutterready/index.json
+ready scan --index index.json
+```
+
+Behind a company proxy, set `HTTPS_PROXY` (for example `HTTPS_PROXY=http://proxy.example.com:8080`). If the proxy re-signs TLS, point `FLUTTERREADY_CA_FILE` at your company's CA file (PEM). Windows proxy settings are not read: set `HTTPS_PROXY` on Windows too. The details, and installing behind a proxy, are in [the install page's troubleshooting](../install.md#troubleshooting).
+
 ### The public index
 
 The index is the same analysis run on popular plugins, published as a website with badges and a JSON file:
@@ -750,3 +880,40 @@ What the badge says:
 N counts migrations, not rules. The badge's tooltip names them, and the report page it links to lists each rule with a link to the official guide. The badge always shows the latest version on pub.dev, and updates the night after you publish a new one. `ready badge` validates the name with pub.dev's rules (lowercase letters, digits and `_`, starting with a letter, at most 64 characters) and works offline: it does not check that the package is in the index.
 
 Running your own index, for example on a fork? Build it with `ready index build --site-url https://you.github.io/flutterready --out site`, serve the `site` folder, and pass the same address to `ready badge your_plugin --index-url https://you.github.io/flutterready`.
+
+### Check your own plugin (plugin authors)
+
+You maintain a plugin and want to know what to fix before you publish:
+
+1. Scan your plugin's example app. It depends on your plugin by path, so the scan reads your working copy, not the version on pub.dev:
+
+   ```sh
+   cd your_plugin/example
+   flutter pub get
+   ready scan
+   ```
+
+   Your plugin has its own row in the table, and each finding gives a file and line in your plugin's folder. The first row is the example app itself: its own findings are about the example, not about your plugin.
+2. Run `ready explain <RULE>` on each finding. It gives the fix and the official guide for plugin authors.
+3. Check the version already on pub.dev, as your users get it:
+
+   ```sh
+   ready check your_plugin
+   ```
+
+4. In your plugin's CI, after `flutter pub get` in `example`, run `ready scan example --fail-on blocker`. It fails while a blocker remains, in your plugin or in the example app.
+5. Once it is clean, [add the badge](#add-the-badge-to-your-plugin).
+
+`SPM-NO-FLUTTERFRAMEWORK` (status ready) is for you: apps build without the `FlutterFramework` dependency, but the current plugin template declares it. See [the rules reference](../rules.md).
+
+### Report a wrong result, or help us test
+
+**A result looks wrong?** [Open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with:
+
+- the output of `ready --version`;
+- the package name and version, and the rule id;
+- what a real build does (`ready verify-build`, or your own `flutter build`).
+
+A false blocker or a missed one is the most useful report you can send.
+
+**Want to help?** Run FlutterReady on your own app in 5 minutes with [the test guide](../testing.md), then send the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml). "It all worked" helps too.

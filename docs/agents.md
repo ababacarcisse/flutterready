@@ -2,9 +2,11 @@
 
 This page is the reference for AI coding agents and for the people who set them up. It covers the MCP server, each tool, the JSON it returns, and the workflow that leads to a migration that really builds.
 
+- [How do I…? (task index)](#how-do-i-task-index)
 - [Quick start for agents](#quick-start-for-agents)
 - [Why an agent needs FlutterReady](#why-an-agent-needs-flutterready)
 - [Install the binary](#install-the-binary)
+- [Update the binary](#update-the-binary)
 - [Connect your agent](#connect-your-agent)
 - [Tell the agent how to work](#tell-the-agent-how-to-work)
 - [Workflow for agents](#workflow-for-agents)
@@ -14,6 +16,31 @@ This page is the reference for AI coding agents and for the people who set them 
 - [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp)
 - [Protocol support](#protocol-support)
 - [Troubleshooting](#troubleshooting)
+
+## How do I…? (task index)
+
+One line per task. "Ask first" means: get the user's yes before you do it.
+
+- **Install `ready`** (ask first): [Install the binary](#install-the-binary)
+- **Update `ready`** (ask first): [Update the binary](#update-the-binary)
+- **Uninstall `ready`** (ask first): [Uninstall](install.md#uninstall)
+- **Connect the MCP server:** [Connect your agent](#connect-your-agent)
+- **Scan an app:** [`ready_scan`](#ready_scan), or `ready scan --online --format json`
+- **Scan one app of a monorepo or a pub workspace:** pass the app folder (with its `pubspec.yaml`) as `project_path`. See [the guide](en/guide.md#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+- **Read and follow the plan:** [`ready_plan`](#ready_plan) and [Workflow for agents](#workflow-for-agents)
+- **Explain a rule:** [`ready_explain`](#ready_explain)
+- **Check one pub.dev package:** [`ready_check_package`](#ready_check_package)
+- **Fix a blocker, fork, or add `dependency_overrides`** (ask first): [Workflow for agents](#workflow-for-agents), step 5, and [Fix a blocker](en/guide.md#4-fix-a-blocker)
+- **Prove it with a real build:** [`ready_verify_build`](#ready_verify_build)
+- **Fail CI while a blocker remains:** `ready scan --fail-on blocker`. See [Put it in CI](en/guide.md#6-put-it-in-ci)
+- **Get JSON:** [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp) and [JSON fields an agent can rely on](#json-fields-an-agent-can-rely-on)
+- **Work offline or behind a proxy:** [Pub cache and environment](#pub-cache-and-environment) and [Network, offline and proxies](en/guide.md#network-offline-and-proxies)
+- **Add the badge to a plugin** (ask first): [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp), `ready badge`
+- **Check a plugin for its author:** scan its `example` app. See [Check your own plugin](en/guide.md#check-your-own-plugin-plugin-authors)
+- **Migrate UIScene:** [Workflow for agents](#workflow-for-agents), step 6, and [UIScene (iOS), step by step](en/guide.md#uiscene-ios-step-by-step)
+- **Meet Flutter 3.50's Android minimums:** [Workflow for agents](#workflow-for-agents), step 6, and [Flutter 3.50 Android minimums, step by step](en/guide.md#flutter-350-android-minimums-step-by-step)
+- **Report a wrong result:** give the user the [Wrong result form](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) and the facts to put in it. See [Report a wrong result](en/guide.md#report-a-wrong-result-or-help-us-test)
+- **Help test:** [the 5-minute test](testing.md#the-5-minute-test)
 
 ## Quick start for agents
 
@@ -49,6 +76,45 @@ irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/in
 Then open a new terminal and check it with `ready --version`. Other ways to install (manual download, a pinned version, from source) are on [the install page](install.md).
 
 If you are an agent, do not install it without asking: it changes the user's machine. Give the user the command for their system and wait for their yes.
+
+## Update the binary
+
+New releases add rules and fix wrong results. An agent can check for one without changing anything, but the update itself installs software: **ask the user first**.
+
+**1. Compare the installed version with the latest release.** This only reads. It needs no `jq` and makes no GitHub API call:
+
+```sh
+installed=$(ready --version 2>/dev/null | awk '{print $2}')
+latest=$(curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/v||p' | tr -d '\r')
+echo "installed=${installed:-none} latest=${latest:-unknown}"
+```
+
+- `ready --version` prints `ready X.Y.Z`: the second field is the version.
+- `latest` comes from the redirect of the latest release page, as the installer reads it. When it is empty, GitHub could not be reached: say so, do not guess.
+- Through MCP, the installed version is also `serverInfo.version` in the `initialize` result.
+- On Windows, see [Update FlutterReady](install.md#update-flutterready) for the PowerShell version.
+
+**2. If `installed` is older than `latest`, tell the user both versions and wait for their yes.**
+
+**3. Update to that exact version, then check it with the full path.** You do not need a new shell:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION="v$latest" sh
+"$HOME/.local/bin/ready" --version
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.4.0'   # the latest version from step 1
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+& "$env:LOCALAPPDATA\Programs\flutterready\bin\ready.exe" --version
+```
+
+**4. Check that the new binary is the one that runs.** `command -v ready` (or `Get-Command ready -All` on Windows) must show the path you just installed. If it shows `~/.cargo/bin/ready`, an old `cargo install` comes first on `PATH`. Tell the user. Remove it (`cargo uninstall flutterready`) only after their yes, or update it instead with `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`.
+
+**5. Restart the MCP server.** A running server keeps the old binary in memory. Ask the user to restart the AI client, or to restart the `flutterready` server in its MCP settings. Then check `serverInfo.version` again.
+
+Cached analyses of pub.dev packages are stored per rules version, so they are recomputed with the new rules. There is nothing to clear.
 
 ## Connect your agent
 
@@ -191,6 +257,7 @@ Then ask: *"Migrate this app with FlutterReady."*
 
 ## Rules for agents
 
+- **Install or update only with the user's yes.** Installing or updating `ready` downloads and installs software on their machine. Checking the versions is fine: it changes nothing.
 - **Dry run first.** Run the `--dry-run` command of the upgrade step before the real one.
 - **Ask before** you fork a plugin, add `dependency_overrides`, or replace a package with another one.
 - **Never disable** tests, lints, checks or a migration flag to get a green build.

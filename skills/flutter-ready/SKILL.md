@@ -14,6 +14,12 @@ Run `ready --version`. If it prints a version (0.4.0 or later), go on. An older
 version does not check UIScene or Flutter 3.50's Android minimums: tell the user
 and suggest updating with the same install command.
 
+To check for an update, compare that version with the latest release tag:
+`curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'`.
+Update only with the user's yes (it installs software): rerun the install
+command below, check with `"$HOME/.local/bin/ready" --version`, then ask the
+user to restart the MCP server so it runs the new binary.
+
 If the command is missing, do not install it on your own: it changes the user's
 machine. Tell the user, give them the command for their system, and wait for
 their yes:

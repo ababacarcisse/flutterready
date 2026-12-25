@@ -4,7 +4,9 @@ Ce guide t'emmène de zéro à une app migrée, une étape à la fois. Pas besoi
 
 FlutterReady est un programme qui s'appelle `ready`. Il lit le `pubspec.lock` de ton app, ouvre chaque plugin qu'elle utilise (ceux que tu as ajoutés et ceux qu'ils tirent avec eux) et te dit quel plugin bloque quelle migration, avec le fichier et la ligne. Ensuite, il te donne un plan dans l'ordre. Il ne modifie jamais ton projet.
 
+- [Comment faire… ?](#comment-faire-)
 - [0. Installer](#0-installer)
+  - [Mettre à jour FlutterReady](#mettre-à-jour-flutterready)
 - [1. Préparer ton app](#1-préparer-ton-app)
 - [2. Ton premier scan](#2-ton-premier-scan)
 - [3. Lire le plan étape par étape](#3-lire-le-plan-étape-par-étape)
@@ -15,6 +17,11 @@ FlutterReady est un programme qui s'appelle `ready`. Il lit le `pubspec.lock` de
 - [6. L'intégrer à la CI](#6-lintégrer-à-la-ci)
 - [7. Questions fréquentes et dépannage](#7-questions-fréquentes-et-dépannage)
 - [8. Référence](#8-référence)
+  - [Scanner une app d'un monorepo ou d'un workspace pub](#scanner-une-app-dun-monorepo-ou-dun-workspace-pub)
+  - [Obtenir le résultat en JSON](#obtenir-le-résultat-en-json)
+  - [Réseau, hors ligne et proxy](#réseau-hors-ligne-et-proxy)
+  - [Vérifier ton propre plugin (auteurs de plugins)](#vérifier-ton-propre-plugin-auteurs-de-plugins)
+  - [Signaler un résultat faux, ou nous aider à tester](#signaler-un-résultat-faux-ou-nous-aider-à-tester)
 
 **Les cinq migrations en une minute.** En 2026, l'écosystème Flutter a changé cinq choses en même temps :
 
@@ -25,6 +32,31 @@ FlutterReady est un programme qui s'appelle `ready`. Il lit le `pubspec.lock` de
 5. **Material et Cupertino sortent du SDK** vers les paquets `material_ui` et `cupertino_ui`. Les versions du SDK sont dépréciées depuis Flutter 3.50.
 
 Le code de ton app se migre en général vite. Ce qui prend du temps, c'est de vérifier chaque plugin. C'est exactement ce que fait FlutterReady.
+
+## Comment faire… ?
+
+Une ligne par tâche. Chaque lien ouvre la section qui donne les étapes.
+
+- **Installer FlutterReady :** [0. Installer](#0-installer)
+- **Mettre à jour FlutterReady :** [Mettre à jour FlutterReady](#mettre-à-jour-flutterready)
+- **Le désinstaller :** [Désinstaller](../install.md#désinstaller), sur la page d'installation
+- **Scanner mon app :** [1. Préparer ton app](#1-préparer-ton-app), puis [2. Ton premier scan](#2-ton-premier-scan)
+- **Scanner une app d'un monorepo ou d'un workspace pub :** [Scanner une app d'un monorepo ou d'un workspace pub](#scanner-une-app-dun-monorepo-ou-dun-workspace-pub)
+- **Lire le plan :** [3. Lire le plan étape par étape](#3-lire-le-plan-étape-par-étape)
+- **Comprendre une règle (`ready explain`) :** [Les blocages](#les-blocages), et toutes les règles dans [la référence des règles](../rules.md) (en anglais)
+- **Vérifier un paquet pub.dev avant de l'ajouter :** [Vérifier un paquet avant de l'ajouter](#vérifier-un-paquet-avant-de-lajouter)
+- **Corriger un blocage, ou utiliser un fork avec `dependency_overrides` :** [4. Corriger un blocage](#4-corriger-un-blocage)
+- **Prouver le résultat avec un vrai build :** [5. Vérifier avec un vrai build](#5-vérifier-avec-un-vrai-build)
+- **Faire échouer la CI tant qu'il reste un blocage (`--fail-on`) :** [6. L'intégrer à la CI](#6-lintégrer-à-la-ci)
+- **Obtenir le résultat en JSON :** [Obtenir le résultat en JSON](#obtenir-le-résultat-en-json)
+- **Travailler hors ligne, ou derrière un proxy :** [Réseau, hors ligne et proxy](#réseau-hors-ligne-et-proxy)
+- **Ajouter le badge à mon plugin :** [Ajouter le badge à ton plugin](#ajouter-le-badge-à-ton-plugin)
+- **Vérifier mon propre plugin, en tant qu'auteur :** [Vérifier ton propre plugin (auteurs de plugins)](#vérifier-ton-propre-plugin-auteurs-de-plugins)
+- **Brancher un agent IA (MCP) :** [Connect your agent](../agents.md#connect-your-agent), sur la page des agents (en anglais)
+- **Migrer une app iOS vers UIScene :** [UIScene (iOS), pas à pas](#uiscene-ios-pas-à-pas)
+- **Respecter les minimums Android de Flutter 3.50 (AGP, Gradle, Kotlin) :** [Les minimums Android de Flutter 3.50, pas à pas](#les-minimums-android-de-flutter-350-pas-à-pas)
+- **Signaler un résultat faux :** [Signaler un résultat faux, ou nous aider à tester](#signaler-un-résultat-faux-ou-nous-aider-à-tester)
+- **Aider à tester FlutterReady :** [Le test en 5 minutes](../testing.md#le-test-en-5-minutes)
 
 ## 0. Installer
 
@@ -57,6 +89,43 @@ ready --version
 ```
 
 Tu dois voir `ready 0.4.0` ou une version plus récente. Si la commande est introuvable, ou pour un téléchargement manuel, une version précise, un proxy, une mise à jour ou une désinstallation, lis [la page d'installation](../install.md).
+
+### Mettre à jour FlutterReady
+
+Chaque nouvelle version ajoute des règles et corrige des résultats faux. Pour mettre à jour :
+
+1. Regarde ta version :
+
+   ```sh
+   ready --version
+   ```
+
+2. Regarde la dernière version sur [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest), ou affiche-la dans un terminal :
+
+   ```sh
+   curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+   ```
+
+3. Relance la commande d'installation. Elle remplace l'ancien binaire par la dernière release.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+   ```
+
+   ```powershell
+   irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+   ```
+
+   Sous Windows, ouvre ensuite un nouveau terminal.
+4. Vérifie de nouveau avec `ready --version`.
+
+Bon à savoir :
+
+- **Installé avec `cargo install` ?** Mets à jour avec `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. Si tu as aussi lancé le script, tu as deux binaires `ready`, et l'ancien peut passer en premier. `command -v ready` (ou `Get-Command ready -All` sous Windows) montre lequel se lance.
+- **Tu utilises le serveur MCP ?** Redémarre ton client IA, ou le serveur `flutterready` dans ses réglages MCP, pour qu'il lance le nouveau binaire.
+- **Rien à vider.** Les analyses en cache des paquets pub.dev sont rangées par version des règles : avec de nouvelles règles, ils sont analysés de nouveau.
+
+Fixer une version, revenir à une version plus ancienne, la version PowerShell de l'étape 2 et la solution aux deux binaires : [Mettre à jour FlutterReady](../install.md#mettre-à-jour-flutterready), sur la page d'installation.
 
 ## 1. Préparer ton app
 
@@ -631,7 +700,7 @@ Conseils :
 
 ## 7. Questions fréquentes et dépannage
 
-**`` error: no pubspec.lock found: run `flutter pub get` first ``** Lance `flutter pub get` dans le dossier de l'app. Lance aussi le scan dans le dossier de l'app, pas à la racine d'un monorepo (ou donne le chemin : `ready scan apps/mon_app`). Les workspaces pub sont supportés : le fichier est cherché jusqu'à quatre dossiers au-dessus de l'app.
+**`` error: no pubspec.lock found: run `flutter pub get` first ``** Lance `flutter pub get` dans le dossier de l'app. Lance aussi le scan dans le dossier de l'app, pas à la racine d'un monorepo (ou donne le chemin : `ready scan apps/mon_app`). Les workspaces pub sont supportés : le fichier est cherché jusqu'à quatre dossiers au-dessus de l'app. Voir [Scanner une app d'un monorepo ou d'un workspace pub](#scanner-une-app-dun-monorepo-ou-dun-workspace-pub).
 
 **`` not found locally: run `flutter pub get` first `` sous Problems.** Le paquet est dans `pubspec.lock` mais pas dans ton cache pub. Lance `flutter pub get`. Si tu utilises un cache personnalisé, définis `PUB_CACHE` ou passe `--pub-cache <dossier>`.
 
@@ -692,6 +761,67 @@ Conseils :
 
 `ready check <nom>` télécharge l'archive du paquet depuis pub.dev, vérifie son empreinte SHA-256 et l'analyse en mémoire. Rien n'est écrit dans ton projet.
 
+```sh
+ready check camera_android                 # dernière version sur pub.dev
+ready check camera_android@0.6.10          # une version précise
+ready check camera_android --format json   # pour des scripts
+```
+
+Il faut un accès réseau à pub.dev. L'analyse est gardée en cache : la même version n'est pas téléchargée deux fois.
+
+### Scanner une app d'un monorepo ou d'un workspace pub
+
+Scanne le dossier de l'app elle-même, celui qui contient son `pubspec.yaml`, pas la racine du dépôt :
+
+```sh
+cd ~/code/mon_monorepo/apps/mon_app
+flutter pub get
+cd ~/code/mon_monorepo
+ready scan apps/mon_app --online
+```
+
+- Le chemin est facultatif : `ready scan` tout seul scanne le dossier courant.
+- FlutterReady cherche `pubspec.lock` et `.dart_tool/package_config.json` dans le dossier de l'app et jusqu'à quatre dossiers au-dessus. Dans un workspace pub, ces deux fichiers sont à la racine du workspace, et ils sont trouvés.
+- Plusieurs apps ? Scanne-les une par une : `ready scan apps/boutique`, puis `ready scan apps/admin`. Chacune a son propre plan.
+
+### Obtenir le résultat en JSON
+
+Chaque commande qui affiche un résultat accepte `--format json` :
+
+```sh
+ready scan --online --format json -o report.json   # le rapport complet, dans un fichier
+ready plan --online --format json                  # seulement la liste des étapes du plan
+ready check camera_android --format json           # un paquet pub.dev
+ready verify-build --platform android --format json
+ready badge ton_plugin --format json               # toutes les URL du badge
+```
+
+- `-o <fichier>` écrit le rapport dans un fichier (`scan` et `plan`). Sans lui, le rapport va sur la sortie standard et les erreurs sur la sortie d'erreur.
+- `--format markdown` donne un rapport pour un commentaire de pull request ou le résumé d'un job GitHub.
+- Les codes de sortie sont dans [6. L'intégrer à la CI](#6-lintégrer-à-la-ci). Les champs JSON sont décrits dans [JSON fields an agent can rely on](../agents.md#json-fields-an-agent-can-rely-on) (en anglais).
+
+### Réseau, hors ligne et proxy
+
+Par défaut, `ready scan` et `ready plan` marchent entièrement hors ligne. Ils lisent ton app et ton cache pub, et n'envoient rien nulle part. Seuls ceux-ci utilisent le réseau :
+
+| Quoi | Usage du réseau |
+|---|---|
+| `--online` | demande à pub.dev les versions plus récentes des paquets qui ne sont pas prêts |
+| `--index <URL https>` | télécharge un fichier d'index |
+| `ready check` | télécharge l'archive d'un paquet depuis pub.dev |
+| `ready index build` | télécharge beaucoup d'archives depuis pub.dev |
+
+`ready verify-build` lance `flutter build`, qui utilise le réseau comme Flutter et Gradle le font toujours.
+
+Pour savoir quelle mise à jour corrige un blocage sans aller en ligne pendant le scan, télécharge l'index public une fois, puis donne le fichier :
+
+```sh
+curl -fsSL -o index.json https://ababacarcisse.github.io/flutterready/index.json
+ready scan --index index.json
+```
+
+Derrière un proxy d'entreprise, définis `HTTPS_PROXY` (par exemple `HTTPS_PROXY=http://proxy.example.com:8080`). Si le proxy re-signe le TLS, fais pointer `FLUTTERREADY_CA_FILE` vers le fichier de l'autorité de ton entreprise (PEM). Les réglages proxy de Windows ne sont pas lus : définis `HTTPS_PROXY` sous Windows aussi. Les détails, et l'installation derrière un proxy, sont dans [le dépannage de la page d'installation](../install.md#dépannage).
+
 ### L'index public
 
 L'index, c'est la même analyse appliquée aux plugins populaires, publiée sous forme de site avec des badges et un fichier JSON :
@@ -740,3 +870,40 @@ Ce que dit le badge :
 N compte des migrations, pas des règles. L'info-bulle du badge les nomme, et la page de rapport vers laquelle il pointe liste chaque règle avec un lien vers le guide officiel. Le badge montre toujours la dernière version publiée sur pub.dev, et se met à jour la nuit qui suit ta publication. `ready badge` vérifie le nom selon les règles de pub.dev (lettres minuscules, chiffres et `_`, en commençant par une lettre, 64 caractères au plus) et fonctionne hors ligne : il ne vérifie pas que le paquet est dans l'index.
 
 Tu publies ton propre index, par exemple sur un fork ? Construis-le avec `ready index build --site-url https://toi.github.io/flutterready --out site`, sers le dossier `site`, et passe la même adresse à `ready badge ton_plugin --index-url https://toi.github.io/flutterready`.
+
+### Vérifier ton propre plugin (auteurs de plugins)
+
+Tu maintiens un plugin et tu veux savoir quoi corriger avant de publier :
+
+1. Scanne l'app d'exemple de ton plugin. Elle dépend de ton plugin par un chemin local, donc le scan lit ta copie de travail, pas la version sur pub.dev :
+
+   ```sh
+   cd ton_plugin/example
+   flutter pub get
+   ready scan
+   ```
+
+   Ton plugin a sa propre ligne dans le tableau, et chaque alerte donne un fichier et une ligne dans le dossier de ton plugin. La première ligne, c'est l'app d'exemple elle-même : ses alertes concernent l'exemple, pas ton plugin.
+2. Lance `ready explain <RÈGLE>` sur chaque alerte. La commande donne la correction et le guide officiel pour les auteurs de plugins.
+3. Vérifie la version déjà publiée sur pub.dev, celle que reçoivent tes utilisateurs :
+
+   ```sh
+   ready check ton_plugin
+   ```
+
+4. Dans la CI de ton plugin, après `flutter pub get` dans `example`, lance `ready scan example --fail-on blocker`. Elle échoue tant qu'il reste un blocage, dans ton plugin ou dans l'app d'exemple.
+5. Quand tout est propre, [ajoute le badge](#ajouter-le-badge-à-ton-plugin).
+
+`SPM-NO-FLUTTERFRAMEWORK` (statut prêt) est pour toi : une app compile sans la dépendance `FlutterFramework`, mais le modèle actuel des plugins la déclare. Voir [la référence des règles](../rules.md).
+
+### Signaler un résultat faux, ou nous aider à tester
+
+**Un résultat te semble faux ?** [Ouvre un ticket « Wrong result »](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) avec :
+
+- ce qu'affiche `ready --version` ;
+- le nom et la version du paquet, et l'identifiant de la règle ;
+- ce que fait un vrai build (`ready verify-build`, ou ton propre `flutter build`).
+
+Un faux blocage, ou un blocage manqué, c'est le retour le plus utile que tu puisses envoyer.
+
+**Tu veux aider ?** Lance FlutterReady sur ta propre app en 5 minutes avec [le guide de test](../testing.md#tester-flutterready-français), puis envoie le [formulaire Test report](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml). « Tout a marché », ça aide aussi.

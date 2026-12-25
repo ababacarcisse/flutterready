@@ -17,6 +17,8 @@ FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones 
 
 **[See a real before/after](docs/en/before-after.md)**: a real app with real pub.dev plugins, from 14 blockers to 4, with every diff.
 
+**How do I…?** Every common task (install, update, scan, fix a blocker, CI, JSON, badge, MCP…) in one line with a link: [for developers](docs/en/guide.md#how-do-i) · [for AI agents](docs/agents.md#how-do-i-task-index).
+
 **Why now?** Five changes land at the same time:
 
 - Google Play blocks app updates without 16 KB page support from **1 February 2027**.
@@ -58,6 +60,26 @@ ready --version
 ```
 
 The script installs `ready` into `~/.local/bin` on macOS and Linux, and into `%LOCALAPPDATA%\Programs\flutterready\bin` on Windows. A pinned version, another folder, proxies, updates and uninstall: see **[the install page](docs/install.md)**.
+
+### Update FlutterReady
+
+Run the same install command again: it replaces `ready` with the latest release. Then check the version.
+
+```sh
+ready --version
+```
+
+To compare with the latest release, open [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest), or print its tag:
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+- **Windows:** run the PowerShell command again, then open a new terminal.
+- **Installed with cargo:** `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. Check that only one `ready` is on your `PATH`: `command -v ready` (`Get-Command ready -All` on Windows).
+- **MCP users:** restart your AI client after the update, so it runs the new binary.
+
+Pinning a version, going back, and the PowerShell commands: [Update FlutterReady](docs/install.md#update-flutterready).
 
 ## First scan in 3 steps
 
@@ -287,7 +309,7 @@ FlutterReady is one program, `ready`. It has no runtime dependency: no Rust, no 
 - [Install from a script, CI or an AI agent](#install-from-a-script-ci-or-an-ai-agent)
 - [Manual download](#manual-download)
 - [Build from source](#build-from-source)
-- [Upgrade](#upgrade)
+- [Update FlutterReady](#update-flutterready)
 - [Uninstall](#uninstall)
 - [Troubleshooting](#troubleshooting)
 
@@ -454,9 +476,109 @@ cargo install --git https://github.com/ababacarcisse/flutterready --locked
 
 Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
-## Upgrade
+## Update FlutterReady
 
-Run the same one-line command again. It replaces the binary in place, even while an old `ready` is running. To go back to an older version, pin it with `FLUTTERREADY_VERSION`. Check with `ready --version`.
+New releases add rules and fix wrong results, so update from time to time. It takes one command. There is nothing to migrate and nothing to clean up.
+
+### 1. Compare your version with the latest one
+
+```sh
+ready --version
+```
+
+It prints `ready` and the version, for example `ready 0.4.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
+
+To print the latest version in a terminal (no `jq`, no GitHub API call):
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+It prints the tag, for example `v0.4.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
+
+Windows (PowerShell):
+
+```powershell
+$r = (Invoke-WebRequest https://github.com/ababacarcisse/flutterready/releases/latest -Method Head -UseBasicParsing).BaseResponse
+if ($r.PSObject.Properties['ResponseUri']) { $r.ResponseUri.Segments[-1] } else { $r.RequestMessage.RequestUri.Segments[-1] }
+```
+
+It prints the tag too. The `if` is there because Windows PowerShell 5.1 and PowerShell 7 store the final address in different places.
+
+### 2. Run the install command again
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+```
+
+Windows (PowerShell), then open a new terminal:
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+The installer downloads the latest release, checks its SHA-256 and replaces the old binary in place, even while an old `ready` is running. If you installed into another folder with `FLUTTERREADY_INSTALL_DIR`, set it again: without it, the new binary goes to the default folder.
+
+### 3. Check
+
+```sh
+ready --version
+```
+
+Still the old version? Another `ready` comes first on your `PATH`: see [Updating a cargo install](#updating-a-cargo-install).
+
+### Pin a version, or go back
+
+Pin the version you want, with or without the `v`. For example, to go back to 0.3.0:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.3.0'
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+```
+
+On Windows, the last line clears the setting, so the next update takes the latest release again. In CI, change the pinned `FLUTTERREADY_VERSION` in your workflow file when you update.
+
+### Updating a cargo install
+
+If you installed with `cargo install`, update the same way:
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
+```
+
+`--force` replaces the installed binary. Add `--tag v0.4.0` for a given release.
+
+**Watch out if you have two `ready` binaries.** If you once used `cargo install` and later the installer, you have `~/.cargo/bin/ready` and `~/.local/bin/ready` (on Windows, `%USERPROFILE%\.cargo\bin\ready.exe` and `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Your shell runs the one that comes first on `PATH`, often the old cargo one. Check which one runs:
+
+```sh
+command -v ready
+```
+
+```powershell
+Get-Command ready -All
+```
+
+`Get-Command -All` lists every `ready` in `PATH` order: the first one runs. Keep one and remove the other. To remove the cargo one:
+
+```sh
+cargo uninstall flutterready
+```
+
+Then open a new terminal (or run `hash -r` in bash and zsh) and check `ready --version` again.
+
+### After an update
+
+- **AI agents (MCP):** a running MCP server keeps the old binary in memory. Restart your AI client, or restart the `flutterready` server from its MCP settings, so it starts the new `ready`.
+- **Skill and snippet:** a copied [skill](../skills/flutter-ready/SKILL.md) or [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) does not update itself. Copy the new version if it changed.
+- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.4.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
+- **Cache:** FlutterReady stores its analyses of pub.dev packages per rules version. After an update with new rules, packages are analysed again with the new rules. You have nothing to clear.
 
 ## Uninstall
 
@@ -486,7 +608,7 @@ FlutterReady also keeps a download cache for `--online`, `ready check` and `read
 
 **`ready: command not found` (or "not recognized" on Windows).** The install directory is not on your `PATH` yet. On macOS and Linux, the installer printed the line to add. Run it, then open a new terminal. Or call `~/.local/bin/ready` directly. On Windows, open a new terminal: windows opened before the install keep the old `PATH`.
 
-**Another `ready` runs instead.** The installer warns when another `ready` comes first on your `PATH`. Check with `command -v ready` (macOS, Linux) or `Get-Command ready` (Windows), then remove the other one or put the install directory first.
+**Another `ready` runs instead.** The installer warns when another `ready` comes first on your `PATH`. Check with `command -v ready` (macOS, Linux) or `Get-Command ready` (Windows), then remove the other one or put the install directory first. The usual case is an old `cargo install`: see [Updating a cargo install](#updating-a-cargo-install).
 
 **macOS says the developer cannot be verified.** The binaries are not notarized. This happens only when a browser downloaded the file. The installer clears the flag for you. After a manual download, run `xattr -d com.apple.quarantine ~/.local/bin/ready`.
 
@@ -671,9 +793,105 @@ cargo install --git https://github.com/ababacarcisse/flutterready --locked
 
 Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
-### Mettre à jour
+### Mettre à jour FlutterReady
 
-Relance la même commande. Elle remplace le binaire sur place, même si un ancien `ready` tourne encore. Pour revenir à une version plus ancienne, fixe-la avec `FLUTTERREADY_VERSION`. Vérifie avec `ready --version`.
+Chaque nouvelle version ajoute des règles et corrige des résultats faux : mets à jour de temps en temps. Une seule commande suffit. Il n'y a rien à migrer ni à nettoyer.
+
+**1. Compare ta version avec la dernière.**
+
+```sh
+ready --version
+```
+
+La commande affiche `ready` et la version, par exemple `ready 0.4.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
+
+Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'API GitHub) :
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+Elle affiche le tag, par exemple `v0.4.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
+
+Windows (PowerShell) :
+
+```powershell
+$r = (Invoke-WebRequest https://github.com/ababacarcisse/flutterready/releases/latest -Method Head -UseBasicParsing).BaseResponse
+if ($r.PSObject.Properties['ResponseUri']) { $r.ResponseUri.Segments[-1] } else { $r.RequestMessage.RequestUri.Segments[-1] }
+```
+
+Elle affiche aussi le tag. Le `if` est là parce que Windows PowerShell 5.1 et PowerShell 7 rangent l'adresse finale à deux endroits différents.
+
+**2. Relance la commande d'installation.**
+
+macOS et Linux :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+```
+
+Windows (PowerShell), puis ouvre un nouveau terminal :
+
+```powershell
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+```
+
+Le script télécharge la dernière release, vérifie son SHA-256 et remplace l'ancien binaire sur place, même si un ancien `ready` tourne encore. Si tu avais installé ailleurs avec `FLUTTERREADY_INSTALL_DIR`, redéfinis-la : sans elle, le nouveau binaire va dans le dossier par défaut.
+
+**3. Vérifie.**
+
+```sh
+ready --version
+```
+
+Toujours l'ancienne version ? Un autre `ready` passe avant dans ton `PATH` : voir plus bas, « Si tu avais installé avec cargo ».
+
+**Fixer une version, ou revenir en arrière.** Indique la version voulue, avec ou sans `v`. Par exemple, pour revenir à la 0.3.0 :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.3.0'
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+```
+
+Sous Windows, la dernière ligne efface le réglage : la prochaine mise à jour reprendra la dernière release. Dans une CI, change le `FLUTTERREADY_VERSION` fixé dans ton workflow quand tu mets à jour.
+
+**Si tu avais installé avec cargo.** Mets à jour de la même façon :
+
+```sh
+cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
+```
+
+`--force` remplace le binaire déjà installé. Ajoute `--tag v0.4.0` pour une release précise.
+
+Attention si tu as deux binaires `ready`. Si tu as d'abord utilisé `cargo install`, puis le script, tu as `~/.cargo/bin/ready` et `~/.local/bin/ready` (sous Windows, `%USERPROFILE%\.cargo\bin\ready.exe` et `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Ton shell lance celui qui vient en premier dans le `PATH`, souvent l'ancien, celui de cargo. Vérifie lequel se lance :
+
+```sh
+command -v ready
+```
+
+```powershell
+Get-Command ready -All
+```
+
+`Get-Command -All` liste chaque `ready` dans l'ordre du `PATH` : le premier est celui qui se lance. Garde-en un seul et supprime l'autre. Pour supprimer celui de cargo :
+
+```sh
+cargo uninstall flutterready
+```
+
+Ouvre ensuite un nouveau terminal (ou lance `hash -r` dans bash et zsh) et vérifie de nouveau `ready --version`.
+
+**Après une mise à jour.**
+
+- **Agents IA (MCP) :** un serveur MCP déjà lancé garde l'ancien binaire en mémoire. Redémarre ton client IA, ou redémarre le serveur `flutterready` depuis ses réglages MCP, pour qu'il lance le nouveau `ready`.
+- **Skill et bloc à coller :** un [skill](../skills/flutter-ready/SKILL.md) ou un [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) que tu as copié ne se met pas à jour tout seul. Recopie la nouvelle version s'il a changé.
+- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.4.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
+- **Cache :** FlutterReady range ses analyses des paquets pub.dev par version des règles. Après une mise à jour avec de nouvelles règles, les paquets sont analysés de nouveau avec ces règles. Tu n'as rien à vider.
 
 ### Désinstaller
 
@@ -703,7 +921,7 @@ FlutterReady garde aussi un cache de téléchargements pour `--online`, `ready c
 
 **`ready: command not found` (ou « n'est pas reconnu » sur Windows).** Le dossier d'installation n'est pas encore dans ton `PATH`. Sur macOS et Linux, le script t'a affiché la ligne à ajouter. Lance-la, puis ouvre un nouveau terminal. Tu peux aussi appeler `~/.local/bin/ready` directement. Sur Windows, ouvre un nouveau terminal : les fenêtres ouvertes avant l'installation gardent l'ancien `PATH`.
 
-**Un autre `ready` se lance à la place.** Le script te prévient quand un autre `ready` passe avant dans ton `PATH`. Vérifie avec `command -v ready` (macOS, Linux) ou `Get-Command ready` (Windows). Supprime l'autre, ou place le dossier d'installation en premier.
+**Un autre `ready` se lance à la place.** Le script te prévient quand un autre `ready` passe avant dans ton `PATH`. Vérifie avec `command -v ready` (macOS, Linux) ou `Get-Command ready` (Windows). Supprime l'autre, ou place le dossier d'installation en premier. Le cas le plus courant, c'est un ancien `cargo install` : voir [Mettre à jour FlutterReady](#mettre-à-jour-flutterready).
 
 **macOS dit que le développeur ne peut pas être vérifié.** Les binaires ne sont pas notarisés. Ça n'arrive que si un navigateur a téléchargé le fichier. Le script retire l'attribut pour toi. Après un téléchargement manuel, lance `xattr -d com.apple.quarantine ~/.local/bin/ready`.
 
@@ -727,7 +945,9 @@ This guide takes you from zero to a migrated app, one step at a time. You do not
 
 FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, opens every plugin your app uses (the ones you added and the ones they pull in), and tells you which plugin blocks which migration, with the file and the line. Then it gives you an ordered plan. It never changes your project.
 
+- [How do I…?](#how-do-i)
 - [0. Install](#0-install)
+  - [Update FlutterReady](#update-flutterready)
 - [1. Prepare your app](#1-prepare-your-app)
 - [2. Your first scan](#2-your-first-scan)
 - [3. Read the plan step by step](#3-read-the-plan-step-by-step)
@@ -738,6 +958,11 @@ FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, op
 - [6. Put it in CI](#6-put-it-in-ci)
 - [7. FAQ and troubleshooting](#7-faq-and-troubleshooting)
 - [8. Reference](#8-reference)
+  - [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+  - [Get the result as JSON](#get-the-result-as-json)
+  - [Network, offline and proxies](#network-offline-and-proxies)
+  - [Check your own plugin (plugin authors)](#check-your-own-plugin-plugin-authors)
+  - [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
 
 **The five migrations in one minute.** In 2026 the Flutter ecosystem changed five things at the same time:
 
@@ -748,6 +973,31 @@ FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, op
 5. **Material and Cupertino move out of the SDK** into the `material_ui` and `cupertino_ui` packages. The SDK versions are deprecated since Flutter 3.50.
 
 Your own code is usually quick to migrate. The slow part is checking every plugin. That is what FlutterReady does.
+
+## How do I…?
+
+One line per task. Each link opens the section with the steps.
+
+- **Install FlutterReady:** [0. Install](#0-install)
+- **Update FlutterReady:** [Update FlutterReady](#update-flutterready)
+- **Uninstall it:** [Uninstall](../install.md#uninstall), on the install page
+- **Scan my app:** [1. Prepare your app](#1-prepare-your-app), then [2. Your first scan](#2-your-first-scan)
+- **Scan one app of a monorepo or a pub workspace:** [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+- **Read the plan:** [3. Read the plan step by step](#3-read-the-plan-step-by-step)
+- **Understand a rule (`ready explain`):** [Blockers](#blockers), and every rule in [the rules reference](../rules.md)
+- **Check one pub.dev package before I add it:** [Checking a package before you add it](#checking-a-package-before-you-add-it)
+- **Fix a blocker, or use a fork with `dependency_overrides`:** [4. Fix a blocker](#4-fix-a-blocker)
+- **Prove it with a real build:** [5. Verify with a real build](#5-verify-with-a-real-build)
+- **Fail CI while a blocker remains (`--fail-on`):** [6. Put it in CI](#6-put-it-in-ci)
+- **Get the result as JSON:** [Get the result as JSON](#get-the-result-as-json)
+- **Work offline, or behind a proxy:** [Network, offline and proxies](#network-offline-and-proxies)
+- **Add the badge to my plugin:** [Add the badge to your plugin](#add-the-badge-to-your-plugin)
+- **Check my own plugin, as its author:** [Check your own plugin (plugin authors)](#check-your-own-plugin-plugin-authors)
+- **Connect an AI agent (MCP):** [Connect your agent](../agents.md#connect-your-agent), on the agents page
+- **Migrate an iOS app to UIScene:** [UIScene (iOS), step by step](#uiscene-ios-step-by-step)
+- **Meet Flutter 3.50's Android minimums (AGP, Gradle, Kotlin):** [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step)
+- **Report a wrong result:** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
+- **Help test FlutterReady:** [The 5-minute test](../testing.md#the-5-minute-test)
 
 ## 0. Install
 
@@ -780,6 +1030,43 @@ ready --version
 ```
 
 You should see `ready 0.4.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+
+### Update FlutterReady
+
+New releases add rules and fix wrong results. To update:
+
+1. Check your version:
+
+   ```sh
+   ready --version
+   ```
+
+2. Look at the latest version on [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest), or print it in a terminal:
+
+   ```sh
+   curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+   ```
+
+3. Run the install command again. It replaces the old binary with the latest release.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh
+   ```
+
+   ```powershell
+   irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+   ```
+
+   On Windows, open a new terminal after it.
+4. Check again with `ready --version`.
+
+Good to know:
+
+- **Installed with `cargo install`?** Update with `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. If you also ran the installer, you have two `ready` binaries and the old one may run first. `command -v ready` (or `Get-Command ready -All` on Windows) shows which one runs.
+- **Using the MCP server?** Restart your AI client, or the `flutterready` server in its MCP settings, so it runs the new binary.
+- **Nothing to clear.** Cached analyses of pub.dev packages are kept per rules version, so new rules analyse them again.
+
+A pinned version, going back to an older one, the PowerShell version of step 2 and the two-binaries fix: [Update FlutterReady](../install.md#update-flutterready) on the install page.
 
 ## 1. Prepare your app
 
@@ -1364,7 +1651,7 @@ Tips:
 
 ## 7. FAQ and troubleshooting
 
-**`` error: no pubspec.lock found: run `flutter pub get` first ``** Run `flutter pub get` in the app folder. Run the scan in the app folder too, not at the root of a monorepo (or give the path: `ready scan apps/my_app`). Pub workspaces are supported: the lockfile is searched up to four folders above the app.
+**`` error: no pubspec.lock found: run `flutter pub get` first ``** Run `flutter pub get` in the app folder. Run the scan in the app folder too, not at the root of a monorepo (or give the path: `ready scan apps/my_app`). Pub workspaces are supported: the lockfile is searched up to four folders above the app. See [Scan an app in a monorepo or a pub workspace](#scan-an-app-in-a-monorepo-or-a-pub-workspace).
 
 **`` not found locally: run `flutter pub get` first `` under Problems.** The package is in `pubspec.lock` but not in your pub cache. Run `flutter pub get`. If you use a custom cache, set `PUB_CACHE` or pass `--pub-cache <folder>`.
 
@@ -1425,6 +1712,67 @@ Tips:
 
 `ready check <name>` downloads the package archive from pub.dev, checks its SHA-256, and analyses it in memory. Nothing is written to your project.
 
+```sh
+ready check camera_android                 # latest version on pub.dev
+ready check camera_android@0.6.10          # a specific version
+ready check camera_android --format json   # for scripts
+```
+
+It needs network access to pub.dev. The result is cached, so the same version is not downloaded twice.
+
+### Scan an app in a monorepo or a pub workspace
+
+Scan the app's own folder, the one with its `pubspec.yaml`, not the root of the repository:
+
+```sh
+cd ~/code/my_monorepo/apps/my_app
+flutter pub get
+cd ~/code/my_monorepo
+ready scan apps/my_app --online
+```
+
+- The path is optional: `ready scan` alone scans the current folder.
+- FlutterReady looks for `pubspec.lock` and `.dart_tool/package_config.json` in the app folder and up to four folders above it. In a pub workspace, both files sit at the workspace root, and they are found.
+- Several apps? Scan each one on its own: `ready scan apps/shop`, then `ready scan apps/admin`. Each gets its own plan.
+
+### Get the result as JSON
+
+Every command that reports something takes `--format json`:
+
+```sh
+ready scan --online --format json -o report.json   # the full report, in a file
+ready plan --online --format json                  # only the list of plan steps
+ready check camera_android --format json           # one pub.dev package
+ready verify-build --platform android --format json
+ready badge your_plugin --format json              # every badge URL
+```
+
+- `-o <file>` writes the report to a file (`scan` and `plan`). Without it, the report goes to stdout and errors go to stderr.
+- `--format markdown` gives a report for a pull request comment or a GitHub job summary.
+- The exit codes are in [6. Put it in CI](#6-put-it-in-ci). The JSON fields are described in [JSON fields an agent can rely on](../agents.md#json-fields-an-agent-can-rely-on).
+
+### Network, offline and proxies
+
+`ready scan` and `ready plan` are fully offline by default. They read your app and your pub cache, and send nothing anywhere. Only these use the network:
+
+| What | Network use |
+|---|---|
+| `--online` | asks pub.dev for newer versions of the packages that are not ready |
+| `--index <https URL>` | downloads an index file |
+| `ready check` | downloads one package archive from pub.dev |
+| `ready index build` | downloads many package archives from pub.dev |
+
+`ready verify-build` runs `flutter build`, which uses the network the way Flutter and Gradle always do.
+
+To know which upgrade fixes a blocker without going online during the scan, download the public index once, then pass the file:
+
+```sh
+curl -fsSL -o index.json https://ababacarcisse.github.io/flutterready/index.json
+ready scan --index index.json
+```
+
+Behind a company proxy, set `HTTPS_PROXY` (for example `HTTPS_PROXY=http://proxy.example.com:8080`). If the proxy re-signs TLS, point `FLUTTERREADY_CA_FILE` at your company's CA file (PEM). Windows proxy settings are not read: set `HTTPS_PROXY` on Windows too. The details, and installing behind a proxy, are in [the install page's troubleshooting](../install.md#troubleshooting).
+
 ### The public index
 
 The index is the same analysis run on popular plugins, published as a website with badges and a JSON file:
@@ -1474,15 +1822,54 @@ N counts migrations, not rules. The badge's tooltip names them, and the report p
 
 Running your own index, for example on a fork? Build it with `ready index build --site-url https://you.github.io/flutterready --out site`, serve the `site` folder, and pass the same address to `ready badge your_plugin --index-url https://you.github.io/flutterready`.
 
+### Check your own plugin (plugin authors)
+
+You maintain a plugin and want to know what to fix before you publish:
+
+1. Scan your plugin's example app. It depends on your plugin by path, so the scan reads your working copy, not the version on pub.dev:
+
+   ```sh
+   cd your_plugin/example
+   flutter pub get
+   ready scan
+   ```
+
+   Your plugin has its own row in the table, and each finding gives a file and line in your plugin's folder. The first row is the example app itself: its own findings are about the example, not about your plugin.
+2. Run `ready explain <RULE>` on each finding. It gives the fix and the official guide for plugin authors.
+3. Check the version already on pub.dev, as your users get it:
+
+   ```sh
+   ready check your_plugin
+   ```
+
+4. In your plugin's CI, after `flutter pub get` in `example`, run `ready scan example --fail-on blocker`. It fails while a blocker remains, in your plugin or in the example app.
+5. Once it is clean, [add the badge](#add-the-badge-to-your-plugin).
+
+`SPM-NO-FLUTTERFRAMEWORK` (status ready) is for you: apps build without the `FlutterFramework` dependency, but the current plugin template declares it. See [the rules reference](../rules.md).
+
+### Report a wrong result, or help us test
+
+**A result looks wrong?** [Open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with:
+
+- the output of `ready --version`;
+- the package name and version, and the rule id;
+- what a real build does (`ready verify-build`, or your own `flutter build`).
+
+A false blocker or a missed one is the most useful report you can send.
+
+**Want to help?** Run FlutterReady on your own app in 5 minutes with [the test guide](../testing.md), then send the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml). "It all worked" helps too.
+
 # File: docs/agents.md
 
 # FlutterReady for AI agents
 
 This page is the reference for AI coding agents and for the people who set them up. It covers the MCP server, each tool, the JSON it returns, and the workflow that leads to a migration that really builds.
 
+- [How do I…? (task index)](#how-do-i-task-index)
 - [Quick start for agents](#quick-start-for-agents)
 - [Why an agent needs FlutterReady](#why-an-agent-needs-flutterready)
 - [Install the binary](#install-the-binary)
+- [Update the binary](#update-the-binary)
 - [Connect your agent](#connect-your-agent)
 - [Tell the agent how to work](#tell-the-agent-how-to-work)
 - [Workflow for agents](#workflow-for-agents)
@@ -1492,6 +1879,31 @@ This page is the reference for AI coding agents and for the people who set them 
 - [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp)
 - [Protocol support](#protocol-support)
 - [Troubleshooting](#troubleshooting)
+
+## How do I…? (task index)
+
+One line per task. "Ask first" means: get the user's yes before you do it.
+
+- **Install `ready`** (ask first): [Install the binary](#install-the-binary)
+- **Update `ready`** (ask first): [Update the binary](#update-the-binary)
+- **Uninstall `ready`** (ask first): [Uninstall](install.md#uninstall)
+- **Connect the MCP server:** [Connect your agent](#connect-your-agent)
+- **Scan an app:** [`ready_scan`](#ready_scan), or `ready scan --online --format json`
+- **Scan one app of a monorepo or a pub workspace:** pass the app folder (with its `pubspec.yaml`) as `project_path`. See [the guide](en/guide.md#scan-an-app-in-a-monorepo-or-a-pub-workspace)
+- **Read and follow the plan:** [`ready_plan`](#ready_plan) and [Workflow for agents](#workflow-for-agents)
+- **Explain a rule:** [`ready_explain`](#ready_explain)
+- **Check one pub.dev package:** [`ready_check_package`](#ready_check_package)
+- **Fix a blocker, fork, or add `dependency_overrides`** (ask first): [Workflow for agents](#workflow-for-agents), step 5, and [Fix a blocker](en/guide.md#4-fix-a-blocker)
+- **Prove it with a real build:** [`ready_verify_build`](#ready_verify_build)
+- **Fail CI while a blocker remains:** `ready scan --fail-on blocker`. See [Put it in CI](en/guide.md#6-put-it-in-ci)
+- **Get JSON:** [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp) and [JSON fields an agent can rely on](#json-fields-an-agent-can-rely-on)
+- **Work offline or behind a proxy:** [Pub cache and environment](#pub-cache-and-environment) and [Network, offline and proxies](en/guide.md#network-offline-and-proxies)
+- **Add the badge to a plugin** (ask first): [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp), `ready badge`
+- **Check a plugin for its author:** scan its `example` app. See [Check your own plugin](en/guide.md#check-your-own-plugin-plugin-authors)
+- **Migrate UIScene:** [Workflow for agents](#workflow-for-agents), step 6, and [UIScene (iOS), step by step](en/guide.md#uiscene-ios-step-by-step)
+- **Meet Flutter 3.50's Android minimums:** [Workflow for agents](#workflow-for-agents), step 6, and [Flutter 3.50 Android minimums, step by step](en/guide.md#flutter-350-android-minimums-step-by-step)
+- **Report a wrong result:** give the user the [Wrong result form](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) and the facts to put in it. See [Report a wrong result](en/guide.md#report-a-wrong-result-or-help-us-test)
+- **Help test:** [the 5-minute test](testing.md#the-5-minute-test)
 
 ## Quick start for agents
 
@@ -1527,6 +1939,45 @@ irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/in
 Then open a new terminal and check it with `ready --version`. Other ways to install (manual download, a pinned version, from source) are on [the install page](install.md).
 
 If you are an agent, do not install it without asking: it changes the user's machine. Give the user the command for their system and wait for their yes.
+
+## Update the binary
+
+New releases add rules and fix wrong results. An agent can check for one without changing anything, but the update itself installs software: **ask the user first**.
+
+**1. Compare the installed version with the latest release.** This only reads. It needs no `jq` and makes no GitHub API call:
+
+```sh
+installed=$(ready --version 2>/dev/null | awk '{print $2}')
+latest=$(curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/v||p' | tr -d '\r')
+echo "installed=${installed:-none} latest=${latest:-unknown}"
+```
+
+- `ready --version` prints `ready X.Y.Z`: the second field is the version.
+- `latest` comes from the redirect of the latest release page, as the installer reads it. When it is empty, GitHub could not be reached: say so, do not guess.
+- Through MCP, the installed version is also `serverInfo.version` in the `initialize` result.
+- On Windows, see [Update FlutterReady](install.md#update-flutterready) for the PowerShell version.
+
+**2. If `installed` is older than `latest`, tell the user both versions and wait for their yes.**
+
+**3. Update to that exact version, then check it with the full path.** You do not need a new shell:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION="v$latest" sh
+"$HOME/.local/bin/ready" --version
+```
+
+```powershell
+$env:FLUTTERREADY_VERSION = 'v0.4.0'   # the latest version from step 1
+irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
+Remove-Item Env:FLUTTERREADY_VERSION
+& "$env:LOCALAPPDATA\Programs\flutterready\bin\ready.exe" --version
+```
+
+**4. Check that the new binary is the one that runs.** `command -v ready` (or `Get-Command ready -All` on Windows) must show the path you just installed. If it shows `~/.cargo/bin/ready`, an old `cargo install` comes first on `PATH`. Tell the user. Remove it (`cargo uninstall flutterready`) only after their yes, or update it instead with `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`.
+
+**5. Restart the MCP server.** A running server keeps the old binary in memory. Ask the user to restart the AI client, or to restart the `flutterready` server in its MCP settings. Then check `serverInfo.version` again.
+
+Cached analyses of pub.dev packages are stored per rules version, so they are recomputed with the new rules. There is nothing to clear.
 
 ## Connect your agent
 
@@ -1669,6 +2120,7 @@ Then ask: *"Migrate this app with FlutterReady."*
 
 ## Rules for agents
 
+- **Install or update only with the user's yes.** Installing or updating `ready` downloads and installs software on their machine. Checking the versions is fine: it changes nothing.
 - **Dry run first.** Run the `--dry-run` command of the upgrade step before the real one.
 - **Ask before** you fork a plugin, add `dependency_overrides`, or replace a package with another one.
 - **Never disable** tests, lints, checks or a migration flag to get a green build.

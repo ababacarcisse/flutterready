@@ -15,6 +15,8 @@ FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones 
 
 **[See a real before/after](docs/en/before-after.md)**: a real app with real pub.dev plugins, from 14 blockers to 4, with every diff.
 
+**How do I…?** Every common task (install, update, scan, fix a blocker, CI, JSON, badge, MCP…) in one line with a link: [for developers](docs/en/guide.md#how-do-i) · [for AI agents](docs/agents.md#how-do-i-task-index).
+
 **Why now?** Five changes land at the same time:
 
 - Google Play blocks app updates without 16 KB page support from **1 February 2027**.
@@ -56,6 +58,26 @@ ready --version
 ```
 
 The script installs `ready` into `~/.local/bin` on macOS and Linux, and into `%LOCALAPPDATA%\Programs\flutterready\bin` on Windows. A pinned version, another folder, proxies, updates and uninstall: see **[the install page](docs/install.md)**.
+
+### Update FlutterReady
+
+Run the same install command again: it replaces `ready` with the latest release. Then check the version.
+
+```sh
+ready --version
+```
+
+To compare with the latest release, open [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest), or print its tag:
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+- **Windows:** run the PowerShell command again, then open a new terminal.
+- **Installed with cargo:** `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. Check that only one `ready` is on your `PATH`: `command -v ready` (`Get-Command ready -All` on Windows).
+- **MCP users:** restart your AI client after the update, so it runs the new binary.
+
+Pinning a version, going back, and the PowerShell commands: [Update FlutterReady](docs/install.md#update-flutterready).
 
 ## First scan in 3 steps
 
@@ -278,6 +300,8 @@ FlutterReady lit ton `pubspec.lock`, ouvre chaque dépendance (les transitives a
 
 **[Voir un vrai avant/après](docs/fr/before-after.md)** : une vraie app avec de vrais plugins pub.dev, de 14 blocages à 4, avec chaque diff.
 
+**Comment faire… ?** Chaque tâche courante (installer, mettre à jour, scanner, corriger un blocage, CI, JSON, badge, MCP…) en une ligne avec un lien : [pour les développeurs](docs/fr/guide.md#comment-faire-) · [pour les agents IA](docs/agents.md#how-do-i-task-index) (en anglais).
+
 **Pourquoi maintenant ?** Cinq changements arrivent en même temps :
 
 - Google Play bloque les mises à jour sans support des pages de 16 Ko à partir du **1er février 2027**.
@@ -319,6 +343,26 @@ ready --version
 ```
 
 Le script installe `ready` dans `~/.local/bin` sous macOS et Linux, et dans `%LOCALAPPDATA%\Programs\flutterready\bin` sous Windows. Version précise, autre dossier, proxy, mise à jour et désinstallation : voir **[la page d'installation](docs/install.md)**.
+
+#### Mettre à jour FlutterReady
+
+Relance la même commande d'installation : elle remplace `ready` par la dernière release. Vérifie ensuite la version.
+
+```sh
+ready --version
+```
+
+Pour comparer avec la dernière release, ouvre [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest), ou affiche son tag :
+
+```sh
+curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
+```
+
+- **Windows :** relance la commande PowerShell, puis ouvre un nouveau terminal.
+- **Installé avec cargo :** `cargo install --git https://github.com/ababacarcisse/flutterready --locked --force`. Vérifie qu'un seul `ready` est dans ton `PATH` : `command -v ready` (`Get-Command ready -All` sous Windows).
+- **Avec le serveur MCP :** redémarre ton client IA après la mise à jour, pour qu'il lance le nouveau binaire.
+
+Fixer une version, revenir en arrière, et les commandes PowerShell : [Mettre à jour FlutterReady](docs/install.md#mettre-à-jour-flutterready).
 
 ### Premier scan en 3 étapes
 
