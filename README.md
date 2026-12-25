@@ -44,20 +44,22 @@ irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/in
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
+**Manual download:** ready-made binaries for Linux (x86_64 and aarch64, static), macOS (x86_64 and aarch64) and Windows (x86_64), with a `SHA256SUMS` file, are on the [releases page](https://github.com/ababacarcisse/flutterready/releases).
+
 Then check that it works. On Windows, open a new terminal first, so the new `PATH` is used.
 
 ```sh
 ready --version
 ```
 
-The script installs `ready` into `~/.local/bin` on macOS and Linux, and into `%LOCALAPPDATA%\Programs\flutterready\bin` on Windows. Manual download, a pinned version, proxies, updates and uninstall: see **[the install page](docs/install.md)**.
+The script installs `ready` into `~/.local/bin` on macOS and Linux, and into `%LOCALAPPDATA%\Programs\flutterready\bin` on Windows. A pinned version, another folder, proxies, updates and uninstall: see **[the install page](docs/install.md)**.
 
 ## First scan in 3 steps
 
 **1. Prepare your app.** FlutterReady reads `pubspec.lock` and the packages in your pub cache, so download them first:
 
 ```sh
-cd my_app
+cd ~/apps/shop_app
 flutter pub get
 ```
 
@@ -68,7 +70,10 @@ ready scan --online
 ```
 
 ```
+ FlutterReady 0.2.0 · rules 2026.12.4
+
  shop_app 1.4.0+12
+ ~/apps/shop_app
  Flutter >=3.35.0 (pubspec) · AGP 8.3.2 · Gradle 8.4 · iOS 12.0 · SwiftPM in Xcode: no
 
  Summary
@@ -121,7 +126,7 @@ AI coding agents were trained before these migrations, so they guess. FlutterRea
 |---|---|
 | Claude Code | run `claude mcp add flutterready -- ready mcp` |
 | Cursor | add the JSON below to `.cursor/mcp.json` |
-| VS Code (GitHub Copilot) | add it to `.vscode/mcp.json`, with `"servers"` instead of `"mcpServers"` |
+| VS Code (GitHub Copilot) | add it to `.vscode/mcp.json`, with `"servers"` instead of `"mcpServers"` and `"type": "stdio"` |
 | Codex CLI | add `[mcp_servers.flutterready]` to `~/.codex/config.toml` |
 | Gemini CLI | add the JSON below to `~/.gemini/settings.json` |
 | Windsurf | add the JSON below to `~/.codeium/windsurf/mcp_config.json` |
@@ -131,7 +136,7 @@ AI coding agents were trained before these migrations, so they guess. FlutterRea
 { "mcpServers": { "flutterready": { "command": "ready", "args": ["mcp"] } } }
 ```
 
-Then ask: *"Migrate this app with FlutterReady."* The agent scans, follows the plan in order, asks you before it forks or replaces a plugin, and stops only when a real build passes.
+Then ask: *"Migrate this app with FlutterReady."* With the skill or the snippet below, the agent scans, follows the plan in order, asks you before it forks or replaces a plugin, and stops only when a real build passes.
 
 - Exact snippets for each agent, Windows notes and the full tool reference: **[docs/agents.md](docs/agents.md)**.
 - Claude Code skill: copy [`skills/flutter-ready`](skills/flutter-ready/SKILL.md) into `~/.claude/skills/`.
@@ -263,6 +268,8 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
 
+**Téléchargement manuel :** les binaires pour Linux (x86_64 et aarch64, statiques), macOS (x86_64 et aarch64) et Windows (x86_64), avec un fichier `SHA256SUMS`, sont sur la [page des releases](https://github.com/ababacarcisse/flutterready/releases).
+
 **Depuis les sources** (tout système avec Rust 1.88 ou plus récent)
 
 ```sh
@@ -275,11 +282,11 @@ Vérifie ensuite que ça marche. Sous Windows, ouvre d'abord un nouveau terminal
 ready --version
 ```
 
-Le script installe `ready` dans `~/.local/bin` sous macOS et Linux, et dans `%LOCALAPPDATA%\Programs\flutterready\bin` sous Windows. Téléchargement manuel, version précise, proxy, mise à jour et désinstallation : voir **[la page d'installation](docs/install.md)**.
+Le script installe `ready` dans `~/.local/bin` sous macOS et Linux, et dans `%LOCALAPPDATA%\Programs\flutterready\bin` sous Windows. Version précise, autre dossier, proxy, mise à jour et désinstallation : voir **[la page d'installation](docs/install.md)**.
 
 ### Premier scan en 3 étapes
 
-1. **Prépare ton app.** FlutterReady lit `pubspec.lock` et les paquets de ton cache pub, alors télécharge-les d'abord : `cd mon_app && flutter pub get`.
+1. **Prépare ton app.** FlutterReady lit `pubspec.lock` et les paquets de ton cache pub, alors télécharge-les d'abord : `cd ~/apps/shop_app && flutter pub get`.
 2. **Scanne-la** avec `ready scan --online`. Le résumé en haut donne une ligne par migration et la prochaine étape. Le tableau donne un statut par plugin : ● prêt, ▲ avertissement (ça marche, à planifier), ✖ blocage (à corriger avant d'activer la migration), ? inconnu, · non concerné.
 3. **Suis le plan dans l'ordre.** Chaque étape dit quoi faire et donne les commandes. Relance `ready scan` après chaque étape, puis prouve le résultat avec `ready verify-build --platform android`.
 
@@ -295,7 +302,7 @@ Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent 
 |---|---|
 | Claude Code | lance `claude mcp add flutterready -- ready mcp` |
 | Cursor | ajoute le JSON ci-dessous dans `.cursor/mcp.json` |
-| VS Code (GitHub Copilot) | ajoute-le dans `.vscode/mcp.json`, avec `"servers"` au lieu de `"mcpServers"` |
+| VS Code (GitHub Copilot) | ajoute-le dans `.vscode/mcp.json`, avec `"servers"` au lieu de `"mcpServers"` et `"type": "stdio"` |
 | Codex CLI | ajoute `[mcp_servers.flutterready]` dans `~/.codex/config.toml` |
 | Gemini CLI | ajoute le JSON ci-dessous dans `~/.gemini/settings.json` |
 | Windsurf | ajoute le JSON ci-dessous dans `~/.codeium/windsurf/mcp_config.json` |
@@ -305,7 +312,7 @@ Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent 
 { "mcpServers": { "flutterready": { "command": "ready", "args": ["mcp"] } } }
 ```
 
-Demande ensuite : *« Migre cette app avec FlutterReady. »* L'agent scanne, suit le plan dans l'ordre, te demande avant de forker ou de remplacer un plugin, et ne s'arrête qu'avec un vrai build vert. Les configurations exactes sont dans [docs/agents.md](docs/agents.md). Pour un agent sans skills, colle [`docs/ai/AGENTS-snippet.md`](docs/ai/AGENTS-snippet.md) dans le `AGENTS.md`, le `CLAUDE.md` ou le `.cursorrules` de ton app.
+Demande ensuite : *« Migre cette app avec FlutterReady. »* Avec le skill ou le bloc à coller, l'agent scanne, suit le plan dans l'ordre, te demande avant de forker ou de remplacer un plugin, et ne s'arrête qu'avec un vrai build vert. Les configurations exactes sont dans [docs/agents.md](docs/agents.md). Pour n'importe quel agent, colle [`docs/ai/AGENTS-snippet.md`](docs/ai/AGENTS-snippet.md) dans le `AGENTS.md`, le `CLAUDE.md`, le `.cursorrules` ou le `.github/copilot-instructions.md` de ton app.
 
 ### Dans la CI
 
