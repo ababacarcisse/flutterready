@@ -45,6 +45,8 @@ irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/in
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
+**Manual download:** binaries for Linux (x86_64, aarch64), macOS (x86_64, aarch64) and Windows (x86_64), with a `SHA256SUMS` file, are on the [releases page](https://github.com/ababacarcisse/flutterready/releases). Put `ready` (`ready.exe` on Windows) in a folder on your `PATH`.
+
 Check that it works. On Windows, open a **new** terminal first, so it sees the updated `PATH`.
 
 ```sh
@@ -58,7 +60,7 @@ You should see `ready 0.2.0` or a later version. If the command is not found, or
 Go to your Flutter app, the folder that contains `pubspec.yaml`, and download its dependencies:
 
 ```sh
-cd path/to/my_app
+cd ~/apps/shop_app
 flutter pub get
 ```
 
@@ -86,7 +88,7 @@ The output has a few short sections, most important first. The excerpts below co
  FlutterReady 0.2.0 · rules 2026.12.4
 
  shop_app 1.4.0+12
- /path/to/my_app
+ ~/apps/shop_app
  Flutter >=3.35.0 (pubspec) · AGP 8.3.2 · Gradle 8.4 · iOS 12.0 · SwiftPM in Xcode: no
 ```
 
@@ -160,7 +162,7 @@ AGP9-KGP-APPLIED · AGP 9 / built-in Kotlin · blocker
 
 The plugin applies the Kotlin Gradle Plugin (kotlin-android). It builds on AGP 9 only with android.builtInKotlin=false and blocks built-in Kotlin for the whole app.
 
-Fix: Upgrade to a plugin version that removed kotlin-android. If none exists: fork it, ...
+Fix: Upgrade to a plugin version that removed kotlin-android. If none exists: fork it, remove `kotlin-android`/`org.jetbrains.kotlin.android`, replace `android { kotlinOptions { jvmTarget = ... } }` with a top-level `kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }`, then point dependency_overrides at the fork and send the change upstream.
 
 Guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
 ```
@@ -236,7 +238,7 @@ A step is **blocking** when it must be done before you switch that migration on.
                      deprecated ones).
 ```
 
-When FlutterReady can read your installed Flutter version and it is older than 3.50.2, the step says "Upgrade Flutter to 3.50.2 or later" and gives `flutter upgrade`. When it cannot read the version (here, the sample app has no `.dart_tool` folder), it asks you to check with `flutter --version`. The detail lists which Flutter release each later step needs.
+When FlutterReady can read your installed Flutter version and it is older than 3.50.2, the step says "Upgrade Flutter to 3.50.2 or later" and gives `flutter upgrade`. When it cannot read the version (here, the sample app has no `.dart_tool` folder), it asks you to check with `flutter --version`. When your Flutter is already 3.50.2 or later, there is no Flutter step. The detail lists which Flutter release each later step needs.
 
 ### Step "Packages"
 

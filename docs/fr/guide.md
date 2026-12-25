@@ -45,6 +45,8 @@ irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/in
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
+**Téléchargement manuel :** les binaires pour Linux (x86_64, aarch64), macOS (x86_64, aarch64) et Windows (x86_64), avec un fichier `SHA256SUMS`, sont sur la [page des releases](https://github.com/ababacarcisse/flutterready/releases). Mets `ready` (`ready.exe` sous Windows) dans un dossier de ton `PATH`.
+
 Vérifie que ça marche. Sous Windows, ouvre d'abord un **nouveau** terminal, pour qu'il prenne le `PATH` mis à jour.
 
 ```sh
@@ -58,7 +60,7 @@ Tu dois voir `ready 0.2.0` ou une version plus récente. Si la commande est intr
 Va dans ton app Flutter, le dossier qui contient `pubspec.yaml`, et télécharge ses dépendances :
 
 ```sh
-cd chemin/vers/mon_app
+cd ~/apps/shop_app
 flutter pub get
 ```
 
@@ -86,7 +88,7 @@ La sortie se lit en quelques sections courtes, la plus importante d'abord. Les e
  FlutterReady 0.2.0 · rules 2026.12.4
 
  shop_app 1.4.0+12
- /chemin/vers/mon_app
+ ~/apps/shop_app
  Flutter >=3.35.0 (pubspec) · AGP 8.3.2 · Gradle 8.4 · iOS 12.0 · SwiftPM in Xcode: no
 ```
 
@@ -226,7 +228,7 @@ Une étape est **bloquante** quand elle doit être faite avant d'activer la migr
                      deprecated ones).
 ```
 
-Quand FlutterReady arrive à lire ta version de Flutter installée et qu'elle est plus ancienne que 3.50.2, l'étape dit « Upgrade Flutter to 3.50.2 or later » et donne `flutter upgrade`. Quand il n'arrive pas à la lire (ici, l'app d'exemple n'a pas de dossier `.dart_tool`), il te demande de vérifier avec `flutter --version`. Le détail dit de quelle version de Flutter chaque étape suivante a besoin.
+Quand FlutterReady arrive à lire ta version de Flutter installée et qu'elle est plus ancienne que 3.50.2, l'étape dit « Upgrade Flutter to 3.50.2 or later » et donne `flutter upgrade`. Quand il n'arrive pas à la lire (ici, l'app d'exemple n'a pas de dossier `.dart_tool`), il te demande de vérifier avec `flutter --version`. Si ton Flutter est déjà en 3.50.2 ou plus, il n'y a pas d'étape Flutter. Le détail dit de quelle version de Flutter chaque étape suivante a besoin.
 
 ### Étape « Packages »
 
