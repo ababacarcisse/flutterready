@@ -219,7 +219,7 @@ jobs:
             *-linux-musl)
               info=$(file "$bin")
               echo "$info"
-              [[ "$info" =~ static(-pie)?\ linked ]] || { echo "::error::$bin is not statically linked"; exit 1; }
+              [[ "$info" =~ (static-pie|statically)\ linked ]] || { echo "::error::$bin is not statically linked"; exit 1; }
               ;;
             x86_64-apple-darwin)
               # Built on an Apple silicon runner: it runs only under Rosetta.
