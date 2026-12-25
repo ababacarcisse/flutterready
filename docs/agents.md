@@ -437,7 +437,7 @@ These fields are the same in MCP results and in the CLI JSON.
 |---|---|
 | `root` | The app itself (only in `app`). |
 | `direct_main` | Listed under `dependencies` in the app's `pubspec.yaml`. |
-| `direct_dev` | Listed under `dev_dependencies`. |
+| `direct_dev` | Listed under `dev_dependencies`. It does not ship, so it is left out unless `include_dev` is true. |
 | `direct_overridden` | Listed under `dependency_overrides`, for example a fork. |
 | `transitive` | Pulled in by another package. `via` names the app's direct dependencies that bring it. |
 | `dev_only` | Reached only through dev dependencies: it does not ship in the app. Left out unless `include_dev` is true. |
