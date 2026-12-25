@@ -1,4 +1,5 @@
-//! `ready scan`: lockfile + local packages -> ScanReport.
+//! `ready scan`: lockfile + local packages -> ScanReport. It reads files and,
+//! with `--online`, pub.dev; it never writes into the project or the pub cache.
 
 mod graph;
 
@@ -160,6 +161,8 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
+/// Scans an app: locates and analyses every shipping package, adds newer
+/// versions from the index or pub.dev when asked, and builds the plan.
 pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     let project =
         dunce::canonicalize(&opts.project).with_context(|| format!("cannot open {}", opts.project.display()))?;
@@ -376,6 +379,7 @@ fn enrich_online(packages: &mut [PackageReport], client: &Client) -> usize {
     failed
 }
 
+/// Counts packages per migration and status.
 pub fn totals(packages: &[PackageReport]) -> Totals {
     let mut per: BTreeMap<Migration, BTreeMap<Status, usize>> = BTreeMap::new();
     for m in Migration::ALL {

@@ -1,5 +1,5 @@
 //! What the views say about a report, independent of how it is drawn. Text
-//! and Markdown share these so they never disagree.
+//! and Markdown share these so they never disagree. Nothing here writes output.
 
 use super::clean;
 use crate::model::{
@@ -19,10 +19,12 @@ pub(super) fn label(m: Migration) -> &'static str {
     }
 }
 
+/// `n` and the singular or plural word: "1 step", "3 steps".
 pub(super) fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
+/// True for the report of the app itself.
 pub(super) fn is_app(p: &PackageReport) -> bool {
     p.source == SourceKind::App
 }
@@ -42,6 +44,7 @@ pub(super) fn fixed_by_upgrade(p: &PackageReport, m: Migration) -> bool {
     p.status(m) > Status::Ready && newer(p).is_some_and(|l| l.status(m) <= Status::Ready)
 }
 
+/// The app report, then every package report.
 pub(super) fn all_reports(r: &ScanReport) -> impl Iterator<Item = &PackageReport> {
     iter::once(&r.app).chain(r.packages.iter())
 }
@@ -119,6 +122,7 @@ pub(super) struct SummaryLine {
     pub parts: Vec<(String, Status)>,
 }
 
+/// The summary row of one migration: its worst status and its counts.
 pub(super) fn summary_line(r: &ScanReport, m: Migration) -> SummaryLine {
     let t = tally(r, m);
     let status = t.worst.unwrap_or(Status::NotApplicable);
@@ -229,6 +233,7 @@ pub(super) struct Material<'a> {
     pub breaks: bool,
 }
 
+/// The material_ui section, or `None` when nothing needs it.
 pub(super) fn material(r: &ScanReport) -> Option<Material<'_>> {
     let is_mui = |f: &&Finding| f.migration == Migration::MaterialUi && f.status >= Status::Warning;
     let mut app: Vec<&Finding> = r.app.findings.iter().filter(is_mui).collect();

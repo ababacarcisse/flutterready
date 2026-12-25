@@ -1,5 +1,6 @@
 //! The public index: the same analysis run on popular pub.dev plugins,
 //! written as JSON, per-package files, SVG badges and a static HTML page.
+//! It only reads pub.dev and writes the site folder; it never publishes it.
 
 use crate::lockfile::{is_valid_package_name, is_valid_version};
 use crate::model::{Migration, PackageReport, Status};
@@ -38,6 +39,7 @@ pub struct IndexFile {
 }
 
 impl IndexEntry {
+    /// The index entry of one analysed package: version, summary and rule ids.
     pub fn from_report(r: &PackageReport) -> IndexEntry {
         let mut rules: Vec<String> =
             r.findings.iter().filter(|f| f.status > Status::Ready).map(|f| f.rule.clone()).collect();
@@ -167,6 +169,7 @@ pub fn top_plugins(client: &Client, top: usize) -> Result<Vec<String>> {
     Ok(names)
 }
 
+/// What `build` produced: the index itself and the full report of each package.
 pub struct BuildResult {
     pub index: IndexFile,
     pub reports: Vec<PackageReport>,
@@ -244,6 +247,7 @@ pub fn badge(summary: &BTreeMap<Migration, Status>) -> String {
     )
 }
 
+/// Escapes text for HTML element content and attribute values.
 pub fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }

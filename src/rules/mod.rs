@@ -1,4 +1,5 @@
-//! Detection rules. Each rule reads a package's files and returns findings.
+//! Detection rules. Each rule reads a package's files through `PackageFiles`
+//! and returns findings; no rule touches the network or the disk directly.
 
 pub mod agp9;
 pub mod catalog;
@@ -15,6 +16,7 @@ use crate::pubspec::Pubspec;
 pub struct Ver(pub u32, pub u32, pub u32);
 
 impl Ver {
+    /// Parses `x`, `x.y` or `x.y.z`, ignoring quotes and any `-pre` or `+build` suffix.
     pub fn parse(s: &str) -> Option<Ver> {
         let s = s.trim().trim_matches(|c| c == '"' || c == '\'');
         let core = s.split(['-', '+']).next()?;

@@ -11,6 +11,7 @@ pub struct Script {
 }
 
 impl Script {
+    /// Strips comments and indexes lines and `{}` blocks of a build script.
     pub fn parse(src: &str) -> Script {
         let code = strip_comments(src);
         let mut line_starts = vec![0];
@@ -138,6 +139,7 @@ fn block_header(before: &str) -> String {
     lines[n.saturating_sub(2)..].join(" ").trim().to_string()
 }
 
+/// True when `s[off..off + len]` is not part of a longer identifier.
 pub fn is_word_boundary(s: &str, off: usize, len: usize) -> bool {
     let bytes = s.as_bytes();
     let before_ok = off == 0 || !is_ident(bytes[off - 1]);
@@ -149,6 +151,7 @@ fn is_ident(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b == b'$'
 }
 
+/// True when `word` appears in `s` as a whole identifier.
 pub fn has_word(s: &str, word: &str) -> bool {
     s.match_indices(word).any(|(i, _)| is_word_boundary(s, i, word.len()))
 }

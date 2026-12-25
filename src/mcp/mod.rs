@@ -1,4 +1,5 @@
-//! MCP server over stdio (`ready mcp`), for Claude Code, Cursor and others.
+//! MCP server over stdio (`ready mcp`): JSON-RPC framing, version negotiation
+//! and the read loop. What each tool does is in `mcp/tools.rs`.
 //!
 //! Speaks both the stateless 2026-07-28 revision (`server/discover`,
 //! per-request `_meta`) and the older `initialize` handshake. Messages are

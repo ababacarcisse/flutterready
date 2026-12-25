@@ -1,4 +1,6 @@
-//! Facts about the app project itself (not its dependencies).
+//! Facts about the app project itself (not its dependencies): AGP and Gradle
+//! versions, gradle.properties, deployment targets, SwiftPM integration and the
+//! app's own findings. The installed Flutter version comes from `project/sdk.rs`.
 
 mod sdk;
 
@@ -13,6 +15,8 @@ use std::path::Path;
 
 pub use sdk::{flutter_sdk_candidates, installed_flutter_version, is_valid_flutter_version, sdk_version};
 
+/// The app analysed: project facts, its own findings, and the context the
+/// package rules need (deployment targets).
 pub struct AppAnalysis {
     pub info: ProjectInfo,
     pub report: PackageReport,

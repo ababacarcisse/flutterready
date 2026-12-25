@@ -1,4 +1,5 @@
-//! Renderer tests on reports built by hand.
+//! Renderer tests on reports built by hand: layout at several widths, ASCII,
+//! color and escaping. End-to-end CLI tests live in tests/cli.rs.
 
 use super::layout::width;
 use super::*;

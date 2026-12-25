@@ -11,6 +11,7 @@ use yaml_rust2::parser::{Event, Parser};
 /// Largest YAML document accepted (pubspec.lock of big apps is ~100 KB).
 pub const MAX_YAML_BYTES: usize = 4 * 1024 * 1024;
 
+/// Loads one YAML document, refusing oversized input and anchors or aliases.
 pub fn load(text: &str) -> Result<Yaml> {
     if text.len() > MAX_YAML_BYTES {
         bail!("YAML file is too large ({} bytes, limit {})", text.len(), MAX_YAML_BYTES);
@@ -49,6 +50,7 @@ pub fn scalar_string(y: &Yaml) -> Option<String> {
     }
 }
 
+/// True for the boolean `true` or the string "true".
 pub fn is_true(y: &Yaml) -> bool {
     matches!(y, Yaml::Boolean(true)) || matches!(y.as_str(), Some("true"))
 }

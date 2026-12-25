@@ -46,6 +46,7 @@ impl Default for TextOptions {
 }
 
 impl TextOptions {
+    /// The width, clamped to `MIN_WIDTH..=MAX_WIDTH`.
     pub(crate) fn clamped_width(&self) -> usize {
         self.width.clamp(MIN_WIDTH, MAX_WIDTH)
     }

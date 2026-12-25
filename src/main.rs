@@ -1,4 +1,5 @@
-//! `ready`: the FlutterReady command line.
+//! `ready`: the FlutterReady command line. It parses arguments, picks the
+//! output look (width, color, ASCII) and writes; the work is done in the library.
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};

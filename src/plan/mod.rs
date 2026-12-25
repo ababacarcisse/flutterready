@@ -1,4 +1,5 @@
-//! Turns a scan into an ordered migration plan.
+//! Turns a scan into an ordered migration plan. It reads only the report: no
+//! file, network or Flutter call happens here.
 //!
 //! Order: Flutter itself first (every migration needs a recent SDK), then
 //! 16 KB pages (Google Play blocks updates from 1 February 2027), AGP 9 /
@@ -320,6 +321,7 @@ fn app_has(r: &ScanReport, rule: &str) -> bool {
     r.app.findings.iter().any(|f| f.rule == rule)
 }
 
+/// Builds the ordered, numbered plan for a scan report.
 pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let mut b = Builder { steps: vec![] };
 
