@@ -35,7 +35,7 @@ Then open a new terminal and check:
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.3.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
+It prints `ready` and the version, for example `ready 0.4.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
 
 ## What the installers do
 
@@ -67,7 +67,7 @@ The installers read environment variables. All are optional.
 
 | Variable | install.sh | install.ps1 | Meaning |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.3.0` or `v0.3.0`. Default: the latest release. |
+| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.4.0` or `v0.4.0`. Default: the latest release. |
 | `FLUTTERREADY_INSTALL_DIR` | yes | yes | Where to put the binary. Default: `~/.local/bin` or `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | yes | no | Skips the SHA-256 check, with a loud warning. Only for systems with neither `sha256sum` nor `shasum`. Avoid it. |
 | `FLUTTERREADY_DOWNLOAD_URL` | yes | yes | For testing the installers only: a base URL that holds the archives and `SHA256SUMS`. Needs `FLUTTERREADY_VERSION`. |
@@ -75,7 +75,7 @@ The installers read environment variables. All are optional.
 Pin a version on macOS or Linux. The variables go after the `|`, on the `sh` side:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 ```
 
 Install somewhere else:
@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 On Windows, set the variables first, in the same window:
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.3.0'
+$env:FLUTTERREADY_VERSION = 'v0.4.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -113,7 +113,7 @@ The installers never ask a question. They exit with a non-zero code on any failu
 For repeatable results, pin the version and call the binary by its full path. You do not need to wait for a new shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -122,7 +122,7 @@ In GitHub Actions, also add the directory to `PATH` for the next steps:
 ```yaml
 - name: Install FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -139,30 +139,30 @@ On a Windows runner, use `shell: pwsh` and add `%LOCALAPPDATA%\Programs\flutterr
 Linux (replace the version and the target with yours):
 
 ```sh
-grep ' ready-0.3.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.3.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS:
 
 ```sh
-grep ' ready-0.3.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.3.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$zip = 'ready-0.3.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-The check prints `True` when the file is intact. Then move `ready-0.3.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
+The check prints `True` when the file is intact. Then move `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
 
 Each archive holds one folder with the binary, `LICENSE`, `NOTICE` and `README.md`.
 
@@ -176,7 +176,7 @@ You need Rust 1.88 or later ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Add `--tag v0.3.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
+Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
 ## Upgrade
 
@@ -252,7 +252,7 @@ Ouvre ensuite un nouveau terminal et vérifie :
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.3.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
+La commande affiche `ready` et la version, par exemple `ready 0.4.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
 
 ### Ce que font les scripts
 
@@ -284,7 +284,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 
 | Variable | install.sh | install.ps1 | Rôle |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.3.0` ou `v0.3.0`. Par défaut : la dernière release. |
+| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.4.0` ou `v0.4.0`. Par défaut : la dernière release. |
 | `FLUTTERREADY_INSTALL_DIR` | oui | oui | Dossier du binaire. Par défaut : `~/.local/bin` ou `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | oui | non | Saute la vérification SHA-256, avec un gros avertissement. Seulement pour un système sans `sha256sum` ni `shasum`. À éviter. |
 | `FLUTTERREADY_DOWNLOAD_URL` | oui | oui | Pour tester les scripts uniquement : une URL qui contient les archives et `SHA256SUMS`. Demande `FLUTTERREADY_VERSION`. |
@@ -292,7 +292,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 Fixer une version sur macOS ou Linux. Les variables se placent après le `|`, du côté de `sh` :
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 ```
 
 Installer ailleurs :
@@ -304,7 +304,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 Sur Windows, définis les variables d'abord, dans la même fenêtre :
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.3.0'
+$env:FLUTTERREADY_VERSION = 'v0.4.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -330,7 +330,7 @@ Les scripts ne posent jamais de question. Ils sortent avec un code non nul à la
 Pour un résultat reproductible, fixe la version et appelle le binaire par son chemin complet. Pas besoin d'attendre un nouveau shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -339,7 +339,7 @@ Dans GitHub Actions, ajoute aussi le dossier au `PATH` pour les étapes suivante
 ```yaml
 - name: Installer FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -356,30 +356,30 @@ Sur un runner Windows, utilise `shell: pwsh` et ajoute `%LOCALAPPDATA%\Programs\
 Linux (remplace la version et la cible par les tiennes) :
 
 ```sh
-grep ' ready-0.3.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.3.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS :
 
 ```sh
-grep ' ready-0.3.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.3.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell) :
 
 ```powershell
-$zip = 'ready-0.3.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.3.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
+La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
 
 Chaque archive contient un seul dossier avec le binaire, `LICENSE`, `NOTICE` et `README.md`.
 
@@ -393,7 +393,7 @@ Il te faut Rust 1.88 ou plus récent ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Ajoute `--tag v0.3.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
+Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
 ### Mettre à jour
 
