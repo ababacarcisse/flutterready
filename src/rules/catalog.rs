@@ -298,7 +298,7 @@ mod coverage {
             include_str!("swiftpm.rs"),
             include_str!("material.rs"),
             include_str!("pagesize.rs"),
-            include_str!("../project.rs"),
+            include_str!("../project/mod.rs"),
         ];
         for src in sources {
             for piece in src.split('"').skip(1).step_by(2) {
