@@ -9,26 +9,103 @@
     "swift_pm_disabled_in_pubspec": true
   },
   "expected": {
-    "APP-KGP-APPLIED": ["app"],
-    "APP-AGP-BELOW-8-5-1": ["app"],
-    "APP-AGP-BELOW-9": ["app"],
-    "APP-SPM-DISABLED": ["app"],
-    "MUI-LEGACY-IMPORT": ["app", "flutter_screenutil", "flutter_inappwebview"],
-    "MUI-LEGACY-EXPORT": ["app", "flutter_neumorphic_plus"],
-    "16K-UNALIGNED-SO": ["isar_flutter_libs"],
-    "16K-OLD-NDK": ["whisper_flutter_new"],
-    "16K-SOURCE-BUILD": ["jni"],
-    "16K-READY": ["url_launcher_android", "shared_preferences_android"],
-    "AGP9-KGP-APPLIED": ["flutter_tts", "in_app_review"],
-    "AGP9-KGP-CONDITIONAL": ["wakelock_plus"],
-    "AGP9-KGP-GUARDED": ["mobile_scanner"],
-    "AGP9-NAMESPACE-MISSING": ["uni_links", "isar_flutter_libs"],
-    "AGP9-READY": ["url_launcher_android", "fluttertoast"],
-    "SPM-MISSING": ["flutter_tts", "uni_links", "isar_flutter_libs", "flutter_inappwebview_ios", "flutter_inappwebview_macos", "whisper_flutter_new"],
-    "SPM-MIN-ABOVE-APP": ["firebase_core", "workmanager_apple"],
-    "SPM-PACKAGE-SWIFT": ["url_launcher_ios", "shared_preferences_foundation", "in_app_review"],
-    "SPM-NO-FLUTTERFRAMEWORK": ["url_launcher_ios", "in_app_review"],
-    "MUI-MIGRATED": ["fluttertoast"]
+    "APP-KGP-APPLIED": [
+      "app"
+    ],
+    "APP-AGP-BELOW-8-5-1": [
+      "app"
+    ],
+    "APP-AGP-BELOW-FLUTTER-MIN": [
+      "app"
+    ],
+    "APP-GRADLE-BELOW-FLUTTER-MIN": [
+      "app"
+    ],
+    "APP-KGP-BELOW-FLUTTER-MIN": [
+      "app"
+    ],
+    "APP-UISCENE-MANUAL": [
+      "app"
+    ],
+    "APP-UISCENE-ROOT-VIEW-CONTROLLER": [
+      "app"
+    ],
+    "APP-SPM-DISABLED": [
+      "app"
+    ],
+    "MUI-LEGACY-IMPORT": [
+      "app",
+      "flutter_screenutil",
+      "flutter_inappwebview"
+    ],
+    "MUI-LEGACY-EXPORT": [
+      "app",
+      "flutter_neumorphic_plus"
+    ],
+    "16K-UNALIGNED-SO": [
+      "isar_flutter_libs"
+    ],
+    "16K-OLD-NDK": [
+      "whisper_flutter_new"
+    ],
+    "16K-SOURCE-BUILD": [
+      "jni"
+    ],
+    "16K-READY": [
+      "url_launcher_android",
+      "shared_preferences_android"
+    ],
+    "AGP9-KGP-APPLIED": [
+      "flutter_tts",
+      "in_app_review"
+    ],
+    "AGP9-KGP-CONDITIONAL": [
+      "wakelock_plus"
+    ],
+    "AGP9-KGP-GUARDED": [
+      "mobile_scanner"
+    ],
+    "AGP9-NAMESPACE-MISSING": [
+      "uni_links",
+      "isar_flutter_libs"
+    ],
+    "AGP9-READY": [
+      "url_launcher_android",
+      "fluttertoast"
+    ],
+    "SPM-MISSING": [
+      "flutter_tts",
+      "uni_links",
+      "isar_flutter_libs",
+      "flutter_inappwebview_ios",
+      "flutter_inappwebview_macos",
+      "whisper_flutter_new"
+    ],
+    "SPM-MIN-ABOVE-APP": [
+      "firebase_core",
+      "workmanager_apple"
+    ],
+    "SPM-PACKAGE-SWIFT": [
+      "url_launcher_ios",
+      "shared_preferences_foundation",
+      "in_app_review"
+    ],
+    "SPM-NO-FLUTTERFRAMEWORK": [
+      "url_launcher_ios",
+      "in_app_review"
+    ],
+    "MUI-MIGRATED": [
+      "fluttertoast"
+    ],
+    "UISCENE-APP-DELEGATE-ONLY": [
+      "uni_links"
+    ],
+    "UISCENE-DELEGATE-WINDOW": [
+      "flutter_inappwebview_ios"
+    ],
+    "UISCENE-LAUNCH-API": [
+      "workmanager_apple"
+    ]
   },
   "no_blockers": [
     "url_launcher_android",
@@ -39,10 +116,6 @@
     "mobile_scanner"
   ],
   "pending": {
-    "about": "Rules still being written. expect.py reports them but never fails on them. When a rule ships and fires here, move its entry to \"expected\" with its final id. A trailing * matches any id with that prefix.",
-    "APP-UISCENE-*": ["app"],
-    "UISCENE-*": ["uni_links", "flutter_inappwebview_ios", "workmanager_apple"],
-    "APP-AGP-BELOW-FLUTTER-MIN": ["app"],
-    "APP-GRADLE-BELOW-FLUTTER-MIN": ["app"]
+    "about": "Rules still being written. expect.py reports them but never fails on them. When a rule ships and fires here, move its entry to \"expected\" with its final id. A trailing * matches any id with that prefix."
   }
 }

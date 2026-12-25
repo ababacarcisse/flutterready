@@ -25,13 +25,13 @@ In CI: `.github/workflows/testbed.yml`, on every push to the `test-app` branch, 
 
 | Setting | File | Rules |
 |---|---|---|
-| AGP 8.3.2 | `android/settings.gradle.kts` | `APP-AGP-BELOW-8-5-1`, `APP-AGP-BELOW-9`, pending `APP-AGP-BELOW-FLUTTER-MIN` |
-| Gradle 8.14 | `android/gradle/wrapper/gradle-wrapper.properties` | pending `APP-GRADLE-BELOW-FLUTTER-MIN` |
-| Kotlin Gradle Plugin 2.1.0 | `android/settings.gradle.kts` | none yet (Flutter 3.50 wants 2.4.10) |
+| AGP 8.3.2 | `android/settings.gradle.kts` | `APP-AGP-BELOW-8-5-1`, `APP-AGP-BELOW-FLUTTER-MIN` |
+| Gradle 8.14 | `android/gradle/wrapper/gradle-wrapper.properties` | `APP-GRADLE-BELOW-FLUTTER-MIN` |
+| Kotlin Gradle Plugin 2.1.0 | `android/settings.gradle.kts` | `APP-KGP-BELOW-FLUTTER-MIN` (warning) |
 | `kotlin-android` and `kotlinOptions` in the app module | `android/app/build.gradle.kts` | `APP-KGP-APPLIED` |
 | `enable-swift-package-manager: false` | `pubspec.yaml` | `APP-SPM-DISABLED` |
 | iOS 13.0 | `ios/Runner.xcodeproj/project.pbxproj`, `ios/Podfile` | `SPM-MIN-ABOVE-APP` on plugins that need more |
-| No `UIApplicationSceneManifest`, an AppDelegate that reads `window` and sets up a method channel | `ios/Runner/Info.plist`, `ios/Runner/AppDelegate.swift` | pending `APP-UISCENE-*` |
+| No `UIApplicationSceneManifest`, an AppDelegate that reads `window` and sets up a method channel | `ios/Runner/Info.plist`, `ios/Runner/AppDelegate.swift` | `APP-UISCENE-MANUAL`, `APP-UISCENE-ROOT-VIEW-CONTROLLER` |
 | Imports of `material.dart` and `cupertino.dart`, one re-export | `lib/main.dart`, `lib/src/ui.dart` | `MUI-LEGACY-IMPORT`, `MUI-LEGACY-EXPORT` |
 
 ## What each dependency triggers
@@ -42,10 +42,10 @@ Checked by reading the package sources from pub.dev (the versions in brackets) a
 |---|---|
 | `flutter_tts` (4.2.5) | `AGP9-KGP-APPLIED`, `SPM-MISSING` |
 | `in_app_review` (2.0.12) | `AGP9-KGP-APPLIED`, `SPM-PACKAGE-SWIFT`, `SPM-NO-FLUTTERFRAMEWORK` |
-| `uni_links` (0.5.1, discontinued) | `AGP9-NAMESPACE-MISSING`, `SPM-MISSING`, pending `UISCENE-*` (app-delegate callbacks only) |
+| `uni_links` (0.5.1, discontinued) | `AGP9-NAMESPACE-MISSING`, `SPM-MISSING`, `UISCENE-APP-DELEGATE-ONLY` |
 | `isar_flutter_libs` (3.1.0+1) | `16K-UNALIGNED-SO` (libisar.so aligned to 4 KB), `AGP9-NAMESPACE-MISSING`, `SPM-MISSING` |
-| `flutter_inappwebview` (6.1.5) | `MUI-LEGACY-IMPORT`; `flutter_inappwebview_ios` and `_macos`: `SPM-MISSING`; `_ios`: pending `UISCENE-*` (reads `UIApplication.shared.delegate?.window`) |
-| `workmanager` (0.10.11) | `workmanager_apple`: `SPM-MIN-ABOVE-APP` (iOS 14.0), pending `UISCENE-*` (apps must call `registerLaunchHandlers()`) |
+| `flutter_inappwebview` (6.1.5) | `MUI-LEGACY-IMPORT`; `flutter_inappwebview_ios` and `_macos`: `SPM-MISSING`; `_ios`: `UISCENE-DELEGATE-WINDOW` (reads `UIApplication.shared.delegate?.window`) |
+| `workmanager` (0.10.11) | `workmanager_apple`: `SPM-MIN-ABOVE-APP` (iOS 14.0), `UISCENE-LAUNCH-API` (apps must call `registerLaunchHandlers()`) |
 | `firebase_core` (5.3.0) | `SPM-MIN-ABOVE-APP` (iOS 15.0) |
 | `flutter_screenutil` (5.9.3) | `MUI-LEGACY-IMPORT` |
 | `flutter_neumorphic_plus` (3.5.0) | `MUI-LEGACY-EXPORT` |
