@@ -1,9 +1,14 @@
 # Builds the release binaries, publishes them on GitHub Releases, then checks
 # that the one-line installers install them.
 #
-# Start it by pushing a tag that matches Cargo.toml's version:
-#   git tag -a v0.2.0 -m "FlutterReady 0.2.0" && git push origin v0.2.0
-# or re-run it for an existing tag from the Actions tab (Run workflow, tag).
+# It starts in three ways:
+#   - automatically, on a push to main whose Cargo.toml version has no tag yet:
+#     the workflow tests, builds, then creates the tag vX.Y.Z on that commit
+#     and the release in one go (nobody has to push a tag);
+#   - by pushing a tag that matches Cargo.toml's version:
+#     git tag -a v0.2.0 -m "FlutterReady 0.2.0" && git push origin v0.2.0
+#   - by re-running it for an existing tag from the Actions tab (Run workflow, tag).
+# A push to main whose version is already tagged stops after the first job.
 # Every step is described in RELEASING.md.
 #
 # Archive names come from scripts/package.sh only; the installers
@@ -12,6 +17,7 @@
 name: Release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -24,15 +30,13 @@ on:
 permissions:
   contents: read
 
-# One run per tag at a time; a second run waits instead of racing the upload.
+# One release run at a time; a second run waits instead of racing the upload,
+# then finds the tag or the release already there.
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 env:
-  # The tag being released. Always used through $TAG in scripts, never
-  # pasted into them, so a strange tag name cannot inject shell code.
-  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
   CARGO_TERM_COLOR: always
 
 defaults:
@@ -42,26 +46,70 @@ defaults:
 
 jobs:
   prepare:
-    name: check the tag
+    # Decides what to release. Outputs:
+    #   release  true when the other jobs must run
+    #   tag      the tag to release (vX.Y.Z), always used through $TAG in
+    #            scripts, never pasted into them, so a strange tag cannot
+    #            inject shell code
+    #   ref      what to check out: the tag, or the main commit to tag
+    #   new_tag  true when the publish job must create the tag
+    name: decide what to release
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      release: ${{ steps.final.outputs.release }}
+      tag: ${{ steps.final.outputs.tag }}
+      ref: ${{ steps.decide.outputs.ref }}
+      new_tag: ${{ steps.decide.outputs.new_tag }}
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          case "$EVENT/$REF_TYPE" in
+            workflow_dispatch/*) tag="$INPUT_TAG"; ref="refs/tags/$INPUT_TAG"; new_tag=false ;;
+            push/tag) tag="$REF_NAME"; ref="refs/tags/$REF_NAME"; new_tag=false ;;
+            push/branch) tag=""; ref="$GITHUB_SHA"; new_tag=true ;;
+            *) echo "::error::unexpected event $EVENT/$REF_TYPE"; exit 1 ;;
+          esac
+          {
+            echo "tag=$tag"
+            echo "ref=$ref"
+            echo "new_tag=$new_tag"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ steps.decide.outputs.ref }}
           persist-credentials: false
 
-      - name: Check that the tag matches Cargo.toml
+      - name: Read the version and check the tag
         id: version
+        env:
+          TAG: ${{ steps.decide.outputs.tag }}
+          NEW_TAG: ${{ steps.decide.outputs.new_tag }}
         run: |
+          version=$(sh scripts/package.sh version)
+          if [ "$NEW_TAG" = true ]; then
+            TAG="v$version"
+            # Already released: nothing to do for this push to main.
+            if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" >/dev/null; then
+              echo "$TAG already exists: nothing to release"
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          fi
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::tag '$TAG' is not of the form vX.Y.Z or vX.Y.Z-suffix"
             exit 1
           fi
-          version=$(sh scripts/package.sh version)
           if [ "$TAG" != "v$version" ]; then
             echo "::error::tag $TAG does not match the version in Cargo.toml ($version). Bump Cargo.toml or tag v$version."
             exit 1
@@ -71,18 +119,52 @@ jobs:
             *-*) prerelease=true ;;
             *) prerelease=false ;;
           esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-          echo "Releasing FlutterReady $version (pre-release: $prerelease)"
+          {
+            echo "release=true"
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing FlutterReady $version as $TAG (pre-release: $prerelease, new tag: $NEW_TAG)"
+
+      - name: Final outputs
+        id: final
+        # The tag of a push to main is only known after reading Cargo.toml.
+        env:
+          DECIDED_TAG: ${{ steps.decide.outputs.tag }}
+          VERSION_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          echo "tag=${VERSION_TAG:-$DECIDED_TAG}" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
 
       - name: Preview the release notes
         # Warns (as annotations) when CHANGELOG.md has no section for this
         # version or its heading still says "unreleased". Never fails.
+        if: steps.version.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.final.outputs.tag }}
         run: python3 -I scripts/changelog_section.py "$TAG" CHANGELOG.md
+
+  test:
+    # The release builds only from code that passes the tests, even when the
+    # CI workflow of the same push has not finished yet.
+    name: test before releasing
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
 
   build:
     name: build (${{ matrix.target }})
-    needs: prepare
+    needs: [prepare, test]
+    if: needs.prepare.outputs.release == 'true'
     strategy:
       fail-fast: true
       matrix:
@@ -100,6 +182,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
       VERSION: ${{ needs.prepare.outputs.version }}
       TARGET: ${{ matrix.target }}
       # Oldest macOS the binaries run on, for Rust and for ring's C code alike.
@@ -107,7 +190,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.ref }}
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@stable
@@ -166,11 +249,15 @@ jobs:
   publish:
     name: publish the GitHub release
     needs: [prepare, build]
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      NEW_TAG: ${{ needs.prepare.outputs.new_tag }}
+      TARGET_SHA: ${{ needs.prepare.outputs.ref }}
       VERSION: ${{ needs.prepare.outputs.version }}
       PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
       GH_TOKEN: ${{ github.token }}
@@ -178,7 +265,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.ref }}
           persist-credentials: false
 
       - uses: actions/download-artifact@v4
@@ -240,8 +327,15 @@ jobs:
           else
             # gh uploads the files to a draft and publishes it only once they
             # are all there, so the installers never see a half-made release.
+            if [ "$NEW_TAG" = true ]; then
+              # Push to main: the release creates the tag on the tested commit.
+              # A tag made with the workflow token starts no other workflow.
+              target="--target $TARGET_SHA"
+            else
+              target="--verify-tag"
+            fi
             # shellcheck disable=SC2086
-            gh release create "$TAG" dist/* extra/flutterready.rb --verify-tag \
+            gh release create "$TAG" dist/* extra/flutterready.rb $target \
               --title "FlutterReady $VERSION" --notes-file extra/notes.md $flags
           fi
 
@@ -265,6 +359,7 @@ jobs:
     # copy), so tag releases from main.
     name: verify (${{ matrix.os }})
     needs: [prepare, publish]
+    if: needs.prepare.outputs.release == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -274,6 +369,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
       VERSION: ${{ needs.prepare.outputs.version }}
       PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
       INSTALL_SH: https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh

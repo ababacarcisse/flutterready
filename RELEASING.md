@@ -56,9 +56,11 @@ Replace `0.3.0` with the new version. Work on an up-to-date `main`.
    git push origin main
    ```
 
-   Wait for CI to pass on that commit.
+   That push is enough. The release workflow sees that `Cargo.toml` has a version with no tag yet, runs the tests, builds the binaries, then creates the tag `v0.3.0` on that commit and publishes the release. You can do this from the GitHub web or mobile app too: edit `Cargo.toml`, `Cargo.lock` and `CHANGELOG.md`, and commit to `main`.
 
-5. **Tag and push the tag.** The tag must be `v` plus the exact `Cargo.toml` version, or the workflow stops at once.
+   A push to `main` whose version is already tagged releases nothing: the workflow stops after its first job.
+
+5. **Or tag by hand**, if you prefer to choose the commit yourself. The tag must be `v` plus the exact `Cargo.toml` version, or the workflow stops at once.
 
    ```sh
    git tag -a v0.3.0 -m "FlutterReady 0.3.0"
@@ -69,8 +71,9 @@ Replace `0.3.0` with the new version. Work on an up-to-date `main`.
 
 ## What the workflow does
 
-1. **check the tag** (`prepare`): the tag looks like `vX.Y.Z` and matches `Cargo.toml`. It also previews the release notes and shows a warning on the run if the changelog section is missing.
-2. **build** (five jobs in parallel): `cargo build --release --locked --target <target>` on
+1. **decide what to release** (`prepare`): on a push to `main`, the tag is `v` plus the `Cargo.toml` version, and the run stops here if that tag exists. On a tag push or a manual run, the tag must look like `vX.Y.Z` and match `Cargo.toml`. It also previews the release notes and shows a warning on the run if the changelog section is missing.
+2. **test** (`test`): `cargo test --locked`, so nothing is released from code that fails its tests.
+3. **build** (five jobs in parallel): `cargo build --release --locked --target <target>` on
 
    | Target | Runner |
    |---|---|
@@ -81,8 +84,8 @@ Replace `0.3.0` with the new version. Work on an up-to-date `main`.
    | `x86_64-pc-windows-msvc` | `windows-latest` |
 
    Each job runs `ready --version` and `ready explain AGP9-KGP-APPLIED` on the binary it built (the x86_64 macOS binary only if Rosetta is there), checks that Linux binaries are static, and packages the archive with `scripts/package.sh`.
-3. **publish the GitHub release** (`publish`, the only job allowed to write): checks that the five archives are there, writes `SHA256SUMS`, the Homebrew formula and the notes (changelog section plus install commands), then runs `gh release create`. The release is marked latest unless it is a pre-release. If the release already exists (a re-run), it replaces the files and the notes instead.
-4. **verify** (after publishing): on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, `macos-15-intel` and `windows-latest`, runs the real one-line installers from `main`, pinned to the tag, and checks that `ready --version` prints the new version. It also installs the latest release without a pin, installs on Alpine (BusyBox, no curl), and on Windows runs both PowerShell 7 and Windows PowerShell 5.1.
+4. **publish the GitHub release** (`publish`, the only job allowed to write): checks that the five archives are there, writes `SHA256SUMS`, the Homebrew formula and the notes (changelog section plus install commands), then runs `gh release create`. On a push to `main` this also creates the tag on the tested commit; a tag made by the workflow starts no other run. The release is marked latest unless it is a pre-release. If the release already exists (a re-run), it replaces the files and the notes instead.
+5. **verify** (after publishing): on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, `macos-15-intel` and `windows-latest`, runs the real one-line installers from `main`, pinned to the tag, and checks that `ready --version` prints the new version. It also installs the latest release without a pin, installs on Alpine (BusyBox, no curl), and on Windows runs both PowerShell 7 and Windows PowerShell 5.1.
 
 ## Check the release
 
