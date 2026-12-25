@@ -206,45 +206,55 @@ fn write_file(path: &Path, data: &[u8]) -> Result<()> {
     std::fs::write(path, data).with_context(|| format!("cannot write {}", path.display()))
 }
 
-/// Writes index.json, packages/*.json, badges/*.svg and index.html into `out`.
-pub fn write_site(result: &BuildResult, out: &Path) -> Result<()> {
+/// Writes index.json, index.html, and for each package packages/<name>.json,
+/// packages/<name>.html and badges/<name>.svg into `out`. `site_url` is where
+/// the site will be served, used in the badge snippet of each package page.
+pub fn write_site(result: &BuildResult, out: &Path, site_url: &str) -> Result<()> {
+    let site_url = crate::badge::normalize_index_url(site_url)?;
     write_file(&out.join("index.json"), &serde_json::to_vec_pretty(&result.index)?)?;
     for r in &result.reports {
         // Names were validated, so they are safe as file names.
         if !is_valid_package_name(&r.name) {
             continue;
         }
-        write_file(&out.join("packages").join(format!("{}.json", r.name)), &serde_json::to_vec_pretty(r)?)?;
-        write_file(&out.join("badges").join(format!("{}.svg", r.name)), badge(&r.summary).as_bytes())?;
+        let packages = out.join("packages");
+        write_file(&packages.join(format!("{}.json", r.name)), &serde_json::to_vec_pretty(r)?)?;
+        write_file(&packages.join(format!("{}.html", r.name)), package_html(r, &result.index, &site_url).as_bytes())?;
+        write_file(&out.join("badges").join(format!("{}.svg", r.name)), crate::badge::svg(&r.summary).as_bytes())?;
     }
     write_file(&out.join("index.html"), html(&result.index).as_bytes())?;
     Ok(())
 }
 
-fn badge_value(summary: &BTreeMap<Migration, Status>) -> (String, &'static str) {
-    let blockers = summary.values().filter(|s| **s == Status::Blocker).count();
-    let warnings = summary.values().filter(|s| **s == Status::Warning).count();
-    if blockers > 0 {
-        (format!("{blockers} blocker{}", if blockers > 1 { "s" } else { "" }), "#c62828")
-    } else if warnings > 0 {
-        (format!("{warnings} warning{}", if warnings > 1 { "s" } else { "" }), "#e65100")
-    } else {
-        ("ready".into(), "#2e7d32")
+/// Largest package list file accepted by [`read_package_list`].
+const MAX_PACKAGE_LIST: u64 = 1024 * 1024;
+
+/// Parses a package list: one name per line, `#` starts a comment, blank
+/// lines are skipped, duplicates are dropped. Any invalid name is an error
+/// that gives its line number.
+pub fn parse_package_list(text: &str) -> Result<Vec<String>> {
+    let mut names: Vec<String> = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let name = line.split('#').next().unwrap_or("").trim();
+        if name.is_empty() {
+            continue;
+        }
+        crate::badge::check_package_name(name).with_context(|| format!("line {}", i + 1))?;
+        if !names.iter().any(|n| n == name) {
+            names.push(name.to_string());
+        }
     }
+    Ok(names)
 }
 
-/// A shields-style SVG badge: "flutter ready | ready".
-pub fn badge(summary: &BTreeMap<Migration, Status>) -> String {
-    let (value, color) = badge_value(summary);
-    let label = "flutter ready";
-    let lw = 10 + label.len() * 7;
-    let vw = 10 + value.len() * 7;
-    let w = lw + vw;
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" role="img" aria-label="{label}: {value}"><title>{label}: {value}</title><rect width="{lw}" height="20" fill="#555"/><rect x="{lw}" width="{vw}" height="20" fill="{color}"/><g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="{lx}" y="14">{label}</text><text x="{vx}" y="14">{value}</text></g></svg>"##,
-        lx = lw / 2,
-        vx = lw + vw / 2,
-    )
+/// Reads and parses a package list file (see [`parse_package_list`]).
+pub fn read_package_list(path: &Path) -> Result<Vec<String>> {
+    let meta = std::fs::metadata(path).with_context(|| format!("cannot read {}", path.display()))?;
+    if meta.len() > MAX_PACKAGE_LIST {
+        bail!("{} is too large for a package list", path.display());
+    }
+    let text = std::fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
+    parse_package_list(&text).with_context(|| format!("invalid package list {}", path.display()))
 }
 
 /// Escapes text for HTML element content and attribute values.
@@ -269,7 +279,7 @@ pub fn html(idx: &IndexFile) -> String {
         let name = html_escape(&e.name);
         let _ = write!(
             rows,
-            "<tr><td><a href=\"https://pub.dev/packages/{name}\" rel=\"noopener\">{name}</a></td><td>{}</td>",
+            "<tr id=\"{name}\"><td><a href=\"packages/{name}.html\">{name}</a> <a class=pub href=\"https://pub.dev/packages/{name}\" rel=\"noopener\">pub.dev</a></td><td>{}</td>",
             html_escape(&e.version)
         );
         for m in Migration::ALL {
@@ -298,12 +308,13 @@ pub fn html(idx: &IndexFile) -> String {
 <style>
 body{{font-family:system-ui,sans-serif;margin:2rem;color:#1b1b1b}}table{{border-collapse:collapse;width:100%}}
 th,td{{border-bottom:1px solid #ddd;padding:.35rem .5rem;text-align:left;font-size:.9rem}}th{{position:sticky;top:0;background:#fafafa}}
-.ok{{color:#2e7d32}}.warn{{color:#e65100}}.bad{{color:#c62828;font-weight:600}}.na{{color:#999}}.unk{{color:#6a1b9a}}.rules{{font-family:monospace;font-size:.75rem;color:#555}}
-input{{padding:.4rem;width:20rem;margin:1rem 0}}
+.ok{{color:#2e7d32}}.warn{{color:#b45309}}.bad{{color:#c62828;font-weight:600}}.na{{color:#999}}.unk{{color:#6a1b9a}}.rules{{font-family:monospace;font-size:.75rem;color:#555}}
+input{{padding:.4rem;width:20rem;margin:1rem 0}}tr:target{{background:#fff8e1}}.pub{{font-size:.75rem;color:#555}}
 </style></head><body>
 <h1>FlutterReady index</h1>
 <p>Static readiness of popular Flutter plugins for the 2026-2027 migrations. Generated {gen} with FlutterReady {tv} (rules {rv}). {n} packages. Static analysis of published archives: confirm with a real build.</p>
 <ul>{counts}</ul>
+<p>Maintain a plugin? Run <code>ready badge your_plugin</code> to get a README badge that links to its report page. <a href="https://github.com/ababacarcisse/flutterready#add-the-badge-to-your-plugin" rel="noopener">How it works</a>.</p>
 <input id=q placeholder="Filter packages" aria-label="Filter packages">
 <table><thead><tr><th>Package</th><th>Version</th>{head}<th>Rules</th></tr></thead><tbody id=rows>
 {rows}</tbody></table>
@@ -316,6 +327,88 @@ document.getElementById('q').addEventListener('input',function(e){{var q=e.targe
         tv = html_escape(&idx.tool_version),
         rv = html_escape(&idx.rules_version),
         n = idx.packages.len(),
+    )
+}
+
+/// The report page of one package, where its badge links: status per
+/// migration, the rules that are not ready, and the badge snippet. Static and
+/// self-contained; every value from the analysis is escaped.
+pub fn package_html(r: &PackageReport, idx: &IndexFile, site_url: &str) -> String {
+    let name = html_escape(&r.name);
+    let mut statuses = String::new();
+    for m in Migration::ALL {
+        let _ = write!(statuses, "<tr><th scope=row>{}</th>", html_escape(m.title()));
+        statuses.push_str(match r.status(m) {
+            Status::NotApplicable => "<td class=na>not concerned</td>",
+            s => cell(s),
+        });
+        statuses.push_str("</tr>\n");
+    }
+    let mut findings = String::new();
+    let mut shown: Vec<&crate::model::Finding> = r.findings.iter().filter(|f| f.status > Status::Ready).collect();
+    shown.sort_by(|a, b| b.status.cmp(&a.status).then_with(|| a.rule.cmp(&b.rule)));
+    for f in &shown {
+        let rule = html_escape(&f.rule);
+        let rule = match crate::rules::catalog::find(&f.rule) {
+            Some(doc) => format!("<a href=\"{}\" rel=\"noopener\"><code>{rule}</code></a>", html_escape(doc.docs)),
+            None => format!("<code>{rule}</code>"),
+        };
+        let _ = write!(
+            findings,
+            "<li><span class={}>{}</span> {rule} · {}: {}",
+            match f.status {
+                Status::Blocker => "bad",
+                Status::Warning => "warn",
+                _ => "unk",
+            },
+            html_escape(f.status.label()),
+            html_escape(f.migration.title()),
+            html_escape(&f.title)
+        );
+        if !f.detail.is_empty() {
+            let _ = write!(findings, "<br><small>{}</small>", html_escape(&f.detail));
+        }
+        findings.push_str("</li>\n");
+    }
+    let findings = if findings.is_empty() {
+        "<p class=ok>Nothing to migrate: this version is ready for every migration FlutterReady checks.</p>".to_string()
+    } else {
+        format!("<ul>\n{findings}</ul>")
+    };
+    let snippet = match crate::badge::snippets(&r.name, site_url) {
+        Ok(s) => format!(
+            "<h2>Add this badge to your README</h2>\n<pre>{}</pre>\n<p>Or run <code>ready badge {name}</code>. The badge is rebuilt every night.</p>",
+            html_escape(&s.markdown)
+        ),
+        Err(_) => String::new(),
+    };
+    format!(
+        r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<title>{name} {version} · FlutterReady</title>
+<style>
+body{{font-family:system-ui,sans-serif;margin:2rem auto;max-width:48rem;padding:0 1rem;color:#1b1b1b}}table{{border-collapse:collapse}}
+th,td{{border-bottom:1px solid #ddd;padding:.35rem .75rem;text-align:left}}li{{margin:.4rem 0}}
+pre{{background:#f6f8fa;padding:.75rem;overflow-x:auto;white-space:pre-wrap;word-break:break-all}}
+.ok{{color:#2e7d32}}.warn{{color:#b45309}}.bad{{color:#c62828;font-weight:600}}.na{{color:#999}}.unk{{color:#6a1b9a}}
+</style></head><body>
+<p><a href="../index.html#{name}">FlutterReady index</a></p>
+<h1>{name} <small>{version}</small></h1>
+<p><img src="../badges/{name}.svg" alt="FlutterReady status of {name}"></p>
+<p>Static readiness of the latest version of <a href="https://pub.dev/packages/{name}" rel="noopener">{name}</a> on pub.dev for the 2026-2027 Flutter migrations. Static analysis of the published archive: confirm with a real build.</p>
+<table><tbody>
+{statuses}</tbody></table>
+<h2>What to fix</h2>
+{findings}
+{snippet}
+<p><small>Generated {gen} with FlutterReady {tv} (rules {rv}). <a href="{name}.json">JSON report</a>. Check it yourself: <code>ready check {name}</code>.</small></p>
+</body></html>
+"#,
+        version = html_escape(&r.version),
+        gen = html_escape(&idx.generated_at),
+        tv = html_escape(&idx.tool_version),
+        rv = html_escape(&idx.rules_version),
     )
 }
 
@@ -332,14 +425,6 @@ mod tests {
     }
 
     #[test]
-    fn badge_colors() {
-        let mut s: BTreeMap<Migration, Status> = Migration::ALL.iter().map(|&m| (m, Status::Ready)).collect();
-        assert!(badge(&s).contains("ready"));
-        s.insert(Migration::Agp9, Status::Blocker);
-        assert!(badge(&s).contains("1 blocker"));
-    }
-
-    #[test]
     fn html_is_escaped() {
         let idx = IndexFile {
             format: 1,
@@ -350,5 +435,101 @@ mod tests {
             failures: vec![],
         };
         assert!(html(&idx).contains("&lt;x&gt;"));
+    }
+
+    fn report(name: &str) -> PackageReport {
+        PackageReport {
+            name: name.into(),
+            version: "1.0.0<b>".into(),
+            source: crate::model::SourceKind::Hosted,
+            dependency: crate::model::DependencyKind::DirectMain,
+            is_plugin: true,
+            native_platforms: vec!["ios".into()],
+            root: None,
+            summary: crate::model::summarize(&[]),
+            findings: vec![],
+            latest: None,
+            error: None,
+            via: vec![],
+        }
+    }
+
+    fn empty_index() -> IndexFile {
+        IndexFile {
+            format: 1,
+            generated_at: "2026-12-25T03:17:00Z".into(),
+            tool_version: "0.3.0".into(),
+            rules_version: "\"r\"".into(),
+            packages: vec![],
+            failures: vec![],
+        }
+    }
+
+    #[test]
+    fn package_page_is_escaped() {
+        let mut r = report("camera");
+        r.summary.insert(Migration::UiScene, Status::Blocker);
+        r.findings.push(crate::model::Finding {
+            rule: "<script>alert(1)</script>".into(),
+            migration: Migration::UiScene,
+            status: Status::Blocker,
+            title: "uses <img src=x onerror=alert(1)>".into(),
+            detail: "a & b".into(),
+            evidence: vec![],
+        });
+        let page = package_html(&r, &empty_index(), crate::badge::DEFAULT_INDEX_URL);
+        assert!(!page.contains("<script>") && !page.contains("<img src=x"), "{page}");
+        assert!(page.contains("&lt;script&gt;") && page.contains("a &amp; b") && page.contains("1.0.0&lt;b&gt;"));
+        assert!(page.contains("&quot;r&quot;"));
+        assert!(page.contains("<span class=bad>blocker</span>"));
+        assert!(page.contains("<img src=\"../badges/camera.svg\""));
+        assert!(page.contains(
+            "[![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/camera.svg)](https://ababacarcisse.github.io/flutterready/packages/camera.html)"
+        ));
+        assert!(page.contains("href=\"../index.html#camera\""));
+    }
+
+    #[test]
+    fn ready_package_page_says_so() {
+        let page = package_html(&report("path_provider"), &empty_index(), "https://me.github.io/fr");
+        assert!(page.contains("Nothing to migrate"));
+        assert!(page.contains("https://me.github.io/fr/badges/path_provider.svg"));
+    }
+
+    #[test]
+    fn index_rows_have_anchors() {
+        let mut idx = empty_index();
+        idx.packages.push(IndexEntry::from_report(&report("camera")));
+        let page = html(&idx);
+        assert!(page.contains("<tr id=\"camera\">"), "{page}");
+        assert!(page.contains("href=\"packages/camera.html\""));
+    }
+
+    #[test]
+    fn write_site_writes_every_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = report("camera");
+        let mut index = empty_index();
+        index.packages.push(IndexEntry::from_report(&r));
+        let result = BuildResult { index, reports: vec![r] };
+        write_site(&result, dir.path(), crate::badge::DEFAULT_INDEX_URL).unwrap();
+        for f in ["index.json", "index.html", "packages/camera.json", "packages/camera.html", "badges/camera.svg"] {
+            assert!(dir.path().join(f).is_file(), "{f} missing");
+        }
+        assert!(write_site(&result, dir.path(), "http://insecure").is_err());
+    }
+
+    #[test]
+    fn package_lists() {
+        let text = "# comment\ncamera\n\n  url_launcher  # trailing\ncamera\n";
+        assert_eq!(parse_package_list(text).unwrap(), vec!["camera", "url_launcher"]);
+        let e = format!("{:#}", parse_package_list("camera\nBad-Name\n").unwrap_err());
+        assert!(e.contains("line 2"), "{e}");
+    }
+
+    #[test]
+    fn extra_packages_file_is_valid() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/extra-packages.txt");
+        read_package_list(&path).unwrap();
     }
 }

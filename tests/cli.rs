@@ -426,3 +426,54 @@ fn packages_pinned_by_the_flutter_sdk_are_left_out() {
     let r = run(&["--include-dev"]);
     assert_eq!(pkg(&r, "leak_tracker_flutter_testing")["dependency"], "with_flutter");
 }
+
+#[test]
+fn badge_prints_snippets() {
+    let out = bin().args(["badge", "url_launcher"]).output().unwrap();
+    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "Markdown (README.md on GitHub and pub.dev):\n\
+         [![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)\n\
+         \n\
+         HTML:\n\
+         <a href=\"https://ababacarcisse.github.io/flutterready/packages/url_launcher.html\"><img src=\"https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg\" alt=\"FlutterReady status of url_launcher\"></a>\n\
+         \n\
+         Badge image: https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg\n\
+         Report page: https://ababacarcisse.github.io/flutterready/packages/url_launcher.html\n\
+         \n\
+         The badge is rebuilt every night for the plugins in the public index.\n\
+         Not in it yet? Add `url_launcher` to data/extra-packages.txt in a pull request:\n\
+         https://github.com/ababacarcisse/flutterready/blob/main/data/extra-packages.txt\n"
+    );
+
+    let out = bin()
+        .args(["badge", "camera", "--format", "markdown", "--index-url", "https://me.github.io/fr/"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "[![FlutterReady](https://me.github.io/fr/badges/camera.svg)](https://me.github.io/fr/packages/camera.html)\n"
+    );
+
+    let out = bin().args(["badge", "camera", "--format", "json"]).output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["badge_url"], "https://ababacarcisse.github.io/flutterready/badges/camera.svg");
+    assert_eq!(v["page_url"], "https://ababacarcisse.github.io/flutterready/packages/camera.html");
+}
+
+#[test]
+fn badge_refuses_bad_names_and_urls() {
+    for bad in ["Camera", "camera-android", "1camera", "camera@0.11.0", "class", "../x"] {
+        let out = bin().args(["badge", bad]).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "{bad}");
+        assert!(out.stdout.is_empty(), "{bad}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.starts_with("error:") && (err.contains("pub package name") || err.contains("without a version")),
+            "{err}"
+        );
+    }
+    let out = bin().args(["badge", "camera", "--index-url", "http://me.github.io"]).output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+}

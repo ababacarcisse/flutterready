@@ -1,0 +1,7 @@
+# Plugins added to the nightly FlutterReady index on top of the most popular
+# ones found on pub.dev. Maintainers: add your plugin's pub.dev name below,
+# one per line, in a pull request, and the next nightly run builds its badge
+# (https://ababacarcisse.github.io/flutterready/badges/<name>.svg).
+#
+# Lines starting with # are comments. Names follow pub.dev rules: lowercase
+# letters, digits and underscores, starting with a letter.

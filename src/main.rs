@@ -36,6 +36,14 @@ enum Format {
     Markdown,
 }
 
+#[derive(Copy, Clone, ValueEnum)]
+enum BadgeFormat {
+    Text,
+    Markdown,
+    Html,
+    Json,
+}
+
 #[derive(Copy, Clone, ValueEnum, PartialEq)]
 enum FailOn {
     Never,
@@ -95,6 +103,17 @@ enum Cmd {
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
     },
+    /// Print the README badge of a plugin, ready to paste: `ready badge url_launcher`.
+    Badge {
+        /// The plugin's pub.dev name.
+        package: String,
+        /// Base URL of the published index (for a fork that publishes its own).
+        #[arg(long, default_value = flutterready::badge::DEFAULT_INDEX_URL)]
+        index_url: String,
+        /// `text` shows every snippet; `markdown` and `html` print only that line.
+        #[arg(long, value_enum, default_value_t = BadgeFormat::Text)]
+        format: BadgeFormat,
+    },
     /// Build the static index of popular plugins.
     Index {
         #[command(subcommand)]
@@ -125,6 +144,12 @@ enum IndexCmd {
         /// Explicit comma-separated package list instead of --top.
         #[arg(long, value_delimiter = ',')]
         packages: Vec<String>,
+        /// File with more packages to add, one name per line (`#` comments).
+        #[arg(long)]
+        extra_packages: Option<PathBuf>,
+        /// Public URL the site is served from, used in the badge snippets.
+        #[arg(long, default_value = flutterready::badge::DEFAULT_INDEX_URL)]
+        site_url: String,
         #[arg(long, default_value = "site")]
         out: PathBuf,
         /// Parallel downloads.
@@ -265,15 +290,38 @@ fn run() -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Index { command: IndexCmd::Build { top, packages, out, jobs } } => {
+        Cmd::Badge { package, index_url, format } => {
+            let s = flutterready::badge::snippets(&package, &index_url)?;
+            let out = match format {
+                BadgeFormat::Text => flutterready::badge::render_text(&s),
+                BadgeFormat::Markdown => s.markdown + "\n",
+                BadgeFormat::Html => s.html + "\n",
+                BadgeFormat::Json => serde_json::to_string_pretty(&s)? + "\n",
+            };
+            emit(None, &out, false, look)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Index { command: IndexCmd::Build { top, packages, extra_packages, site_url, out, jobs } } => {
+            // Check what can be checked before the long network part.
+            flutterready::badge::normalize_index_url(&site_url)?;
+            let extra = match &extra_packages {
+                Some(p) => flutterready::index::read_package_list(p)?,
+                None => Vec::new(),
+            };
             let client = flutterready::pubdev::Client::new(None, flutterready::pubdev::default_cache_dir())?;
-            let names = if packages.is_empty() { flutterready::index::top_plugins(&client, top)? } else { packages };
+            let mut names =
+                if packages.is_empty() { flutterready::index::top_plugins(&client, top)? } else { packages };
+            for n in extra {
+                if !names.contains(&n) {
+                    names.push(n);
+                }
+            }
             if let Some(bad) = names.iter().find(|n| !flutterready::lockfile::is_valid_package_name(n)) {
                 bail!("invalid package name {bad:?}");
             }
             eprintln!("Analysing {} packages...", names.len());
             let result = flutterready::index::build(&client, &names, jobs)?;
-            flutterready::index::write_site(&result, &out)?;
+            flutterready::index::write_site(&result, &out, &site_url)?;
             eprintln!(
                 "Wrote {} packages to {} ({} failed).",
                 result.index.packages.len(),

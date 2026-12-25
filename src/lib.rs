@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod badge;
 pub mod elf;
 pub mod files;
 pub mod gradle;
@@ -26,7 +27,7 @@ pub mod yaml;
 
 /// Version of the detection rules. Bump when a rule changes so cached
 /// analyses are recomputed.
-pub const RULES_VERSION: &str = "2026.12.5";
+pub const RULES_VERSION: &str = "2026.12.6";
 
 /// Tool version, from Cargo.
 pub const TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
