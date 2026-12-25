@@ -11,6 +11,7 @@ This page is the reference for AI coding agents and for the people who set them 
 - [Tell the agent how to work](#tell-the-agent-how-to-work)
 - [Workflow for agents](#workflow-for-agents)
 - [Rules for agents](#rules-for-agents)
+- [Report a problem or a suggestion](#report-a-problem-or-a-suggestion)
 - [Tool reference](#tool-reference)
 - [JSON fields an agent can rely on](#json-fields-an-agent-can-rely-on)
 - [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp)
@@ -39,7 +40,7 @@ One line per task. "Ask first" means: get the user's yes before you do it.
 - **Check a plugin for its author:** scan its `example` app. See [Check your own plugin](en/guide.md#check-your-own-plugin-plugin-authors)
 - **Migrate UIScene:** [Workflow for agents](#workflow-for-agents), step 6, and [UIScene (iOS), step by step](en/guide.md#uiscene-ios-step-by-step)
 - **Meet Flutter 3.50's Android minimums:** [Workflow for agents](#workflow-for-agents), step 6, and [Flutter 3.50 Android minimums, step by step](en/guide.md#flutter-350-android-minimums-step-by-step)
-- **Report a wrong result:** give the user the [Wrong result form](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) and the facts to put in it. See [Report a wrong result](en/guide.md#report-a-wrong-result-or-help-us-test)
+- **Report a wrong result, a crash, a missing rule or an idea** (ask first): [`ready_report`](#ready_report), or `ready report`. See [Report a problem or a suggestion](#report-a-problem-or-a-suggestion)
 - **Help test:** [the 5-minute test](testing.md#the-5-minute-test)
 
 ## Quick start for agents
@@ -104,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 ```
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'   # the latest version from step 1
+$env:FLUTTERREADY_VERSION = 'v0.5.0'   # the latest version from step 1
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 Remove-Item Env:FLUTTERREADY_VERSION
 & "$env:LOCALAPPDATA\Programs\flutterready\bin\ready.exe" --version
@@ -220,7 +221,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | ready mcp
 ```
 
-The second response lists five tools: `ready_check_package`, `ready_explain`, `ready_plan`, `ready_scan` and `ready_verify_build`.
+The second response lists six tools: `ready_check_package`, `ready_explain`, `ready_plan`, `ready_report`, `ready_scan` and `ready_verify_build`.
 
 ### Windows
 
@@ -268,6 +269,33 @@ Then ask: *"Migrate this app with FlutterReady."*
 - `SPM-NO-FLUTTERFRAMEWORK` is information with status `ready`. Apps build without it. Do not upgrade or fork a plugin only for it.
 - `APP-UISCENE-DISABLED` (`_UIApplicationSceneManifest` or `enable-uiscene-migration: false`) is a temporary opt-out. Do not add it to get a green build: Xcode 27 requires UIScene.
 - Static analysis cannot see every lifecycle use. After the UIScene steps, ask the user to test deep links, shortcuts, notifications and background tasks on a device or simulator.
+- **Report problems to FlutterReady, never behind the user's back.** When a result is wrong, FlutterReady crashes or a rule is missing, prepare a report with `ready_report`, show it, and let the user open the link. Never open or submit it yourself. One problem per report, and search the existing issues first. See [Report a problem or a suggestion](#report-a-problem-or-a-suggestion).
+
+## Report a problem or a suggestion
+
+FlutterReady gets better when the agents that use it say where it is wrong. `ready_report` (MCP) and `ready report` (CLI) prepare a GitHub issue for the project. They send nothing: they return the title, the labels, the Markdown body and a link that opens GitHub's form already filled in. The user reads it, decides, and creates the issue. It costs nothing and needs no account other than the user's own GitHub account.
+
+**Report when:**
+
+- A status is wrong, and a real build (`ready_verify_build`) or the official guide confirms it: a blocker that builds fine (`false-positive`), or a build error that no rule reported (`missed`).
+- FlutterReady crashes, returns an error that makes no sense, or prints invalid JSON (`bug`).
+- A popular plugin uses a layout FlutterReady does not handle, for example sources in an unusual folder (`missed` or `suggestion`).
+- A rule is out of date: the official guide changed a version, a date or a step (`suggestion`, with the guide's URL in `details`).
+
+**Do not report:**
+
+- A real blocker that the plugin's owner must fix. That is FlutterReady working: tell the user, and offer to open an issue on the plugin instead, with their yes.
+- A duplicate. Search first: `search_url` in the result lists the issues about the same rule or package. If one matches, the user adds to it.
+- Anything the user did not agree to share. The issue is public.
+
+**Steps:**
+
+1. Call `ready_report` with `kind`, `summary` (one line), the `rule` id and the `package` and `package_version` when there are some, and `details`, `expected` and `actual` when they help. Or run `ready report --kind false-positive --rule <ID> --package <name> --package-version <v> --summary "..." --by agent`.
+2. Show the user the title, the body and `removed` (what the redaction pass masked).
+3. Wait for their yes. Without it, stop there.
+4. The user opens `search_url`, then `url`, checks the form and creates the issue. If `url_complete` is `false`, the link leaves out the long fields: they paste them from `body`.
+
+**What the report holds:** the FlutterReady version, the rules version, the OS and CPU architecture, the kind, the rule id, the package and its version, and the text you give. Never paths, app names, file contents, environment variables or host names. The free text goes through a redaction pass: absolute paths (`/Users/`, `/home/`, `C:\`, `~/`), emails, URLs with credentials or a query string, and token-like strings (`ghp_`, `sk-`, `AKIA`, long hex or base64) become `[removed]`, and `@mentions` are put in backticks so nobody is notified. `removed` says what changed, never the text itself. The pass is a safety net: still write no private data.
 
 ## Tool reference
 
@@ -280,6 +308,7 @@ Every tool returns a text block in `content` (Markdown or plain text, for people
 | `ready_explain` | the built-in rule catalog | no | nothing |
 | `ready_check_package` | a pub.dev archive | yes | nothing in the project |
 | `ready_verify_build` | the app | what `flutter build` does | the app's `build/` folder |
+| `ready_report` | only its arguments | no | nothing (it prepares an issue; the user submits it) |
 
 Online analyses of pub.dev packages are cached in FlutterReady's own cache folder (`FLUTTERREADY_CACHE` changes it), never in the project.
 
@@ -503,6 +532,21 @@ Runs `flutter build apk --debug` (android) or `flutter build ios --no-codesign -
 
 `structuredContent` has `platform`, `command`, `success`, `exit_code`, `timed_out`, `duration_secs`, `diagnoses` (a list of `{rule, line}`: known error lines and the rule that explains them) and `tail` (the last 300 lines of output). When the build fails, the result has `isError: true` and still carries `structuredContent`: read `diagnoses` first, then `tail`.
 
+### `ready_report`
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `kind` | `"bug"`, `"false-positive"`, `"missed"` or `"suggestion"`, required | What the report is about. |
+| `summary` | string, required, one line, at most 120 characters | What is wrong, or the idea. It is also the issue title. |
+| `rule` | string, optional (required for `false-positive`) | A rule id from the catalog, for example `UISCENE-APP-DELEGATE-ONLY`. |
+| `package` | string, optional | A pub.dev package name, without a version. |
+| `package_version` | string, optional | Its version, for example `0.5.1`. Needs `package`. |
+| `details` | string, optional, at most 2000 characters | What shows it: the plugin file and line, the build error, the guide's URL. |
+| `expected` | string, optional, at most 500 characters | What the result should be. |
+| `actual` | string, optional, at most 500 characters | What FlutterReady reported. |
+
+`structuredContent` has `title`, `labels` (`agent-report` and `bug`, or `agent-report` and `enhancement` for a suggestion), `body` (Markdown), `url` (GitHub's new-issue form, filled in: [agent-bug.yml](../.github/ISSUE_TEMPLATE/agent-bug.yml), or [agent-suggestion.yml](../.github/ISSUE_TEMPLATE/agent-suggestion.yml) for a suggestion), `url_complete`, `search_url`, `removed` and `next_step`. Nothing is sent: show the report and follow `next_step`. An unknown rule, a bad package name or version, or a summary on two lines returns `isError: true` with what to fix.
+
 ## JSON fields an agent can rely on
 
 These fields are the same in MCP results and in the CLI JSON.
@@ -550,6 +594,7 @@ ready explain AGP9-KGP-APPLIED        # one rule, as text
 ready check camera_android --format json
 ready verify-build --platform android --format json
 ready badge my_plugin --format markdown   # README badge line, for a plugin the user maintains
+ready report --kind missed --package some_plugin --package-version 1.2.3 --summary "..." --by agent   # an issue to show the user
 ```
 
 `ready badge` has no MCP tool: it is a one-off for plugin maintainers. When the user asks to add the FlutterReady badge to their plugin, run `ready badge <pub.dev name> --format markdown`, show them the line, and add it to the top of README.md only after their yes. It works offline and refuses names that break pub.dev's rules.
@@ -573,7 +618,7 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 {
   "schema_version": 2,
   "tool": "flutterready",
-  "tool_version": "0.4.0",
+  "tool_version": "0.5.0",
   "rules_version": "2026.12.6",
   "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
   "app": {"...": "..."},
@@ -645,7 +690,7 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 - Revision **2026-07-28** (stateless): `server/discover`, the protocol version in each request's `_meta["io.modelcontextprotocol/protocolVersion"]`, `resultType` on every result, `ttlMs` and `cacheScope` on `tools/list`. An unknown version gets error `-32022` with the supported list.
 - Revisions **2024-11-05 to 2025-11-25**: the `initialize` and `notifications/initialized` handshake, and `ping`. An unknown version in `initialize` falls back to 2025-11-25.
 - Newline-delimited JSON-RPC on stdin and stdout, batches included. Messages over 4 MB are refused. Logs never go to stdout.
-- The `initialize` result carries short `instructions` for the agent: scan, follow the plan, explain rules, finish with a real build.
+- The `initialize` result carries short `instructions` for the agent: scan, follow the plan, explain rules, finish with a real build, and prepare a `ready_report` (for the user to submit) when a result is wrong.
 
 ## Troubleshooting
 

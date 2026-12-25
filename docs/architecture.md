@@ -70,7 +70,7 @@ A package appears in one upgrade step only. A package whose newer version still 
 
 ## MCP server
 
-`src/mcp/mod.rs` handles JSON-RPC over stdio: framing, version negotiation and the read loop. `src/mcp/tools.rs` defines the five tools (`tools/list`) and what each call runs, including `compact`, the smaller scan view returned by `ready_scan`. The tools call the same library functions as the CLI. See [agents.md](agents.md) for the protocol and the tool reference.
+`src/mcp/mod.rs` handles JSON-RPC over stdio: framing, version negotiation and the read loop. `src/mcp/tools.rs` defines the six tools (`tools/list`) and what each call runs, including `compact`, the smaller scan view returned by `ready_scan`. The tools call the same library functions as the CLI. See [agents.md](agents.md) for the protocol and the tool reference.
 
 ## Code map
 
@@ -115,7 +115,8 @@ A package appears in one upgrade step only. A package whose newer version still 
 | `src/mcp/tools.rs` | The MCP tools and the compact scan view. |
 | `src/pubdev.rs` | pub.dev client (rustls, proxy, custom CA), archive download with SHA-256 check, analysis cache. |
 | `src/index.rs` | Public index: JSON, per-package JSON and report pages, a static HTML table, package list files. |
-| `src/badge.rs` | Shields-style SVG badges, the `ready badge` snippets, pub package name and index URL checks. |
+| `src/badge.rs` | Shields-style SVG badges, the `ready badge` snippets and index URL checks. |
+| `src/report.rs` | `ready report` and the `ready_report` tool: feedback issues with a redaction pass and a pre-filled GitHub form URL. No I/O. |
 | `src/verify.rs` | `ready verify-build`: runs a fixed `flutter build`, with a timeout, and maps known errors to rule ids. |
 | `tests/cli.rs` | End-to-end tests of the binary on the fixtures. |
 | `tests/fixtures/` | Sample apps, pub caches, an SDK and index files (see [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-fixture)). |
@@ -158,3 +159,4 @@ FlutterReady reads untrusted input: archives from pub.dev and packages in the pu
 - Text from packages is stripped of control characters before it reaches a terminal (`render::sanitize`), escaped in Markdown, and escaped in HTML (`index::html_escape`); the HTML ships no external script.
 - `verify-build` runs a fixed command line without a shell.
 - Network access only with `--online`, `--index <https URL>`, `check` and `index build`, over HTTPS only.
+- `ready report` and `ready_report` never send anything: they print an issue and a link for the user to open. The report holds only versions, the OS and architecture, the rule, the package and the given text, after a redaction pass (absolute paths, emails, URLs with credentials or a query, tokens).

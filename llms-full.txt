@@ -97,7 +97,7 @@ ready scan --online
 ```
 
 ```
- FlutterReady 0.4.0 · rules 2026.12.6
+ FlutterReady 0.5.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -152,7 +152,7 @@ The **[step-by-step guide](docs/en/guide.md)** explains every section of the out
 
 ## Use it with your AI agent
 
-AI coding agents were trained before these migrations, so they guess. FlutterReady gives them facts. `ready mcp` is an MCP server with five tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package` and `ready_verify_build`.
+AI coding agents were trained before these migrations, so they guess. FlutterReady gives them facts. `ready mcp` is an MCP server with six tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package`, `ready_verify_build` and `ready_report` (prepares a feedback issue for you to submit; it never posts anything).
 
 | Agent | How to connect it |
 |---|---|
@@ -223,6 +223,8 @@ ready explain AGP9-KGP-APPLIED # what a rule means, how to fix it, official sour
 ready check camera_android     # check a pub.dev package before you add it
 ready verify-build --platform android   # prove it with a real build
 ready badge your_plugin        # README badge for a plugin you maintain
+ready report --kind false-positive --rule AGP9-KGP-APPLIED --package some_plugin --package-version 1.2.3 --summary "..."
+                               # prepare a GitHub issue about a wrong result or an idea; you submit it
 ready mcp                      # MCP server for AI agents
 ```
 
@@ -287,7 +289,7 @@ Want your plugin verified continuously? Open an issue and tell us about it.
 
 ## Contributing
 
-Wrong result? That is the most useful report you can send: [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Wrong result? That is the most useful report you can send. `ready report` prepares it: it prints the issue and a link that fills GitHub's form, and sends nothing until you submit it there. Your AI agent can do the same with the `ready_report` tool, and shows you the report first. Or [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) by hand with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 **Help us test:** run FlutterReady on your own app in 5 minutes and tell us how it went, with the [test guide](docs/testing.md) and the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
 
@@ -332,7 +334,7 @@ Then open a new terminal and check:
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.4.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
+It prints `ready` and the version, for example `ready 0.5.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
 
 ## What the installers do
 
@@ -364,7 +366,7 @@ The installers read environment variables. All are optional.
 
 | Variable | install.sh | install.ps1 | Meaning |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.4.0` or `v0.4.0`. Default: the latest release. |
+| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.5.0` or `v0.5.0`. Default: the latest release. |
 | `FLUTTERREADY_INSTALL_DIR` | yes | yes | Where to put the binary. Default: `~/.local/bin` or `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | yes | no | Skips the SHA-256 check, with a loud warning. Only for systems with neither `sha256sum` nor `shasum`. Avoid it. |
 | `FLUTTERREADY_DOWNLOAD_URL` | yes | yes | For testing the installers only: a base URL that holds the archives and `SHA256SUMS`. Needs `FLUTTERREADY_VERSION`. |
@@ -372,7 +374,7 @@ The installers read environment variables. All are optional.
 Pin a version on macOS or Linux. The variables go after the `|`, on the `sh` side:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 ```
 
 Install somewhere else:
@@ -384,7 +386,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 On Windows, set the variables first, in the same window:
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'
+$env:FLUTTERREADY_VERSION = 'v0.5.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -410,7 +412,7 @@ The installers never ask a question. They exit with a non-zero code on any failu
 For repeatable results, pin the version and call the binary by its full path. You do not need to wait for a new shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -419,7 +421,7 @@ In GitHub Actions, also add the directory to `PATH` for the next steps:
 ```yaml
 - name: Install FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -436,30 +438,30 @@ On a Windows runner, use `shell: pwsh` and add `%LOCALAPPDATA%\Programs\flutterr
 Linux (replace the version and the target with yours):
 
 ```sh
-grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.5.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.5.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS:
 
 ```sh
-grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.5.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.5.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.5.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-The check prints `True` when the file is intact. Then move `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
+The check prints `True` when the file is intact. Then move `ready-0.5.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
 
 Each archive holds one folder with the binary, `LICENSE`, `NOTICE` and `README.md`.
 
@@ -473,7 +475,7 @@ You need Rust 1.88 or later ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
+Add `--tag v0.5.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
 ## Update FlutterReady
 
@@ -485,7 +487,7 @@ New releases add rules and fix wrong results, so update from time to time. It ta
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.4.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
+It prints `ready` and the version, for example `ready 0.5.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
 
 To print the latest version in a terminal (no `jq`, no GitHub API call):
 
@@ -493,7 +495,7 @@ To print the latest version in a terminal (no `jq`, no GitHub API call):
 curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
 ```
 
-It prints the tag, for example `v0.4.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
+It prints the tag, for example `v0.5.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
 
 Windows (PowerShell):
 
@@ -552,7 +554,7 @@ If you installed with `cargo install`, update the same way:
 cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
 ```
 
-`--force` replaces the installed binary. Add `--tag v0.4.0` for a given release.
+`--force` replaces the installed binary. Add `--tag v0.5.0` for a given release.
 
 **Watch out if you have two `ready` binaries.** If you once used `cargo install` and later the installer, you have `~/.cargo/bin/ready` and `~/.local/bin/ready` (on Windows, `%USERPROFILE%\.cargo\bin\ready.exe` and `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Your shell runs the one that comes first on `PATH`, often the old cargo one. Check which one runs:
 
@@ -576,7 +578,7 @@ Then open a new terminal (or run `hash -r` in bash and zsh) and check `ready --v
 
 - **AI agents (MCP):** a running MCP server keeps the old binary in memory. Restart your AI client, or restart the `flutterready` server from its MCP settings, so it starts the new `ready`.
 - **Skill and snippet:** a copied [skill](../skills/flutter-ready/SKILL.md) or [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) does not update itself. Copy the new version if it changed.
-- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.4.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
+- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.5.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
 - **Cache:** FlutterReady stores its analyses of pub.dev packages per rules version. After an update with new rules, packages are analysed again with the new rules. You have nothing to clear.
 
 ## Uninstall
@@ -649,7 +651,7 @@ Ouvre ensuite un nouveau terminal et vérifie :
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.4.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
+La commande affiche `ready` et la version, par exemple `ready 0.5.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
 
 ### Ce que font les scripts
 
@@ -681,7 +683,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 
 | Variable | install.sh | install.ps1 | Rôle |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.4.0` ou `v0.4.0`. Par défaut : la dernière release. |
+| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.5.0` ou `v0.5.0`. Par défaut : la dernière release. |
 | `FLUTTERREADY_INSTALL_DIR` | oui | oui | Dossier du binaire. Par défaut : `~/.local/bin` ou `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | oui | non | Saute la vérification SHA-256, avec un gros avertissement. Seulement pour un système sans `sha256sum` ni `shasum`. À éviter. |
 | `FLUTTERREADY_DOWNLOAD_URL` | oui | oui | Pour tester les scripts uniquement : une URL qui contient les archives et `SHA256SUMS`. Demande `FLUTTERREADY_VERSION`. |
@@ -689,7 +691,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 Fixer une version sur macOS ou Linux. Les variables se placent après le `|`, du côté de `sh` :
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 ```
 
 Installer ailleurs :
@@ -701,7 +703,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 Sur Windows, définis les variables d'abord, dans la même fenêtre :
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'
+$env:FLUTTERREADY_VERSION = 'v0.5.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -727,7 +729,7 @@ Les scripts ne posent jamais de question. Ils sortent avec un code non nul à la
 Pour un résultat reproductible, fixe la version et appelle le binaire par son chemin complet. Pas besoin d'attendre un nouveau shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -736,7 +738,7 @@ Dans GitHub Actions, ajoute aussi le dossier au `PATH` pour les étapes suivante
 ```yaml
 - name: Installer FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -753,30 +755,30 @@ Sur un runner Windows, utilise `shell: pwsh` et ajoute `%LOCALAPPDATA%\Programs\
 Linux (remplace la version et la cible par les tiennes) :
 
 ```sh
-grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.5.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.5.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS :
 
 ```sh
-grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.5.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.5.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell) :
 
 ```powershell
-$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.5.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
+La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.5.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
 
 Chaque archive contient un seul dossier avec le binaire, `LICENSE`, `NOTICE` et `README.md`.
 
@@ -790,7 +792,7 @@ Il te faut Rust 1.88 ou plus récent ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
+Ajoute `--tag v0.5.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
 ### Mettre à jour FlutterReady
 
@@ -802,7 +804,7 @@ Chaque nouvelle version ajoute des règles et corrige des résultats faux : mets
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.4.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
+La commande affiche `ready` et la version, par exemple `ready 0.5.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
 
 Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'API GitHub) :
 
@@ -810,7 +812,7 @@ Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'
 curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
 ```
 
-Elle affiche le tag, par exemple `v0.4.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
+Elle affiche le tag, par exemple `v0.5.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
 
 Windows (PowerShell) :
 
@@ -865,7 +867,7 @@ Sous Windows, la dernière ligne efface le réglage : la prochaine mise à jour 
 cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
 ```
 
-`--force` remplace le binaire déjà installé. Ajoute `--tag v0.4.0` pour une release précise.
+`--force` remplace le binaire déjà installé. Ajoute `--tag v0.5.0` pour une release précise.
 
 Attention si tu as deux binaires `ready`. Si tu as d'abord utilisé `cargo install`, puis le script, tu as `~/.cargo/bin/ready` et `~/.local/bin/ready` (sous Windows, `%USERPROFILE%\.cargo\bin\ready.exe` et `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Ton shell lance celui qui vient en premier dans le `PATH`, souvent l'ancien, celui de cargo. Vérifie lequel se lance :
 
@@ -889,7 +891,7 @@ Ouvre ensuite un nouveau terminal (ou lance `hash -r` dans bash et zsh) et véri
 
 - **Agents IA (MCP) :** un serveur MCP déjà lancé garde l'ancien binaire en mémoire. Redémarre ton client IA, ou redémarre le serveur `flutterready` depuis ses réglages MCP, pour qu'il lance le nouveau `ready`.
 - **Skill et bloc à coller :** un [skill](../skills/flutter-ready/SKILL.md) ou un [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) que tu as copié ne se met pas à jour tout seul. Recopie la nouvelle version s'il a changé.
-- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.4.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
+- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.5.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
 - **Cache :** FlutterReady range ses analyses des paquets pub.dev par version des règles. Après une mise à jour avec de nouvelles règles, les paquets sont analysés de nouveau avec ces règles. Tu n'as rien à vider.
 
 ### Désinstaller
@@ -995,7 +997,7 @@ One line per task. Each link opens the section with the steps.
 - **Connect an AI agent (MCP):** [Connect your agent](../agents.md#connect-your-agent), on the agents page
 - **Migrate an iOS app to UIScene:** [UIScene (iOS), step by step](#uiscene-ios-step-by-step)
 - **Meet Flutter 3.50's Android minimums (AGP, Gradle, Kotlin):** [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step)
-- **Report a wrong result:** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
+- **Report a wrong result, a crash or an idea (`ready report`):** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
 - **Help test FlutterReady:** [The 5-minute test](../testing.md#the-5-minute-test)
 
 ## 0. Install
@@ -1028,7 +1030,7 @@ Check that it works. On Windows, open a **new** terminal first, so it sees the u
 ready --version
 ```
 
-You should see `ready 0.4.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+You should see `ready 0.5.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
 
 ### Update FlutterReady
 
@@ -1097,7 +1099,7 @@ The output has a few short sections, most important first. The excerpts below co
 ### The header
 
 ```
- FlutterReady 0.4.0 · rules 2026.12.6
+ FlutterReady 0.5.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -1638,7 +1640,7 @@ What it does:
 Tips:
 
 - **Start with a report only.** Most apps have blockers today. Use `--fail-on never` at first, then switch to `--fail-on blocker` once your app is clean, so no new blocker comes back.
-- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.4.0 sh`.
+- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.5.0 sh`.
 - **Add `--online`** to also learn which upgrade fixes each blocker. It contacts pub.dev.
 - Other formats: `--format json -o report.json` for scripts, `--format markdown -o report.md` for a pull request comment.
 
@@ -1670,7 +1672,7 @@ Tips:
 
 **A plugin shows `?` in the UIScene column (`UISCENE-NO-SOURCES`).** It declares iOS code but ships no readable Swift or Objective-C source, often a binary framework. FlutterReady cannot read it. Check the plugin's README for UIScene support, then test its features with `flutter run -d ios`.
 
-**A plugin is a blocker, but my build works.** That is expected for AGP 9 today: Flutter keeps built-in Kotlin off during the migration. The blocker means the build will break when built-in Kotlin is turned on. If you think a finding is wrong, [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package name and version.
+**A plugin is a blocker, but my build works.** That is expected for AGP 9 today: Flutter keeps built-in Kotlin off during the migration. The blocker means the build will break when built-in Kotlin is turned on. If you think a finding is wrong, prepare an issue with `ready report` (see [Report a wrong result](#report-a-wrong-result-or-help-us-test)).
 
 **Does FlutterReady send my code anywhere?** No. `ready scan` reads files on your machine. Only `--online`, `--index <https URL>`, `check` and `index build` use the network, and they only download public packages and index files.
 
@@ -1690,6 +1692,7 @@ Tips:
 | `ready check NAME[@VERSION]` | Analyses a package published on pub.dev. `--format json` for scripts. |
 | `ready verify-build [PATH]` | Runs a real build. Options: `--platform android\|ios`, `--timeout-mins N`, `--format json`. |
 | `ready badge NAME` | Prints the README badge of a plugin, ready to paste. Options: `--format text\|markdown\|html\|json`, `--index-url <https URL>` (for a fork that publishes its own index). |
+| `ready report` | Prepares a GitHub issue about a wrong result, a crash, a missed problem or an idea, and a link that fills the form. Sends nothing. Options: `--kind bug\|false-positive\|missed\|suggestion` (required), `--summary` (required), `--rule`, `--package`, `--package-version`, `--details`, `--expected`, `--actual`, `--by agent\|person`, `--format text\|markdown\|json\|url`. |
 | `ready index build` | Builds the static index. Options: `--top N`, `--packages a,b,c`, `--extra-packages FILE`, `--site-url <https URL>`, `--out DIR`, `--jobs N`. |
 | `ready mcp` | Runs the MCP server on stdio, for AI agents. |
 
@@ -1848,11 +1851,25 @@ You maintain a plugin and want to know what to fix before you publish:
 
 ### Report a wrong result, or help us test
 
-**A result looks wrong?** [Open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with:
+**A result looks wrong?** Let `ready report` prepare the issue. For a blocker that builds fine:
 
-- the output of `ready --version`;
-- the package name and version, and the rule id;
-- what a real build does (`ready verify-build`, or your own `flutter build`).
+```sh
+ready report --kind false-positive --rule UISCENE-APP-DELEGATE-ONLY \
+  --package uni_links --package-version 0.5.1 \
+  --summary "Reported as app-delegate-only but it adds a scene delegate" \
+  --details "<the plugin file and line that show it, or the build output>"
+```
+
+It prints the title, the labels, the body and two links, and sends nothing:
+
+1. The first link searches the existing issues about the same rule or package. If one matches, add to it instead.
+2. Read the report. The second link opens GitHub's form already filled in; nothing is public until you submit it there. If the link says it left out long fields, paste them from the body.
+
+`--kind` is `false-positive` (a status that is wrong), `missed` (a real problem it did not report), `bug` (a crash, an error or invalid JSON) or `suggestion` (an idea). `--summary` is one line, at most 120 characters; `--details` (at most 2000), `--expected` and `--actual` (at most 500 each) are optional. `--rule` must be a rule from `ready explain`, and `--package` a pub.dev name, with its version in `--package-version`. `--format markdown` prints only the body, `--format url` only the link, `--format json` everything.
+
+The report holds only the FlutterReady and rules versions, your OS and CPU architecture, the kind, the rule, the package and the text you wrote. Words that look private in your text (absolute paths such as `/Users/...` or `C:\...`, emails, URLs with a password or a query string, tokens and keys) become `[removed]`, and the output lists what changed. Your AI agent can prepare the same report with the `ready_report` tool: it shows it to you, and you decide.
+
+You can also [open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) by hand with the output of `ready --version`, the package name and version, the rule id, and what a real build does (`ready verify-build`, or your own `flutter build`).
 
 A false blocker or a missed one is the most useful report you can send.
 
@@ -1873,6 +1890,7 @@ This page is the reference for AI coding agents and for the people who set them 
 - [Tell the agent how to work](#tell-the-agent-how-to-work)
 - [Workflow for agents](#workflow-for-agents)
 - [Rules for agents](#rules-for-agents)
+- [Report a problem or a suggestion](#report-a-problem-or-a-suggestion)
 - [Tool reference](#tool-reference)
 - [JSON fields an agent can rely on](#json-fields-an-agent-can-rely-on)
 - [Using the CLI instead of MCP](#using-the-cli-instead-of-mcp)
@@ -1901,7 +1919,7 @@ One line per task. "Ask first" means: get the user's yes before you do it.
 - **Check a plugin for its author:** scan its `example` app. See [Check your own plugin](en/guide.md#check-your-own-plugin-plugin-authors)
 - **Migrate UIScene:** [Workflow for agents](#workflow-for-agents), step 6, and [UIScene (iOS), step by step](en/guide.md#uiscene-ios-step-by-step)
 - **Meet Flutter 3.50's Android minimums:** [Workflow for agents](#workflow-for-agents), step 6, and [Flutter 3.50 Android minimums, step by step](en/guide.md#flutter-350-android-minimums-step-by-step)
-- **Report a wrong result:** give the user the [Wrong result form](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) and the facts to put in it. See [Report a wrong result](en/guide.md#report-a-wrong-result-or-help-us-test)
+- **Report a wrong result, a crash, a missing rule or an idea** (ask first): [`ready_report`](#ready_report), or `ready report`. See [Report a problem or a suggestion](#report-a-problem-or-a-suggestion)
 - **Help test:** [the 5-minute test](testing.md#the-5-minute-test)
 
 ## Quick start for agents
@@ -1966,7 +1984,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 ```
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'   # the latest version from step 1
+$env:FLUTTERREADY_VERSION = 'v0.5.0'   # the latest version from step 1
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 Remove-Item Env:FLUTTERREADY_VERSION
 & "$env:LOCALAPPDATA\Programs\flutterready\bin\ready.exe" --version
@@ -2082,7 +2100,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | ready mcp
 ```
 
-The second response lists five tools: `ready_check_package`, `ready_explain`, `ready_plan`, `ready_scan` and `ready_verify_build`.
+The second response lists six tools: `ready_check_package`, `ready_explain`, `ready_plan`, `ready_report`, `ready_scan` and `ready_verify_build`.
 
 ### Windows
 
@@ -2130,6 +2148,33 @@ Then ask: *"Migrate this app with FlutterReady."*
 - `SPM-NO-FLUTTERFRAMEWORK` is information with status `ready`. Apps build without it. Do not upgrade or fork a plugin only for it.
 - `APP-UISCENE-DISABLED` (`_UIApplicationSceneManifest` or `enable-uiscene-migration: false`) is a temporary opt-out. Do not add it to get a green build: Xcode 27 requires UIScene.
 - Static analysis cannot see every lifecycle use. After the UIScene steps, ask the user to test deep links, shortcuts, notifications and background tasks on a device or simulator.
+- **Report problems to FlutterReady, never behind the user's back.** When a result is wrong, FlutterReady crashes or a rule is missing, prepare a report with `ready_report`, show it, and let the user open the link. Never open or submit it yourself. One problem per report, and search the existing issues first. See [Report a problem or a suggestion](#report-a-problem-or-a-suggestion).
+
+## Report a problem or a suggestion
+
+FlutterReady gets better when the agents that use it say where it is wrong. `ready_report` (MCP) and `ready report` (CLI) prepare a GitHub issue for the project. They send nothing: they return the title, the labels, the Markdown body and a link that opens GitHub's form already filled in. The user reads it, decides, and creates the issue. It costs nothing and needs no account other than the user's own GitHub account.
+
+**Report when:**
+
+- A status is wrong, and a real build (`ready_verify_build`) or the official guide confirms it: a blocker that builds fine (`false-positive`), or a build error that no rule reported (`missed`).
+- FlutterReady crashes, returns an error that makes no sense, or prints invalid JSON (`bug`).
+- A popular plugin uses a layout FlutterReady does not handle, for example sources in an unusual folder (`missed` or `suggestion`).
+- A rule is out of date: the official guide changed a version, a date or a step (`suggestion`, with the guide's URL in `details`).
+
+**Do not report:**
+
+- A real blocker that the plugin's owner must fix. That is FlutterReady working: tell the user, and offer to open an issue on the plugin instead, with their yes.
+- A duplicate. Search first: `search_url` in the result lists the issues about the same rule or package. If one matches, the user adds to it.
+- Anything the user did not agree to share. The issue is public.
+
+**Steps:**
+
+1. Call `ready_report` with `kind`, `summary` (one line), the `rule` id and the `package` and `package_version` when there are some, and `details`, `expected` and `actual` when they help. Or run `ready report --kind false-positive --rule <ID> --package <name> --package-version <v> --summary "..." --by agent`.
+2. Show the user the title, the body and `removed` (what the redaction pass masked).
+3. Wait for their yes. Without it, stop there.
+4. The user opens `search_url`, then `url`, checks the form and creates the issue. If `url_complete` is `false`, the link leaves out the long fields: they paste them from `body`.
+
+**What the report holds:** the FlutterReady version, the rules version, the OS and CPU architecture, the kind, the rule id, the package and its version, and the text you give. Never paths, app names, file contents, environment variables or host names. The free text goes through a redaction pass: absolute paths (`/Users/`, `/home/`, `C:\`, `~/`), emails, URLs with credentials or a query string, and token-like strings (`ghp_`, `sk-`, `AKIA`, long hex or base64) become `[removed]`, and `@mentions` are put in backticks so nobody is notified. `removed` says what changed, never the text itself. The pass is a safety net: still write no private data.
 
 ## Tool reference
 
@@ -2142,6 +2187,7 @@ Every tool returns a text block in `content` (Markdown or plain text, for people
 | `ready_explain` | the built-in rule catalog | no | nothing |
 | `ready_check_package` | a pub.dev archive | yes | nothing in the project |
 | `ready_verify_build` | the app | what `flutter build` does | the app's `build/` folder |
+| `ready_report` | only its arguments | no | nothing (it prepares an issue; the user submits it) |
 
 Online analyses of pub.dev packages are cached in FlutterReady's own cache folder (`FLUTTERREADY_CACHE` changes it), never in the project.
 
@@ -2365,6 +2411,21 @@ Runs `flutter build apk --debug` (android) or `flutter build ios --no-codesign -
 
 `structuredContent` has `platform`, `command`, `success`, `exit_code`, `timed_out`, `duration_secs`, `diagnoses` (a list of `{rule, line}`: known error lines and the rule that explains them) and `tail` (the last 300 lines of output). When the build fails, the result has `isError: true` and still carries `structuredContent`: read `diagnoses` first, then `tail`.
 
+### `ready_report`
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `kind` | `"bug"`, `"false-positive"`, `"missed"` or `"suggestion"`, required | What the report is about. |
+| `summary` | string, required, one line, at most 120 characters | What is wrong, or the idea. It is also the issue title. |
+| `rule` | string, optional (required for `false-positive`) | A rule id from the catalog, for example `UISCENE-APP-DELEGATE-ONLY`. |
+| `package` | string, optional | A pub.dev package name, without a version. |
+| `package_version` | string, optional | Its version, for example `0.5.1`. Needs `package`. |
+| `details` | string, optional, at most 2000 characters | What shows it: the plugin file and line, the build error, the guide's URL. |
+| `expected` | string, optional, at most 500 characters | What the result should be. |
+| `actual` | string, optional, at most 500 characters | What FlutterReady reported. |
+
+`structuredContent` has `title`, `labels` (`agent-report` and `bug`, or `agent-report` and `enhancement` for a suggestion), `body` (Markdown), `url` (GitHub's new-issue form, filled in: [agent-bug.yml](../.github/ISSUE_TEMPLATE/agent-bug.yml), or [agent-suggestion.yml](../.github/ISSUE_TEMPLATE/agent-suggestion.yml) for a suggestion), `url_complete`, `search_url`, `removed` and `next_step`. Nothing is sent: show the report and follow `next_step`. An unknown rule, a bad package name or version, or a summary on two lines returns `isError: true` with what to fix.
+
 ## JSON fields an agent can rely on
 
 These fields are the same in MCP results and in the CLI JSON.
@@ -2412,6 +2473,7 @@ ready explain AGP9-KGP-APPLIED        # one rule, as text
 ready check camera_android --format json
 ready verify-build --platform android --format json
 ready badge my_plugin --format markdown   # README badge line, for a plugin the user maintains
+ready report --kind missed --package some_plugin --package-version 1.2.3 --summary "..." --by agent   # an issue to show the user
 ```
 
 `ready badge` has no MCP tool: it is a one-off for plugin maintainers. When the user asks to add the FlutterReady badge to their plugin, run `ready badge <pub.dev name> --format markdown`, show them the line, and add it to the top of README.md only after their yes. It works offline and refuses names that break pub.dev's rules.
@@ -2435,7 +2497,7 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 {
   "schema_version": 2,
   "tool": "flutterready",
-  "tool_version": "0.4.0",
+  "tool_version": "0.5.0",
   "rules_version": "2026.12.6",
   "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
   "app": {"...": "..."},
@@ -2507,7 +2569,7 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 - Revision **2026-07-28** (stateless): `server/discover`, the protocol version in each request's `_meta["io.modelcontextprotocol/protocolVersion"]`, `resultType` on every result, `ttlMs` and `cacheScope` on `tools/list`. An unknown version gets error `-32022` with the supported list.
 - Revisions **2024-11-05 to 2025-11-25**: the `initialize` and `notifications/initialized` handshake, and `ping`. An unknown version in `initialize` falls back to 2025-11-25.
 - Newline-delimited JSON-RPC on stdin and stdout, batches included. Messages over 4 MB are refused. Logs never go to stdout.
-- The `initialize` result carries short `instructions` for the agent: scan, follow the plan, explain rules, finish with a real build.
+- The `initialize` result carries short `instructions` for the agent: scan, follow the plan, explain rules, finish with a real build, and prepare a `ready_report` (for the user to submit) when a result is wrong.
 
 ## Troubleshooting
 

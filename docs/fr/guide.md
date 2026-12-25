@@ -55,7 +55,7 @@ Une ligne par tâche. Chaque lien ouvre la section qui donne les étapes.
 - **Brancher un agent IA (MCP) :** [Connect your agent](../agents.md#connect-your-agent), sur la page des agents (en anglais)
 - **Migrer une app iOS vers UIScene :** [UIScene (iOS), pas à pas](#uiscene-ios-pas-à-pas)
 - **Respecter les minimums Android de Flutter 3.50 (AGP, Gradle, Kotlin) :** [Les minimums Android de Flutter 3.50, pas à pas](#les-minimums-android-de-flutter-350-pas-à-pas)
-- **Signaler un résultat faux :** [Signaler un résultat faux, ou nous aider à tester](#signaler-un-résultat-faux-ou-nous-aider-à-tester)
+- **Signaler un résultat faux, un plantage ou une idée (`ready report`) :** [Signaler un résultat faux, ou nous aider à tester](#signaler-un-résultat-faux-ou-nous-aider-à-tester)
 - **Aider à tester FlutterReady :** [Le test en 5 minutes](../testing.md#le-test-en-5-minutes)
 
 ## 0. Installer
@@ -88,7 +88,7 @@ Vérifie que ça marche. Sous Windows, ouvre d'abord un **nouveau** terminal, po
 ready --version
 ```
 
-Tu dois voir `ready 0.4.0` ou une version plus récente. Si la commande est introuvable, ou pour un téléchargement manuel, une version précise, un proxy, une mise à jour ou une désinstallation, lis [la page d'installation](../install.md).
+Tu dois voir `ready 0.5.0` ou une version plus récente. Si la commande est introuvable, ou pour un téléchargement manuel, une version précise, un proxy, une mise à jour ou une désinstallation, lis [la page d'installation](../install.md).
 
 ### Mettre à jour FlutterReady
 
@@ -157,7 +157,7 @@ La sortie se lit en quelques sections courtes, la plus importante d'abord. Les e
 ### L'en-tête
 
 ```
- FlutterReady 0.4.0 · rules 2026.12.6
+ FlutterReady 0.5.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -688,7 +688,7 @@ Ce que ça fait :
 Conseils :
 
 - **Commence par un simple rapport.** La plupart des apps ont des blocages aujourd'hui. Mets `--fail-on never` au début, puis passe à `--fail-on blocker` une fois ton app propre, pour qu'aucun nouveau blocage ne revienne.
-- **Fixe la version** pour des builds reproductibles : `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.4.0 sh`.
+- **Fixe la version** pour des builds reproductibles : `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.5.0 sh`.
 - **Ajoute `--online`** pour savoir aussi quelle mise à jour corrige chaque blocage. Ça contacte pub.dev.
 - Autres formats : `--format json -o report.json` pour des scripts, `--format markdown -o report.md` pour un commentaire de pull request.
 
@@ -720,7 +720,7 @@ Conseils :
 
 **Un plugin affiche `?` dans la colonne UIScene (`UISCENE-NO-SOURCES`).** Il déclare du code iOS mais ne livre aucune source Swift ou Objective-C lisible, souvent un framework binaire. FlutterReady ne peut pas le lire. Regarde dans le README du plugin s'il supporte UIScene, puis teste ses fonctions avec `flutter run -d ios`.
 
-**Un plugin est bloquant, mais mon build marche.** C'est normal pour AGP 9 aujourd'hui : Flutter laisse le Kotlin intégré désactivé pendant la migration. Le blocage veut dire que le build cassera quand le Kotlin intégré sera activé. Si tu penses qu'un résultat est faux, [ouvre un ticket](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) avec le nom et la version du paquet.
+**Un plugin est bloquant, mais mon build marche.** C'est normal pour AGP 9 aujourd'hui : Flutter laisse le Kotlin intégré désactivé pendant la migration. Le blocage veut dire que le build cassera quand le Kotlin intégré sera activé. Si tu penses qu'un résultat est faux, prépare un ticket avec `ready report` (voir [Signaler un résultat faux](#signaler-un-résultat-faux-ou-nous-aider-à-tester)).
 
 **FlutterReady envoie-t-il mon code quelque part ?** Non. `ready scan` lit les fichiers sur ta machine. Seuls `--online`, `--index <URL https>`, `check` et `index build` utilisent le réseau, et ils ne téléchargent que des paquets publics et des fichiers d'index.
 
@@ -740,6 +740,7 @@ Conseils :
 | `ready check NOM[@VERSION]` | Analyse un paquet publié sur pub.dev. `--format json` pour des scripts. |
 | `ready verify-build [DOSSIER]` | Lance un vrai build. Options : `--platform android\|ios`, `--timeout-mins N`, `--format json`. |
 | `ready badge NOM` | Affiche le badge README d'un plugin, prêt à coller. Options : `--format text\|markdown\|html\|json`, `--index-url <URL https>` (pour un fork qui publie son propre index). |
+| `ready report` | Prépare un ticket GitHub sur un résultat faux, un plantage, un problème manqué ou une idée, avec un lien qui remplit le formulaire. N'envoie rien. Options : `--kind bug\|false-positive\|missed\|suggestion` (obligatoire), `--summary` (obligatoire), `--rule`, `--package`, `--package-version`, `--details`, `--expected`, `--actual`, `--by agent\|person`, `--format text\|markdown\|json\|url`. |
 | `ready index build` | Construit l'index statique. Options : `--top N`, `--packages a,b,c`, `--extra-packages FICHIER`, `--site-url <URL https>`, `--out DOSSIER`, `--jobs N`. |
 | `ready mcp` | Lance le serveur MCP sur stdio, pour les agents IA. |
 
@@ -898,11 +899,25 @@ Tu maintiens un plugin et tu veux savoir quoi corriger avant de publier :
 
 ### Signaler un résultat faux, ou nous aider à tester
 
-**Un résultat te semble faux ?** [Ouvre un ticket « Wrong result »](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) avec :
+**Un résultat te semble faux ?** Laisse `ready report` préparer le ticket. Pour un blocage qui build très bien :
 
-- ce qu'affiche `ready --version` ;
-- le nom et la version du paquet, et l'identifiant de la règle ;
-- ce que fait un vrai build (`ready verify-build`, ou ton propre `flutter build`).
+```sh
+ready report --kind false-positive --rule UISCENE-APP-DELEGATE-ONLY \
+  --package uni_links --package-version 0.5.1 \
+  --summary "Reported as app-delegate-only but it adds a scene delegate" \
+  --details "<the plugin file and line that show it, or the build output>"
+```
+
+La commande affiche le titre, les labels, le corps du ticket et deux liens, et n'envoie rien :
+
+1. Le premier lien cherche les tickets existants sur la même règle ou le même paquet. Si l'un d'eux correspond, complète-le plutôt que d'en ouvrir un nouveau.
+2. Relis le rapport. Le second lien ouvre le formulaire GitHub déjà rempli ; rien n'est public tant que tu ne l'as pas validé là-bas. Si la commande te dit que le lien a laissé de côté les champs trop longs, colle-les depuis le corps du ticket.
+
+`--kind` vaut `false-positive` (un statut faux), `missed` (un vrai problème non signalé), `bug` (un plantage, une erreur ou un JSON invalide) ou `suggestion` (une idée). `--summary` tient sur une ligne, 120 caractères au plus ; `--details` (2000 au plus), `--expected` et `--actual` (500 chacun au plus) sont facultatifs. `--rule` doit être une règle de `ready explain`, et `--package` un nom pub.dev, avec sa version dans `--package-version`. `--format markdown` n'affiche que le corps, `--format url` que le lien, `--format json` tout. Écris le texte en anglais si tu peux : le ticket est public et lu par tous.
+
+Le rapport ne contient que les versions de FlutterReady et des règles, ton système et ton architecture, le type, la règle, le paquet et le texte que tu as écrit. Ce qui ressemble à une donnée privée dans ton texte (chemins absolus comme `/Users/...` ou `C:\...`, e-mails, URL avec mot de passe ou paramètres, jetons et clés) devient `[removed]`, et la commande te dit ce qu'elle a changé. Ton agent IA peut préparer le même rapport avec l'outil `ready_report` : il te le montre, et c'est toi qui décides.
+
+Tu peux aussi [ouvrir un ticket « Wrong result »](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) à la main, avec ce qu'affiche `ready --version`, le nom et la version du paquet, l'identifiant de la règle, et ce que fait un vrai build (`ready verify-build`, ou ton propre `flutter build`).
 
 Un faux blocage, ou un blocage manqué, c'est le retour le plus utile que tu puisses envoyer.
 

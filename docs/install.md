@@ -35,7 +35,7 @@ Then open a new terminal and check:
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.4.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
+It prints `ready` and the version, for example `ready 0.5.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
 
 ## What the installers do
 
@@ -67,7 +67,7 @@ The installers read environment variables. All are optional.
 
 | Variable | install.sh | install.ps1 | Meaning |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.4.0` or `v0.4.0`. Default: the latest release. |
+| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.5.0` or `v0.5.0`. Default: the latest release. |
 | `FLUTTERREADY_INSTALL_DIR` | yes | yes | Where to put the binary. Default: `~/.local/bin` or `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | yes | no | Skips the SHA-256 check, with a loud warning. Only for systems with neither `sha256sum` nor `shasum`. Avoid it. |
 | `FLUTTERREADY_DOWNLOAD_URL` | yes | yes | For testing the installers only: a base URL that holds the archives and `SHA256SUMS`. Needs `FLUTTERREADY_VERSION`. |
@@ -75,7 +75,7 @@ The installers read environment variables. All are optional.
 Pin a version on macOS or Linux. The variables go after the `|`, on the `sh` side:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 ```
 
 Install somewhere else:
@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 On Windows, set the variables first, in the same window:
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'
+$env:FLUTTERREADY_VERSION = 'v0.5.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -113,7 +113,7 @@ The installers never ask a question. They exit with a non-zero code on any failu
 For repeatable results, pin the version and call the binary by its full path. You do not need to wait for a new shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -122,7 +122,7 @@ In GitHub Actions, also add the directory to `PATH` for the next steps:
 ```yaml
 - name: Install FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -139,30 +139,30 @@ On a Windows runner, use `shell: pwsh` and add `%LOCALAPPDATA%\Programs\flutterr
 Linux (replace the version and the target with yours):
 
 ```sh
-grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.5.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.5.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS:
 
 ```sh
-grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.5.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.5.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.5.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-The check prints `True` when the file is intact. Then move `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
+The check prints `True` when the file is intact. Then move `ready-0.5.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
 
 Each archive holds one folder with the binary, `LICENSE`, `NOTICE` and `README.md`.
 
@@ -176,7 +176,7 @@ You need Rust 1.88 or later ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
+Add `--tag v0.5.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
 ## Update FlutterReady
 
@@ -188,7 +188,7 @@ New releases add rules and fix wrong results, so update from time to time. It ta
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.4.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
+It prints `ready` and the version, for example `ready 0.5.0`. The latest release is at the top of [the latest release page](https://github.com/ababacarcisse/flutterready/releases/latest).
 
 To print the latest version in a terminal (no `jq`, no GitHub API call):
 
@@ -196,7 +196,7 @@ To print the latest version in a terminal (no `jq`, no GitHub API call):
 curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
 ```
 
-It prints the tag, for example `v0.4.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
+It prints the tag, for example `v0.5.0`. It reads the redirect of the latest release page, the same way the installer does. If it prints nothing, GitHub could not be reached or has no release.
 
 Windows (PowerShell):
 
@@ -255,7 +255,7 @@ If you installed with `cargo install`, update the same way:
 cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
 ```
 
-`--force` replaces the installed binary. Add `--tag v0.4.0` for a given release.
+`--force` replaces the installed binary. Add `--tag v0.5.0` for a given release.
 
 **Watch out if you have two `ready` binaries.** If you once used `cargo install` and later the installer, you have `~/.cargo/bin/ready` and `~/.local/bin/ready` (on Windows, `%USERPROFILE%\.cargo\bin\ready.exe` and `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Your shell runs the one that comes first on `PATH`, often the old cargo one. Check which one runs:
 
@@ -279,7 +279,7 @@ Then open a new terminal (or run `hash -r` in bash and zsh) and check `ready --v
 
 - **AI agents (MCP):** a running MCP server keeps the old binary in memory. Restart your AI client, or restart the `flutterready` server from its MCP settings, so it starts the new `ready`.
 - **Skill and snippet:** a copied [skill](../skills/flutter-ready/SKILL.md) or [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) does not update itself. Copy the new version if it changed.
-- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.4.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
+- **Rules version:** the first line of `ready scan` shows both versions, for example `FlutterReady 0.5.0 · rules 2026.12.6`. The rules version changes when a release adds or changes rules.
 - **Cache:** FlutterReady stores its analyses of pub.dev packages per rules version. After an update with new rules, packages are analysed again with the new rules. You have nothing to clear.
 
 ## Uninstall
@@ -352,7 +352,7 @@ Ouvre ensuite un nouveau terminal et vérifie :
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.4.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
+La commande affiche `ready` et la version, par exemple `ready 0.5.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
 
 ### Ce que font les scripts
 
@@ -384,7 +384,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 
 | Variable | install.sh | install.ps1 | Rôle |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.4.0` ou `v0.4.0`. Par défaut : la dernière release. |
+| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.5.0` ou `v0.5.0`. Par défaut : la dernière release. |
 | `FLUTTERREADY_INSTALL_DIR` | oui | oui | Dossier du binaire. Par défaut : `~/.local/bin` ou `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | oui | non | Saute la vérification SHA-256, avec un gros avertissement. Seulement pour un système sans `sha256sum` ni `shasum`. À éviter. |
 | `FLUTTERREADY_DOWNLOAD_URL` | oui | oui | Pour tester les scripts uniquement : une URL qui contient les archives et `SHA256SUMS`. Demande `FLUTTERREADY_VERSION`. |
@@ -392,7 +392,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 Fixer une version sur macOS ou Linux. Les variables se placent après le `|`, du côté de `sh` :
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 ```
 
 Installer ailleurs :
@@ -404,7 +404,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 Sur Windows, définis les variables d'abord, dans la même fenêtre :
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.4.0'
+$env:FLUTTERREADY_VERSION = 'v0.5.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -430,7 +430,7 @@ Les scripts ne posent jamais de question. Ils sortent avec un code non nul à la
 Pour un résultat reproductible, fixe la version et appelle le binaire par son chemin complet. Pas besoin d'attendre un nouveau shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -439,7 +439,7 @@ Dans GitHub Actions, ajoute aussi le dossier au `PATH` pour les étapes suivante
 ```yaml
 - name: Installer FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.5.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -456,30 +456,30 @@ Sur un runner Windows, utilise `shell: pwsh` et ajoute `%LOCALAPPDATA%\Programs\
 Linux (remplace la version et la cible par les tiennes) :
 
 ```sh
-grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.5.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.5.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS :
 
 ```sh
-grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.5.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.5.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.5.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell) :
 
 ```powershell
-$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.5.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
+La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.5.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
 
 Chaque archive contient un seul dossier avec le binaire, `LICENSE`, `NOTICE` et `README.md`.
 
@@ -493,7 +493,7 @@ Il te faut Rust 1.88 ou plus récent ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
+Ajoute `--tag v0.5.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
 ### Mettre à jour FlutterReady
 
@@ -505,7 +505,7 @@ Chaque nouvelle version ajoute des règles et corrige des résultats faux : mets
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.4.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
+La commande affiche `ready` et la version, par exemple `ready 0.5.0`. La dernière version est en haut de [la page de la dernière release](https://github.com/ababacarcisse/flutterready/releases/latest).
 
 Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'API GitHub) :
 
@@ -513,7 +513,7 @@ Pour afficher la dernière version dans un terminal (sans `jq`, sans appel à l'
 curl -fsSI https://github.com/ababacarcisse/flutterready/releases/latest | sed -n 's|^[Ll]ocation: .*/releases/tag/||p' | tr -d '\r'
 ```
 
-Elle affiche le tag, par exemple `v0.4.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
+Elle affiche le tag, par exemple `v0.5.0`. Elle lit la redirection de la page de la dernière release, comme le script d'installation. Si rien ne s'affiche, GitHub est injoignable ou n'a pas de release.
 
 Windows (PowerShell) :
 
@@ -568,7 +568,7 @@ Sous Windows, la dernière ligne efface le réglage : la prochaine mise à jour 
 cargo install --git https://github.com/ababacarcisse/flutterready --locked --force
 ```
 
-`--force` remplace le binaire déjà installé. Ajoute `--tag v0.4.0` pour une release précise.
+`--force` remplace le binaire déjà installé. Ajoute `--tag v0.5.0` pour une release précise.
 
 Attention si tu as deux binaires `ready`. Si tu as d'abord utilisé `cargo install`, puis le script, tu as `~/.cargo/bin/ready` et `~/.local/bin/ready` (sous Windows, `%USERPROFILE%\.cargo\bin\ready.exe` et `%LOCALAPPDATA%\Programs\flutterready\bin\ready.exe`). Ton shell lance celui qui vient en premier dans le `PATH`, souvent l'ancien, celui de cargo. Vérifie lequel se lance :
 
@@ -592,7 +592,7 @@ Ouvre ensuite un nouveau terminal (ou lance `hash -r` dans bash et zsh) et véri
 
 - **Agents IA (MCP) :** un serveur MCP déjà lancé garde l'ancien binaire en mémoire. Redémarre ton client IA, ou redémarre le serveur `flutterready` depuis ses réglages MCP, pour qu'il lance le nouveau `ready`.
 - **Skill et bloc à coller :** un [skill](../skills/flutter-ready/SKILL.md) ou un [`AGENTS-snippet.md`](ai/AGENTS-snippet.md) que tu as copié ne se met pas à jour tout seul. Recopie la nouvelle version s'il a changé.
-- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.4.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
+- **Version des règles :** la première ligne de `ready scan` affiche les deux versions, par exemple `FlutterReady 0.5.0 · rules 2026.12.6`. La version des règles change quand une release ajoute ou modifie des règles.
 - **Cache :** FlutterReady range ses analyses des paquets pub.dev par version des règles. Après une mise à jour avec de nouvelles règles, les paquets sont analysés de nouveau avec ces règles. Tu n'as rien à vider.
 
 ### Désinstaller

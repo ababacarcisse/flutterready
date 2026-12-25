@@ -55,7 +55,7 @@ One line per task. Each link opens the section with the steps.
 - **Connect an AI agent (MCP):** [Connect your agent](../agents.md#connect-your-agent), on the agents page
 - **Migrate an iOS app to UIScene:** [UIScene (iOS), step by step](#uiscene-ios-step-by-step)
 - **Meet Flutter 3.50's Android minimums (AGP, Gradle, Kotlin):** [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step)
-- **Report a wrong result:** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
+- **Report a wrong result, a crash or an idea (`ready report`):** [Report a wrong result, or help us test](#report-a-wrong-result-or-help-us-test)
 - **Help test FlutterReady:** [The 5-minute test](../testing.md#the-5-minute-test)
 
 ## 0. Install
@@ -88,7 +88,7 @@ Check that it works. On Windows, open a **new** terminal first, so it sees the u
 ready --version
 ```
 
-You should see `ready 0.4.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+You should see `ready 0.5.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
 
 ### Update FlutterReady
 
@@ -157,7 +157,7 @@ The output has a few short sections, most important first. The excerpts below co
 ### The header
 
 ```
- FlutterReady 0.4.0 · rules 2026.12.6
+ FlutterReady 0.5.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -698,7 +698,7 @@ What it does:
 Tips:
 
 - **Start with a report only.** Most apps have blockers today. Use `--fail-on never` at first, then switch to `--fail-on blocker` once your app is clean, so no new blocker comes back.
-- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.4.0 sh`.
+- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.5.0 sh`.
 - **Add `--online`** to also learn which upgrade fixes each blocker. It contacts pub.dev.
 - Other formats: `--format json -o report.json` for scripts, `--format markdown -o report.md` for a pull request comment.
 
@@ -730,7 +730,7 @@ Tips:
 
 **A plugin shows `?` in the UIScene column (`UISCENE-NO-SOURCES`).** It declares iOS code but ships no readable Swift or Objective-C source, often a binary framework. FlutterReady cannot read it. Check the plugin's README for UIScene support, then test its features with `flutter run -d ios`.
 
-**A plugin is a blocker, but my build works.** That is expected for AGP 9 today: Flutter keeps built-in Kotlin off during the migration. The blocker means the build will break when built-in Kotlin is turned on. If you think a finding is wrong, [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package name and version.
+**A plugin is a blocker, but my build works.** That is expected for AGP 9 today: Flutter keeps built-in Kotlin off during the migration. The blocker means the build will break when built-in Kotlin is turned on. If you think a finding is wrong, prepare an issue with `ready report` (see [Report a wrong result](#report-a-wrong-result-or-help-us-test)).
 
 **Does FlutterReady send my code anywhere?** No. `ready scan` reads files on your machine. Only `--online`, `--index <https URL>`, `check` and `index build` use the network, and they only download public packages and index files.
 
@@ -750,6 +750,7 @@ Tips:
 | `ready check NAME[@VERSION]` | Analyses a package published on pub.dev. `--format json` for scripts. |
 | `ready verify-build [PATH]` | Runs a real build. Options: `--platform android\|ios`, `--timeout-mins N`, `--format json`. |
 | `ready badge NAME` | Prints the README badge of a plugin, ready to paste. Options: `--format text\|markdown\|html\|json`, `--index-url <https URL>` (for a fork that publishes its own index). |
+| `ready report` | Prepares a GitHub issue about a wrong result, a crash, a missed problem or an idea, and a link that fills the form. Sends nothing. Options: `--kind bug\|false-positive\|missed\|suggestion` (required), `--summary` (required), `--rule`, `--package`, `--package-version`, `--details`, `--expected`, `--actual`, `--by agent\|person`, `--format text\|markdown\|json\|url`. |
 | `ready index build` | Builds the static index. Options: `--top N`, `--packages a,b,c`, `--extra-packages FILE`, `--site-url <https URL>`, `--out DIR`, `--jobs N`. |
 | `ready mcp` | Runs the MCP server on stdio, for AI agents. |
 
@@ -908,11 +909,25 @@ You maintain a plugin and want to know what to fix before you publish:
 
 ### Report a wrong result, or help us test
 
-**A result looks wrong?** [Open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with:
+**A result looks wrong?** Let `ready report` prepare the issue. For a blocker that builds fine:
 
-- the output of `ready --version`;
-- the package name and version, and the rule id;
-- what a real build does (`ready verify-build`, or your own `flutter build`).
+```sh
+ready report --kind false-positive --rule UISCENE-APP-DELEGATE-ONLY \
+  --package uni_links --package-version 0.5.1 \
+  --summary "Reported as app-delegate-only but it adds a scene delegate" \
+  --details "<the plugin file and line that show it, or the build output>"
+```
+
+It prints the title, the labels, the body and two links, and sends nothing:
+
+1. The first link searches the existing issues about the same rule or package. If one matches, add to it instead.
+2. Read the report. The second link opens GitHub's form already filled in; nothing is public until you submit it there. If the link says it left out long fields, paste them from the body.
+
+`--kind` is `false-positive` (a status that is wrong), `missed` (a real problem it did not report), `bug` (a crash, an error or invalid JSON) or `suggestion` (an idea). `--summary` is one line, at most 120 characters; `--details` (at most 2000), `--expected` and `--actual` (at most 500 each) are optional. `--rule` must be a rule from `ready explain`, and `--package` a pub.dev name, with its version in `--package-version`. `--format markdown` prints only the body, `--format url` only the link, `--format json` everything.
+
+The report holds only the FlutterReady and rules versions, your OS and CPU architecture, the kind, the rule, the package and the text you wrote. Words that look private in your text (absolute paths such as `/Users/...` or `C:\...`, emails, URLs with a password or a query string, tokens and keys) become `[removed]`, and the output lists what changed. Your AI agent can prepare the same report with the `ready_report` tool: it shows it to you, and you decide.
+
+You can also [open a "Wrong result" issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) by hand with the output of `ready --version`, the package name and version, the rule id, and what a real build does (`ready verify-build`, or your own `flutter build`).
 
 A false blocker or a missed one is the most useful report you can send.
 

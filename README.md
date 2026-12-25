@@ -95,7 +95,7 @@ ready scan --online
 ```
 
 ```
- FlutterReady 0.4.0 · rules 2026.12.6
+ FlutterReady 0.5.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -150,7 +150,7 @@ The **[step-by-step guide](docs/en/guide.md)** explains every section of the out
 
 ## Use it with your AI agent
 
-AI coding agents were trained before these migrations, so they guess. FlutterReady gives them facts. `ready mcp` is an MCP server with five tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package` and `ready_verify_build`.
+AI coding agents were trained before these migrations, so they guess. FlutterReady gives them facts. `ready mcp` is an MCP server with six tools: `ready_scan`, `ready_plan`, `ready_explain`, `ready_check_package`, `ready_verify_build` and `ready_report` (prepares a feedback issue for you to submit; it never posts anything).
 
 | Agent | How to connect it |
 |---|---|
@@ -221,6 +221,8 @@ ready explain AGP9-KGP-APPLIED # what a rule means, how to fix it, official sour
 ready check camera_android     # check a pub.dev package before you add it
 ready verify-build --platform android   # prove it with a real build
 ready badge your_plugin        # README badge for a plugin you maintain
+ready report --kind false-positive --rule AGP9-KGP-APPLIED --package some_plugin --package-version 1.2.3 --summary "..."
+                               # prepare a GitHub issue about a wrong result or an idea; you submit it
 ready mcp                      # MCP server for AI agents
 ```
 
@@ -285,7 +287,7 @@ Want your plugin verified continuously? Open an issue and tell us about it.
 
 ## Contributing
 
-Wrong result? That is the most useful report you can send: [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Wrong result? That is the most useful report you can send. `ready report` prepares it: it prints the issue and a link that fills GitHub's form, and sends nothing until you submit it there. Your AI agent can do the same with the `ready_report` tool, and shows you the report first. Or [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) by hand with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 **Help us test:** run FlutterReady on your own app in 5 minutes and tell us how it went, with the [test guide](docs/testing.md) and the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
 
@@ -375,7 +377,7 @@ Dans PowerShell ou un terminal sans couleurs, `--ascii` et `--no-color` gardent 
 
 ### Avec ton agent IA
 
-`ready mcp` est un serveur MCP avec cinq outils. Pour le brancher :
+`ready mcp` est un serveur MCP avec six outils, dont `ready_report`, qui prépare un ticket de retour pour toi : l'agent te le montre et c'est toi qui le publies, jamais lui. Pour le brancher :
 
 | Agent | Comment faire |
 |---|---|
@@ -422,5 +424,11 @@ Le badge mène à la page de ton plugin, qui liste ce qu'il reste à corriger. V
 Le CLI, les règles, le serveur MCP, le skill et les données de l'index sont gratuits et open source, sous [licence Apache 2.0](LICENSE) (données de l'index sous CC BY 4.0).
 
 Les contributions en français sont les bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Un résultat faux ?** C'est le retour le plus utile. `ready report` le prépare : la commande affiche le ticket et un lien qui remplit le formulaire GitHub, et rien n'est envoyé tant que tu ne le valides pas là-bas. Par exemple :
+
+```sh
+ready report --kind false-positive --rule AGP9-KGP-APPLIED --package un_plugin --package-version 1.2.3 --summary "..."
+```
 
 **Aide-nous à tester :** lance FlutterReady sur ta propre app en 5 minutes et dis-nous comment ça s'est passé, avec le [guide de test](docs/testing.md#tester-flutterready-français) et le [formulaire Test report](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).

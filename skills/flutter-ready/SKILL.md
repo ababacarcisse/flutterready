@@ -10,7 +10,7 @@ FlutterReady tools and the official guides they link, not memory.
 
 ## 1. Check that FlutterReady is installed
 
-Run `ready --version`. If it prints a version (0.4.0 or later), go on. An older
+Run `ready --version`. If it prints a version (0.5.0 or later), go on. An older
 version does not check UIScene or Flutter 3.50's Android minimums: tell the user
 and suggest updating with the same install command.
 
@@ -47,6 +47,7 @@ same steps with the `ready` CLI in the app folder.
 | Check one package | `ready_check_package` | `ready check camera_android@0.6.10` |
 | Prove it builds | `ready_verify_build` | `ready verify-build --platform android` |
 | README badge for a plugin the user maintains | none | `ready badge my_plugin --format markdown` |
+| Report a wrong result or an idea (user submits) | `ready_report` | `ready report --kind false-positive --rule ID --package p --package-version v --summary "..." --by agent` |
 
 The CLI JSON has no `next_step`: use the first plan step. Exit code `2` means an
 error (for example no `pubspec.lock`); the message is on stderr.
@@ -130,6 +131,11 @@ error (for example no `pubspec.lock`); the message is on stderr.
   `enable-uiscene-migration: false`) to get a green build: Xcode 27 requires
   UIScene. After the UIScene steps, ask the user to test deep links, shortcuts,
   notifications and background tasks: a scan cannot see every lifecycle use.
+- When FlutterReady is wrong (a status that a real build or the official guide
+  contradicts), crashes, or misses a rule, prepare a report with `ready_report`
+  and show it. Never open or submit it without the user's yes. Search existing
+  issues first (`search_url`), one problem per report, give the rule id and the
+  package version, and put no private data in it (no paths, app names, secrets).
 
 Full reference: `docs/agents.md` in the FlutterReady repository
 (https://github.com/ababacarcisse/flutterready/blob/main/docs/agents.md).

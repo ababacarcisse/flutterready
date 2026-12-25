@@ -22,7 +22,7 @@ latest tag (`curl -fsSI https://github.com/ababacarcisse/flutterready/releases/l
 `Location` header), and after updating ask me to restart the MCP server.
 
 Tools: the `flutterready` MCP server (`ready_scan`, `ready_plan`, `ready_explain`,
-`ready_check_package`, `ready_verify_build`). Without MCP, run the CLI in the app
+`ready_check_package`, `ready_verify_build`, `ready_report`). Without MCP, run the CLI in the app
 folder: `ready scan --online --format json`, `ready plan --online --format json`,
 `ready explain <RULE>`, `ready verify-build --platform android`.
 
@@ -52,6 +52,11 @@ Rules:
   shortcuts and notifications on a device.
 - `dependency: with_flutter` packages are pinned by the Flutter SDK: only a
   Flutter upgrade changes them.
+- If FlutterReady is wrong (confirmed by a real build or the official guide),
+  crashes or misses a rule, prepare an issue with `ready_report` (or
+  `ready report ... --by agent`) and show it to me. Never submit it yourself:
+  I open the link if I agree. Search existing issues first, one problem per
+  report, no private data.
 ````
 
 Full reference for agents: [docs/agents.md](../agents.md).

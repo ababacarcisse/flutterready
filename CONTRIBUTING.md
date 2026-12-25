@@ -33,7 +33,7 @@ Thank you for helping Flutter developers get through the 2026-2027 migrations. C
 
 ## The most useful contributions
 
-1. **Report a wrong result.** [Open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package name and version, the rule id, and what a real build does. A false positive or a missed blocker is the most valuable feedback.
+1. **Report a wrong result.** Run `ready report --kind false-positive --rule <ID> --package <name> --package-version <v> --summary "..."`: it prints the issue and a link that fills the form, and sends nothing until you submit it on GitHub. AI agents do the same with the `ready_report` MCP tool, and show the user the report first. Or [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) by hand with the package name and version, the rule id, and what a real build does. A false positive or a missed blocker is the most valuable feedback. Reports from `ready report` carry the `agent-report` label.
 2. **Test it on your own app.** The 5-minute test in [docs/testing.md](docs/testing.md) ends with the [Test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml). A report that says "it all worked" helps too.
 3. **Improve a rule** when an official guide changes. Link the guide in the pull request.
 4. **Add a fixture** for a plugin layout FlutterReady does not handle yet.
@@ -90,6 +90,7 @@ You need Rust 1.88 or later (`rustup` installs it). You do not need Flutter for 
 | `src/pubdev.rs` | pub.dev client, archive download and analysis cache. |
 | `src/index.rs` | Public index: JSON, report pages, HTML table, package lists. |
 | `src/badge.rs` | SVG badges and the `ready badge` snippets. |
+| `src/report.rs` | `ready report` and `ready_report`: feedback issues, the redaction pass and the pre-filled URL. Its field ids must match `.github/ISSUE_TEMPLATE/agent-bug.yml` and `agent-suggestion.yml` (a test checks it). |
 | `src/verify.rs` | `ready verify-build`: runs a real Flutter build. |
 | `tests/cli.rs` | End-to-end tests on the fixtures. |
 | `tests/fixtures/` | Sample apps, pub caches, an SDK and index files. |
