@@ -1,7 +1,7 @@
 //! The app's Android build tools against the minimums of the Flutter release
 //! the plan targets. Flutter 3.50 fails dependency validation below AGP 9.1.1
 //! and Gradle 9.3.1, and with AGP 10 or later; a Kotlin Gradle Plugin below
-//! 2.4.10 is raised by Gradle with a warning (only a strict constraint fails).
+//! 2.4.10 is raised by Gradle and Flutter warns (only a strict constraint fails).
 //!
 //! Source: docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions
 //! (read 25 December 2026). The versions only change with a new Flutter
@@ -88,7 +88,7 @@ pub(super) fn check(info: &ProjectInfo) -> Vec<Finding> {
             Status::Warning,
             format!("Kotlin Gradle Plugin {v} is below Flutter {FLUTTER_RELEASE}'s minimum ({MIN_KGP})"),
             format!(
-                "Gradle raises it to {MIN_KGP} with a warning; a strict version constraint fails the build. Set \
+                "Gradle raises it to {MIN_KGP} and Flutter logs a warning; only a strict version constraint below it fails the build. Set \
                  org.jetbrains.kotlin.android to {TEMPLATE_KGP}, or remove it once built-in Kotlin is on."
             ),
             SETTINGS,

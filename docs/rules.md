@@ -17,14 +17,14 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 
 - **Status:** blocker
 - **What it means:** The package bundles arm64-v8a or x86_64 libraries whose LOAD segments are aligned below 16 KB. Google Play blocks app updates without 16 KB support from 1 February 2027.
-- **How to fix:** Upgrade to a version rebuilt with NDK r28+, or ask the maintainer to relink with -Wl,-z,max-page-size=16384. Check with `llvm-objdump -p lib.so | grep LOAD` (align must be 2**14 or more).
+- **How to fix:** Upgrade to a version rebuilt with NDK r28+, or ask the maintainer to relink with -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384. Check with `llvm-objdump -p lib.so | grep LOAD` (align must be 2**14 or more).
 - **Official guide:** <https://developer.android.com/guide/practices/page-sizes>
 
 ### `16K-OLD-NDK`
 
 - **Status:** warning
 - **What it means:** Native code is compiled with a pinned NDK older than r28 and no 16 KB linker flag.
-- **How to fix:** Use NDK r28+ or add -Wl,-z,max-page-size=16384 (CMake: target_link_options).
+- **How to fix:** Use NDK r28+ or add -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384 (CMake: target_link_options).
 - **Official guide:** <https://developer.android.com/guide/practices/page-sizes>
 
 ### `16K-SOURCE-BUILD`
@@ -95,7 +95,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `AGP9-OLD-VARIANT-API`
 
 - **Status:** warning
-- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10.
+- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10, or the Transform API (registerTransform), already removed in AGP 8.0.
 - **How to fix:** Move to androidComponents { onVariants { ... } } in the plugin, or upgrade it.
 - **Official guide:** <https://docs.flutter.dev/release/breaking-changes/flutter-gradle-plugin-variant-api>
 
@@ -144,7 +144,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `APP-KGP-BELOW-FLUTTER-MIN`
 
 - **Status:** warning
-- **What it means:** The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it with a warning; a strict version constraint fails the build.
+- **What it means:** The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it to 2.4.10 and Flutter logs a warning; only a strict version constraint below 2.4.10 fails the build.
 - **How to fix:** Set org.jetbrains.kotlin.android to 2.4.20 in android/settings.gradle(.kts), or remove it once built-in Kotlin is on.
 - **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
 
@@ -160,7 +160,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `SPM-NO-FLUTTERFRAMEWORK`
 
 - **Status:** ready
-- **What it means:** Package.swift does not declare FlutterFramework. Informational: apps build without it (Flutter 3.50 only warns the plugin's author, in the plugin's example app). The current plugin template adds it, and it needs Flutter 3.41+, so plugins that support older Flutter versions leave it out.
+- **What it means:** Package.swift does not declare FlutterFramework. Informational: apps build without it (seen on a real app with Flutter 3.50.4, where only the plugin's own example app gets a warning; the official guide lists it as a step for plugin authors). The current plugin template adds it, and it needs Flutter 3.41+, so plugins that support older Flutter versions leave it out.
 - **How to fix:** Nothing to do in an app. Plugin authors whose minimum Flutter is 3.41+ can add .package(name: "FlutterFramework", path: "../FlutterFramework") and .product(name: "FlutterFramework", package: "FlutterFramework") to the target.
 - **Official guide:** <https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors>
 

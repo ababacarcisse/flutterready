@@ -92,7 +92,7 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
             format!(
                 "{n} arm64-v8a/x86_64 librar{} with LOAD segments below 2^14. Google Play blocks app updates \
                  without 16 KB support from 1 February 2027. The plugin must ship libraries rebuilt with NDK r28+ \
-                 (or -Wl,-z,max-page-size=16384).",
+                 (or relinked with -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384).",
                 if n == 1 { "y" } else { "ies" }
             ),
             unaligned,
@@ -131,7 +131,7 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
                     "Builds native code with a pinned NDK older than r28",
                     format!(
                         "ndkVersion {v} does not align to 16 KB by default. Use NDK r28+ or add \
-                         -Wl,-z,max-page-size=16384 to the linker flags."
+                         -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384 to the linker flags."
                     ),
                     vec![Evidence::at(path, script.line_of(off), script.line_text(off))],
                 )),
