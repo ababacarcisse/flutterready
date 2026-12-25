@@ -10,7 +10,7 @@ FlutterReady tools and the official guides they link, not memory.
 
 ## 1. Check that FlutterReady is installed
 
-Run `ready --version`. If it prints a version (0.3.0 or later), go on. An older
+Run `ready --version`. If it prints a version (0.4.0 or later), go on. An older
 version does not check UIScene or Flutter 3.50's Android minimums: tell the user
 and suggest updating with the same install command.
 
@@ -40,6 +40,7 @@ same steps with the `ready` CLI in the app folder.
 | Explain a rule | `ready_explain` | `ready explain AGP9-KGP-APPLIED` |
 | Check one package | `ready_check_package` | `ready check camera_android@0.6.10` |
 | Prove it builds | `ready_verify_build` | `ready verify-build --platform android` |
+| README badge for a plugin the user maintains | none | `ready badge my_plugin --format markdown` |
 
 The CLI JSON has no `next_step`: use the first plan step. Exit code `2` means an
 error (for example no `pubspec.lock`); the message is on stderr.
@@ -74,8 +75,10 @@ error (for example no `pubspec.lock`); the message is on stderr.
      `android/settings.gradle(.kts)` and `distributionUrl` to
      `gradle-9.5.0-all.zip` in `android/gradle/wrapper/gradle-wrapper.properties`
      (Flutter 3.50 needs AGP 9.1.1+ and Gradle 9.3.1+; AGP 10 is not supported).
-   - `APP-KGP-APPLIED`: remove `kotlin-android` from
-     `android/app/build.gradle(.kts)`.
+   - `APP-KGP-APPLIED`: wait for the plan's last AGP 9 step. Remove
+     `kotlin-android` from `android/app/build.gradle(.kts)` only in the same
+     change that sets `android.builtInKotlin=true`: while built-in Kotlin is
+     off, the app's own Kotlin code still needs it.
    - `APP-UISCENE-AUTO`: with Flutter 3.41+, run `flutter build ios --no-codesign`;
      it migrates the unmodified AppDelegate and Info.plist. Commit both files.
    - `APP-UISCENE-MANUAL`, `APP-UISCENE-ROOT-VIEW-CONTROLLER`: conform

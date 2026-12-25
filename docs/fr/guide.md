@@ -56,7 +56,7 @@ Vérifie que ça marche. Sous Windows, ouvre d'abord un **nouveau** terminal, po
 ready --version
 ```
 
-Tu dois voir `ready 0.3.0` ou une version plus récente. Si la commande est introuvable, ou pour un téléchargement manuel, une version précise, un proxy, une mise à jour ou une désinstallation, lis [la page d'installation](../install.md).
+Tu dois voir `ready 0.4.0` ou une version plus récente. Si la commande est introuvable, ou pour un téléchargement manuel, une version précise, un proxy, une mise à jour ou une désinstallation, lis [la page d'installation](../install.md).
 
 ## 1. Préparer ton app
 
@@ -88,7 +88,7 @@ La sortie se lit en quelques sections courtes, la plus importante d'abord. Les e
 ### L'en-tête
 
 ```
- FlutterReady 0.3.0 · rules 2026.12.5
+ FlutterReady 0.4.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -281,11 +281,11 @@ Fais-le dans cet ordre :
                      $ flutter build apk --debug
                      Flutter 3.50 refuses to build below AGP 9.1.1 and Gradle 9.3.1. AGP 9.3.1 needs
                      Gradle 9.5 or later. Below Kotlin Gradle Plugin 2.4.10, Gradle raises the
-                     version with a warning, and a strict constraint fails. These are the versions
-                     of Flutter 3.50's template. Set in android/settings.gradle.kts,
-                     id("com.android.application") version "9.3.1" apply false; in
-                     android/gradle/wrapper/gradle-wrapper.properties, a distributionUrl ending in
-                     gradle-9.5.0-all.zip; in android/settings.gradle.kts,
+                     version to 2.4.10 and Flutter logs a warning; only a strict constraint fails.
+                     These are the versions of Flutter 3.50's template. Set in
+                     android/settings.gradle.kts, id("com.android.application") version "9.3.1"
+                     apply false; in android/gradle/wrapper/gradle-wrapper.properties, a
+                     distributionUrl ending in gradle-9.5.0-all.zip; in android/settings.gradle.kts,
                      id("org.jetbrains.kotlin.android") version "2.4.20" apply false (in a Groovy
                      settings.gradle, the same line without parentheses). Keep
                      android.builtInKotlin=false and android.newDsl=false in
@@ -298,7 +298,7 @@ Le titre ne nomme que les outils à changer, et le détail donne une raison pour
 
 - **AGP** en dessous de 9.1.1 (ou AGP 10, que Flutter 3.50 ne supporte pas encore) : Flutter 3.50 refuse de compiler.
 - **Gradle** en dessous de 9.3.1 : Flutter 3.50 refuse de compiler. Gradle monte aussi quand AGP passe en 9.3.1, qui a besoin de Gradle 9.5 ou plus.
-- **Plugin Gradle Kotlin** en dessous de 2.4.10 : Gradle le remonte avec un avertissement, et une contrainte de version stricte échoue.
+- **Plugin Gradle Kotlin** en dessous de 2.4.10 : Gradle le remonte en 2.4.10 et Flutter affiche un avertissement ; seule une contrainte de version stricte en dessous de 2.4.10 échoue.
 
 Les versions cibles sont celles du modèle de Flutter 3.50 : AGP 9.3.1, Gradle 9.5.0 et plugin Gradle Kotlin 2.4.20. Le détail donne les lignes en Kotlin DSL (`settings.gradle.kts`) ; dans un `settings.gradle` en Groovy, écris la même ligne sans les parenthèses. Quand seul le plugin Gradle Kotlin est trop ancien, le titre dit « recommended by Flutter 3.50 » au lieu de « required », et l'étape n'est pas bloquante. Une fois `android.builtInKotlin=true` en place, FlutterReady ne signale plus la version du plugin Gradle Kotlin.
 
@@ -361,29 +361,28 @@ Les nouveaux appareils Android peuvent utiliser des pages mémoire de 16 Ko. Les
 ### Étapes « AGP9 »
 
 ```
-   6  [AGP9]         Remove kotlin-android from android/app/build.gradle(.kts)
-   7  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
+   6  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
                      removed plugins): check for a newer version
                      old_vibration
-   8  [AGP9]         Turn on built-in Kotlin
+   7  [AGP9]         Turn on built-in Kotlin and remove kotlin-android from the app
                      $ flutter build apk --debug
 ```
 
 AGP 9 compile Kotlin lui-même (le « Kotlin intégré »). Les plugins doivent arrêter d'appliquer le plugin Gradle Kotlin séparé (`kotlin-android`). Le chemin se fait en deux temps :
 
 - **D'abord, les versions qu'exige Flutter 3.50** (étape 3, avant les étapes 16KB) : AGP 9.3.1 et Gradle 9.5.0, avec le Kotlin intégré encore désactivé. L'outil Flutter ajoute `android.builtInKotlin=false` dans `gradle.properties` pour toi. Garde-le pendant que les plugins migrent. Les lignes exactes à changer sont dans [Les minimums Android de Flutter 3.50, pas à pas](#les-minimums-android-de-flutter-350-pas-à-pas).
-- **Ensuite, avec Flutter 3.47 et plus :** mets `android.builtInKotlin=true` dans `android/gradle.properties`, mais seulement quand il ne reste aucun blocage. Un seul plugin non migré casse tout le build.
+- **Ensuite, avec Flutter 3.47 et plus :** mets `android.builtInKotlin=true` dans `android/gradle.properties`, mais seulement quand il ne reste aucun blocage dans les plugins. Un seul plugin non migré casse tout le build.
 
-Le module de ton app compte aussi : l'étape 6 enlève `kotlin-android` de `android/app/build.gradle(.kts)`. Les plugins qui appliquent le plugin Gradle Kotlin seulement quand le Kotlin intégré est désactivé suivent la configuration recommandée : ils sont signalés comme prêts.
+Le module de ton app compte aussi, mais il passe en dernier. L'étape 7 enlève `kotlin-android` de `android/app/build.gradle(.kts)` et remplace `android { kotlinOptions { ... } }` par `kotlin { compilerOptions { ... } }`, dans le même changement que `android.builtInKotlin=true`. Tant que le Kotlin intégré est désactivé, le code Kotlin de l'app (`MainActivity.kt`) a encore besoin du plugin Gradle Kotlin : si tu enlèves `kotlin-android` plus tôt, ce code ne compile plus. Les plugins qui appliquent le plugin Gradle Kotlin seulement quand le Kotlin intégré est désactivé suivent la configuration recommandée : ils sont signalés comme prêts.
 
 ### Étapes « SwiftPM »
 
 ```
-   9  [SwiftPM]      Raise the iOS deployment target to 14.0
+   8  [SwiftPM]      Raise the iOS deployment target to 14.0
                      old_vibration, share_modern
-  10  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
+   9  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
                      scanner_sdk
-  11  [SwiftPM]      Build iOS with Swift Package Manager
+  10  [SwiftPM]      Build iOS with Swift Package Manager
                      $ flutter config --enable-swift-package-manager
                      $ flutter build ios --no-codesign --debug
 ```
@@ -392,10 +391,10 @@ Un plugin supporte SwiftPM quand il a un `Package.swift` dans `ios/<nom_du_plugi
 
 ### Étapes « UIScene »
 
-L'app d'exemple n'a pas de dossier `ios/Runner`, donc son plan n'a pas d'étape UIScene. Sur une app dont le `AppDelegate.swift` crée un method channel à partir de `window?.rootViewController`, comme l'app de test de la branche `test-app`, les étapes UIScene ressemblent à ceci (les numéros dépendent de l'app) :
+L'app d'exemple n'a pas de dossier `ios/Runner`, donc son plan n'a pas d'étape UIScene. Sur une app dont le `AppDelegate.swift` crée un method channel à partir de `window?.rootViewController`, comme l'app de test de la branche `test-app`, les étapes UIScene ressemblent à ceci (les étapes 11 et 14 du plan de l'app de test, sans ses étapes de plugins ; les numéros dépendent de l'app) :
 
 ```
-  12  [UIScene]      Migrate the AppDelegate to UIScene by hand
+  11  [UIScene]      Migrate the AppDelegate to UIScene by hand
                      Flutter does not migrate a customized AppDelegate. Conform it to
                      FlutterImplicitEngineDelegate, move GeneratedPluginRegistrant.register into
                      didInitializeImplicitFlutterEngine(_ engineBridge:) with
@@ -404,7 +403,8 @@ L'app d'exemple n'a pas de dossier `ios/Runner`, donc son plan n'a pas d'étape 
                      UIApplicationSceneManifest (UISceneDelegateClassName FlutterSceneDelegate) to
                      ios/Runner/Info.plist. Required by Xcode 27. Remove the
                      window?.rootViewController reads: they crash under UIScene.
-  13  [UIScene]      Test the iOS app with UIScene
+  ...
+  14  [UIScene]      Test the iOS app with UIScene
                      $ flutter run -d ios
                      Check deep links, home-screen shortcuts, notifications and background tasks:
                      static analysis cannot see every lifecycle use.
@@ -508,10 +508,10 @@ Pour `UISCENE-LAUNCH-API`, appelle l'initialisation du plugin depuis `applicatio
 ### Étapes « material_ui »
 
 ```
-  12  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
+  11  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
                      newer version
                      fancy_widgets
-  13  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
+  12  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
                      $ flutter pub add material_ui
                      $ flutter pub add cupertino_ui   # if you use Cupertino
                      $ dart fix --apply --code=migrate_design_widgets
@@ -619,7 +619,7 @@ Ce que ça fait :
 Conseils :
 
 - **Commence par un simple rapport.** La plupart des apps ont des blocages aujourd'hui. Mets `--fail-on never` au début, puis passe à `--fail-on blocker` une fois ton app propre, pour qu'aucun nouveau blocage ne revienne.
-- **Fixe la version** pour des builds reproductibles : `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.3.0 sh`.
+- **Fixe la version** pour des builds reproductibles : `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.4.0 sh`.
 - **Ajoute `--online`** pour savoir aussi quelle mise à jour corrige chaque blocage. Ça contacte pub.dev.
 - Autres formats : `--format json -o report.json` pour des scripts, `--format markdown -o report.md` pour un commentaire de pull request.
 
@@ -670,7 +670,8 @@ Conseils :
 | `ready explain [RÈGLE]` | Explique une règle, ou liste toutes les règles. `--markdown` affiche la référence complète. |
 | `ready check NOM[@VERSION]` | Analyse un paquet publié sur pub.dev. `--format json` pour des scripts. |
 | `ready verify-build [DOSSIER]` | Lance un vrai build. Options : `--platform android\|ios`, `--timeout-mins N`, `--format json`. |
-| `ready index build` | Construit l'index statique. Options : `--top N`, `--packages a,b,c`, `--out DOSSIER`, `--jobs N`. |
+| `ready badge NOM` | Affiche le badge README d'un plugin, prêt à coller. Options : `--format text\|markdown\|html\|json`, `--index-url <URL https>` (pour un fork qui publie son propre index). |
+| `ready index build` | Construit l'index statique. Options : `--top N`, `--packages a,b,c`, `--extra-packages FICHIER`, `--site-url <URL https>`, `--out DOSSIER`, `--jobs N`. |
 | `ready mcp` | Lance le serveur MCP sur stdio, pour les agents IA. |
 
 `--no-color` et `--ascii` marchent avec toutes les commandes. `DOSSIER` vaut par défaut le dossier courant.
@@ -699,8 +700,43 @@ L'index, c'est la même analyse appliquée aux plugins populaires, publiée sous
 ready index build --top 1000 --out site
 ```
 
-Cela écrit `site/index.json`, `site/packages/<nom>.json`, `site/badges/<nom>.svg` et `site/index.html`. Les auteurs de plugins peuvent mettre le badge dans leur README. Tu peux scanner avec un index au lieu de `--online` :
+Cela écrit `site/index.json`, `site/index.html` et, pour chaque paquet, `site/packages/<nom>.json`, une page de rapport `site/packages/<nom>.html` et un badge `site/badges/<nom>.svg`. `--extra-packages FICHIER` ajoute aux plugins les plus populaires ceux listés dans un fichier (un nom par ligne, `#` pour les commentaires). `--site-url` est l'adresse où le site sera servi : elle sert au badge proposé sur chaque page de rapport. Tu peux scanner avec un index au lieu de `--online` :
 
 ```sh
 ready scan --index site/index.json
 ```
+
+Le projet publie son propre index chaque nuit sur <https://ababacarcisse.github.io/flutterready/>. [Le workflow nocturne](../../.github/workflows/index.yml) le construit à partir d'environ 1 000 des plugins les plus populaires de pub.dev (téléchargements, likes et points pub), plus ceux listés dans [`data/extra-packages.txt`](../../data/extra-packages.txt). Chaque ligne du tableau a une ancre : `index.html#camera` t'amène directement sur `camera`.
+
+### Ajouter le badge à ton plugin
+
+Si tu maintiens un plugin, affiche son état en haut de son README. Ça se fait en trois étapes :
+
+1. Affiche le code à coller :
+
+   ```sh
+   ready badge ton_plugin
+   ```
+
+2. Colle la ligne Markdown en haut de ton README. Elle s'affiche sur GitHub et sur pub.dev. Pour `url_launcher`, ça donne :
+
+   ```md
+   [![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)
+   ```
+
+   `ready badge ton_plugin --format markdown` n'affiche que cette ligne, et `--format html` que la version HTML, pratique pour les scripts et les agents. `--format json` donne toutes les URL.
+
+3. Si ton plugin n'est pas encore dans l'index, ouvre une pull request qui ajoute son nom pub.dev dans [`data/extra-packages.txt`](../../data/extra-packages.txt). Le badge apparaît après le passage nocturne suivant.
+
+Ce que dit le badge :
+
+| Badge | Signification |
+|---|---|
+| **ready** (vert) | Aucun blocage ni avertissement pour les migrations que FlutterReady vérifie : pages de 16 Ko, AGP 9 / Kotlin intégré, Swift Package Manager, UIScene et material_ui. Un paquet pur Dart est prêt aussi. |
+| **N warnings** (orange) | Ça marche aujourd'hui, avec une dépréciation ou une réserve sur N migrations. |
+| **N blockers** (rouge) | N migrations sont bloquées : les apps qui utilisent cette version ne peuvent pas les terminer. |
+| **N unknown** (violet) | L'analyse n'a pas pu trancher pour N migrations. Vérifie avec `ready verify-build`. |
+
+N compte des migrations, pas des règles. L'info-bulle du badge les nomme, et la page de rapport vers laquelle il pointe liste chaque règle avec un lien vers le guide officiel. Le badge montre toujours la dernière version publiée sur pub.dev, et se met à jour la nuit qui suit ta publication. `ready badge` vérifie le nom selon les règles de pub.dev (lettres minuscules, chiffres et `_`, en commençant par une lettre, 64 caractères au plus) et fonctionne hors ligne : il ne vérifie pas que le paquet est dans l'index.
+
+Tu publies ton propre index, par exemple sur un fork ? Construis-le avec `ready index build --site-url https://toi.github.io/flutterready --out site`, sers le dossier `site`, et passe la même adresse à `ready badge ton_plugin --index-url https://toi.github.io/flutterready`.

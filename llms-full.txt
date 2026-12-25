@@ -15,6 +15,8 @@ English · [Français](#français)
 
 FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones too), and tells you which plugin blocks which of the five Flutter migrations of 2026-2027. You get the exact file and line, a link to the official guide, and an ordered plan with the commands to run. It works offline, takes under a second, and never changes your project.
 
+**[See a real before/after](docs/en/before-after.md)**: a real app with real pub.dev plugins, from 14 blockers to 4, with every diff.
+
 **Why now?** Five changes land at the same time:
 
 - Google Play blocks app updates without 16 KB page support from **1 February 2027**.
@@ -73,7 +75,7 @@ ready scan --online
 ```
 
 ```
- FlutterReady 0.3.0 · rules 2026.12.5
+ FlutterReady 0.4.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -94,7 +96,7 @@ ready scan --online
   scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ? unknown  ·            up to date
   share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready    ● ready
 
- Plan  13 steps
+ Plan  12 steps
    1  [Flutter]      Check that Flutter is 3.50.2 or later
    2  [Packages]     Upgrade 1 package to versions that fix their findings
                      $ flutter pub upgrade --major-versions --dry-run camera_legacy
@@ -198,6 +200,7 @@ ready plan --online            # the ordered plan only
 ready explain AGP9-KGP-APPLIED # what a rule means, how to fix it, official source
 ready check camera_android     # check a pub.dev package before you add it
 ready verify-build --platform android   # prove it with a real build
+ready badge your_plugin        # README badge for a plugin you maintain
 ready mcp                      # MCP server for AI agents
 ```
 
@@ -222,11 +225,32 @@ ready mcp                      # MCP server for AI agents
 
 ## Public index and badges
 
+Every night, [a GitHub Actions workflow](.github/workflows/index.yml) analyses about 1,000 of the most popular plugins on pub.dev (by downloads, likes and pub points) and publishes the results at [ababacarcisse.github.io/flutterready](https://ababacarcisse.github.io/flutterready/): a searchable table, one report page and one badge per plugin, and `index.json` for tools (`ready scan --index <url>/index.json`).
+
+### Add the badge to your plugin
+
 ```sh
-ready index build --top 1000 --out site   # index.json, packages/*.json, badges/*.svg, index.html
+ready badge your_plugin
 ```
 
-Plugin authors can show readiness in their README with the generated badge. [A GitHub Actions workflow](.github/workflows/index.yml) rebuilds the index every night once GitHub Pages is turned on for the repository.
+It prints the Markdown to paste at the top of your README (it works on GitHub and on pub.dev), plus an HTML version. For `url_launcher`:
+
+```md
+[![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)
+```
+
+The badge links to your plugin's report page, which lists what to fix, rule by rule.
+
+| Badge | Meaning |
+|---|---|
+| `flutter ready` · **ready** (green) | No blocker and no warning for AGP 9 / built-in Kotlin, Swift Package Manager, UIScene, material_ui and 16 KB pages. |
+| `flutter ready` · **N warnings** (orange) | Works today, with a deprecation or caveat on N migrations. |
+| `flutter ready` · **N blockers** (red) | N migrations are blocked: apps that use the plugin cannot finish them. |
+| `flutter ready` · **N unknown** (purple) | The analysis could not decide for N migrations. |
+
+The badge follows your latest version on pub.dev and updates the night after you publish. Hover it to see which migrations are behind the number.
+
+**Plugin not in the index?** Add its name to [`data/extra-packages.txt`](data/extra-packages.txt) in a pull request: the next nightly run builds its badge. You can also build your own index (`ready index build --packages your_plugin --out site`) and serve it anywhere; then pass `--index-url` to `ready badge` and `--site-url` to `index build`.
 
 ## Open source, and what comes next
 
@@ -243,6 +267,8 @@ Interested in the team version, or in continuous verification of your plugin? Op
 ## Contributing
 
 Wrong result? That is the most useful report you can send: [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+**Help us test:** run FlutterReady on your own app in 5 minutes and tell us how it went, with the [test guide](docs/testing.md) and the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
 
 
 
@@ -285,7 +311,7 @@ Then open a new terminal and check:
 ready --version
 ```
 
-It prints `ready` and the version, for example `ready 0.3.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
+It prints `ready` and the version, for example `ready 0.4.0`. Next step: go to a Flutter app and run `ready scan`. The [user guide](en/guide.md) explains the results.
 
 ## What the installers do
 
@@ -317,7 +343,7 @@ The installers read environment variables. All are optional.
 
 | Variable | install.sh | install.ps1 | Meaning |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.3.0` or `v0.3.0`. Default: the latest release. |
+| `FLUTTERREADY_VERSION` | yes | yes | Version to install, `0.4.0` or `v0.4.0`. Default: the latest release. |
 | `FLUTTERREADY_INSTALL_DIR` | yes | yes | Where to put the binary. Default: `~/.local/bin` or `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | yes | no | Skips the SHA-256 check, with a loud warning. Only for systems with neither `sha256sum` nor `shasum`. Avoid it. |
 | `FLUTTERREADY_DOWNLOAD_URL` | yes | yes | For testing the installers only: a base URL that holds the archives and `SHA256SUMS`. Needs `FLUTTERREADY_VERSION`. |
@@ -325,7 +351,7 @@ The installers read environment variables. All are optional.
 Pin a version on macOS or Linux. The variables go after the `|`, on the `sh` side:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 ```
 
 Install somewhere else:
@@ -337,7 +363,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 On Windows, set the variables first, in the same window:
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.3.0'
+$env:FLUTTERREADY_VERSION = 'v0.4.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -363,7 +389,7 @@ The installers never ask a question. They exit with a non-zero code on any failu
 For repeatable results, pin the version and call the binary by its full path. You do not need to wait for a new shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -372,7 +398,7 @@ In GitHub Actions, also add the directory to `PATH` for the next steps:
 ```yaml
 - name: Install FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -389,30 +415,30 @@ On a Windows runner, use `shell: pwsh` and add `%LOCALAPPDATA%\Programs\flutterr
 Linux (replace the version and the target with yours):
 
 ```sh
-grep ' ready-0.3.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.3.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS:
 
 ```sh
-grep ' ready-0.3.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.3.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$zip = 'ready-0.3.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-The check prints `True` when the file is intact. Then move `ready-0.3.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
+The check prints `True` when the file is intact. Then move `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` to a folder on your `PATH`.
 
 Each archive holds one folder with the binary, `LICENSE`, `NOTICE` and `README.md`.
 
@@ -426,7 +452,7 @@ You need Rust 1.88 or later ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Add `--tag v0.3.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
+Add `--tag v0.4.0` for a given release. The binary goes to `~/.cargo/bin`. From a clone: `cargo install --path . --locked`.
 
 ## Upgrade
 
@@ -502,7 +528,7 @@ Ouvre ensuite un nouveau terminal et vérifie :
 ready --version
 ```
 
-La commande affiche `ready` et la version, par exemple `ready 0.3.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
+La commande affiche `ready` et la version, par exemple `ready 0.4.0`. Ensuite, va dans une app Flutter et lance `ready scan`. Le [guide](fr/guide.md) explique comment lire les résultats.
 
 ### Ce que font les scripts
 
@@ -534,7 +560,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 
 | Variable | install.sh | install.ps1 | Rôle |
 |---|---|---|---|
-| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.3.0` ou `v0.3.0`. Par défaut : la dernière release. |
+| `FLUTTERREADY_VERSION` | oui | oui | Version à installer, `0.4.0` ou `v0.4.0`. Par défaut : la dernière release. |
 | `FLUTTERREADY_INSTALL_DIR` | oui | oui | Dossier du binaire. Par défaut : `~/.local/bin` ou `%LOCALAPPDATA%\Programs\flutterready\bin`. |
 | `FLUTTERREADY_NO_VERIFY=1` | oui | non | Saute la vérification SHA-256, avec un gros avertissement. Seulement pour un système sans `sha256sum` ni `shasum`. À éviter. |
 | `FLUTTERREADY_DOWNLOAD_URL` | oui | oui | Pour tester les scripts uniquement : une URL qui contient les archives et `SHA256SUMS`. Demande `FLUTTERREADY_VERSION`. |
@@ -542,7 +568,7 @@ Les scripts lisent des variables d'environnement, toutes facultatives.
 Fixer une version sur macOS ou Linux. Les variables se placent après le `|`, du côté de `sh` :
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 ```
 
 Installer ailleurs :
@@ -554,7 +580,7 @@ curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scr
 Sur Windows, définis les variables d'abord, dans la même fenêtre :
 
 ```powershell
-$env:FLUTTERREADY_VERSION = 'v0.3.0'
+$env:FLUTTERREADY_VERSION = 'v0.4.0'
 $env:FLUTTERREADY_INSTALL_DIR = 'C:\tools\flutterready'
 irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex
 ```
@@ -580,7 +606,7 @@ Les scripts ne posent jamais de question. Ils sortent avec un code non nul à la
 Pour un résultat reproductible, fixe la version et appelle le binaire par son chemin complet. Pas besoin d'attendre un nouveau shell.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
 "$HOME/.local/bin/ready" --version
 ```
 
@@ -589,7 +615,7 @@ Dans GitHub Actions, ajoute aussi le dossier au `PATH` pour les étapes suivante
 ```yaml
 - name: Installer FlutterReady
   run: |
-    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.3.0 sh
+    curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | FLUTTERREADY_VERSION=v0.4.0 sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 - run: ready scan --fail-on blocker
 ```
@@ -606,30 +632,30 @@ Sur un runner Windows, utilise `shell: pwsh` et ajoute `%LOCALAPPDATA%\Programs\
 Linux (remplace la version et la cible par les tiennes) :
 
 ```sh
-grep ' ready-0.3.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf ready-0.3.0-x86_64-unknown-linux-musl.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
+grep ' ready-0.4.0-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c -
+tar -xzf ready-0.4.0-x86_64-unknown-linux-musl.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-x86_64-unknown-linux-musl/ready ~/.local/bin/
 ```
 
 macOS :
 
 ```sh
-grep ' ready-0.3.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf ready-0.3.0-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv ready-0.3.0-aarch64-apple-darwin/ready ~/.local/bin/
+grep ' ready-0.4.0-aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+tar -xzf ready-0.4.0-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv ready-0.4.0-aarch64-apple-darwin/ready ~/.local/bin/
 xattr -d com.apple.quarantine ~/.local/bin/ready 2>/dev/null || true
 ```
 
 Windows (PowerShell) :
 
 ```powershell
-$zip = 'ready-0.3.0-x86_64-pc-windows-msvc.zip'
+$zip = 'ready-0.4.0-x86_64-pc-windows-msvc.zip'
 $expected = (Select-String -Path SHA256SUMS -Pattern $zip -SimpleMatch).Line.Split(' ')[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $zip -DestinationPath .
 ```
 
-La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.3.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
+La vérification affiche `True` si le fichier est intact. Déplace ensuite `ready-0.4.0-x86_64-pc-windows-msvc\ready.exe` dans un dossier de ton `PATH`.
 
 Chaque archive contient un seul dossier avec le binaire, `LICENSE`, `NOTICE` et `README.md`.
 
@@ -643,7 +669,7 @@ Il te faut Rust 1.88 ou plus récent ([rustup.rs](https://rustup.rs)).
 cargo install --git https://github.com/ababacarcisse/flutterready --locked
 ```
 
-Ajoute `--tag v0.3.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
+Ajoute `--tag v0.4.0` pour une release précise. Le binaire va dans `~/.cargo/bin`. Depuis un clone : `cargo install --path . --locked`.
 
 ### Mettre à jour
 
@@ -753,7 +779,7 @@ Check that it works. On Windows, open a **new** terminal first, so it sees the u
 ready --version
 ```
 
-You should see `ready 0.3.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+You should see `ready 0.4.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
 
 ## 1. Prepare your app
 
@@ -785,7 +811,7 @@ The output has a few short sections, most important first. The excerpts below co
 ### The header
 
 ```
- FlutterReady 0.3.0 · rules 2026.12.5
+ FlutterReady 0.4.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -988,11 +1014,11 @@ Do it in this order:
                      $ flutter build apk --debug
                      Flutter 3.50 refuses to build below AGP 9.1.1 and Gradle 9.3.1. AGP 9.3.1 needs
                      Gradle 9.5 or later. Below Kotlin Gradle Plugin 2.4.10, Gradle raises the
-                     version with a warning, and a strict constraint fails. These are the versions
-                     of Flutter 3.50's template. Set in android/settings.gradle.kts,
-                     id("com.android.application") version "9.3.1" apply false; in
-                     android/gradle/wrapper/gradle-wrapper.properties, a distributionUrl ending in
-                     gradle-9.5.0-all.zip; in android/settings.gradle.kts,
+                     version to 2.4.10 and Flutter logs a warning; only a strict constraint fails.
+                     These are the versions of Flutter 3.50's template. Set in
+                     android/settings.gradle.kts, id("com.android.application") version "9.3.1"
+                     apply false; in android/gradle/wrapper/gradle-wrapper.properties, a
+                     distributionUrl ending in gradle-9.5.0-all.zip; in android/settings.gradle.kts,
                      id("org.jetbrains.kotlin.android") version "2.4.20" apply false (in a Groovy
                      settings.gradle, the same line without parentheses). Keep
                      android.builtInKotlin=false and android.newDsl=false in
@@ -1005,7 +1031,7 @@ The title names only the tools to change, and the detail gives one reason for ea
 
 - **AGP** below 9.1.1 (or AGP 10, which Flutter 3.50 does not support yet): Flutter 3.50 refuses to build.
 - **Gradle** below 9.3.1: Flutter 3.50 refuses to build. Gradle is also raised when AGP moves to 9.3.1, which needs Gradle 9.5 or later.
-- **Kotlin Gradle Plugin** below 2.4.10: Gradle raises it with a warning, and a strict version constraint fails.
+- **Kotlin Gradle Plugin** below 2.4.10: Gradle raises it to 2.4.10 and Flutter logs a warning; only a strict version constraint below 2.4.10 fails.
 
 The target versions are the ones in Flutter 3.50's template: AGP 9.3.1, Gradle 9.5.0 and Kotlin Gradle Plugin 2.4.20. The detail shows the Kotlin DSL lines (`settings.gradle.kts`); in a Groovy `settings.gradle`, write the same line without parentheses. When only the Kotlin Gradle Plugin is too old, the title says "recommended by Flutter 3.50" instead of "required", and the step is not blocking. Once `android.builtInKotlin=true` is set, FlutterReady no longer reports the Kotlin Gradle Plugin version.
 
@@ -1068,29 +1094,28 @@ New Android devices can use 16 KB memory pages. Native libraries (`.so` files) m
 ### Steps "AGP9"
 
 ```
-   6  [AGP9]         Remove kotlin-android from android/app/build.gradle(.kts)
-   7  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
+   6  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
                      removed plugins): check for a newer version
                      old_vibration
-   8  [AGP9]         Turn on built-in Kotlin
+   7  [AGP9]         Turn on built-in Kotlin and remove kotlin-android from the app
                      $ flutter build apk --debug
 ```
 
 AGP 9 compiles Kotlin itself ("built-in Kotlin"). Plugins must stop applying the separate Kotlin Gradle Plugin (`kotlin-android`). The path has two stages:
 
 - **First, the versions Flutter 3.50 requires** (step 3, before the 16KB steps): AGP 9.3.1 and Gradle 9.5.0, with built-in Kotlin still off. The Flutter tool adds `android.builtInKotlin=false` to `gradle.properties` for you. Keep it while plugins migrate. The exact lines to change are in [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step).
-- **Then, with Flutter 3.47 and later:** set `android.builtInKotlin=true` in `android/gradle.properties`, but only when no blocker is left. One unmigrated plugin breaks the whole build.
+- **Then, with Flutter 3.47 and later:** set `android.builtInKotlin=true` in `android/gradle.properties`, but only when no plugin blocker is left. One unmigrated plugin breaks the whole build.
 
-Your app's own module counts too: step 6 removes `kotlin-android` from `android/app/build.gradle(.kts)`. Plugins that apply the Kotlin Gradle Plugin only when built-in Kotlin is off use the recommended dual setup: they are reported as ready.
+Your app's own module counts too, but it moves last. Step 7 removes `kotlin-android` from `android/app/build.gradle(.kts)`, and replaces `android { kotlinOptions { ... } }` with `kotlin { compilerOptions { ... } }`, in the same change that sets `android.builtInKotlin=true`. While built-in Kotlin is off, the app's own Kotlin code (`MainActivity.kt`) still needs the Kotlin Gradle Plugin: remove `kotlin-android` earlier and that code no longer compiles. Plugins that apply the Kotlin Gradle Plugin only when built-in Kotlin is off use the recommended dual setup: they are reported as ready.
 
 ### Steps "SwiftPM"
 
 ```
-   9  [SwiftPM]      Raise the iOS deployment target to 14.0
+   8  [SwiftPM]      Raise the iOS deployment target to 14.0
                      old_vibration, share_modern
-  10  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
+   9  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
                      scanner_sdk
-  11  [SwiftPM]      Build iOS with Swift Package Manager
+  10  [SwiftPM]      Build iOS with Swift Package Manager
                      $ flutter config --enable-swift-package-manager
                      $ flutter build ios --no-codesign --debug
 ```
@@ -1099,10 +1124,10 @@ A plugin supports SwiftPM when it has a `Package.swift` in `ios/<plugin_name>/`,
 
 ### Steps "UIScene"
 
-The sample app has no `ios/Runner` folder, so its plan has no UIScene step. On an app whose `AppDelegate.swift` creates a method channel from `window?.rootViewController`, like the testbed app on the `test-app` branch, the UIScene steps look like this (the step numbers depend on the app):
+The sample app has no `ios/Runner` folder, so its plan has no UIScene step. On an app whose `AppDelegate.swift` creates a method channel from `window?.rootViewController`, like the testbed app on the `test-app` branch, the UIScene steps look like this (steps 11 and 14 of the testbed's plan, with its plugin steps cut; the numbers depend on the app):
 
 ```
-  12  [UIScene]      Migrate the AppDelegate to UIScene by hand
+  11  [UIScene]      Migrate the AppDelegate to UIScene by hand
                      Flutter does not migrate a customized AppDelegate. Conform it to
                      FlutterImplicitEngineDelegate, move GeneratedPluginRegistrant.register into
                      didInitializeImplicitFlutterEngine(_ engineBridge:) with
@@ -1111,7 +1136,8 @@ The sample app has no `ios/Runner` folder, so its plan has no UIScene step. On a
                      UIApplicationSceneManifest (UISceneDelegateClassName FlutterSceneDelegate) to
                      ios/Runner/Info.plist. Required by Xcode 27. Remove the
                      window?.rootViewController reads: they crash under UIScene.
-  13  [UIScene]      Test the iOS app with UIScene
+  ...
+  14  [UIScene]      Test the iOS app with UIScene
                      $ flutter run -d ios
                      Check deep links, home-screen shortcuts, notifications and background tasks:
                      static analysis cannot see every lifecycle use.
@@ -1215,10 +1241,10 @@ For `UISCENE-LAUNCH-API`, call the plugin's setup from your `AppDelegate`'s `app
 ### Steps "material_ui"
 
 ```
-  12  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
+  11  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
                      newer version
                      fancy_widgets
-  13  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
+  12  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
                      $ flutter pub add material_ui
                      $ flutter pub add cupertino_ui   # if you use Cupertino
                      $ dart fix --apply --code=migrate_design_widgets
@@ -1326,7 +1352,7 @@ What it does:
 Tips:
 
 - **Start with a report only.** Most apps have blockers today. Use `--fail-on never` at first, then switch to `--fail-on blocker` once your app is clean, so no new blocker comes back.
-- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.3.0 sh`.
+- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.4.0 sh`.
 - **Add `--online`** to also learn which upgrade fixes each blocker. It contacts pub.dev.
 - Other formats: `--format json -o report.json` for scripts, `--format markdown -o report.md` for a pull request comment.
 
@@ -1377,7 +1403,8 @@ Tips:
 | `ready explain [RULE]` | Explains a rule, or lists all rules. `--markdown` prints the full reference. |
 | `ready check NAME[@VERSION]` | Analyses a package published on pub.dev. `--format json` for scripts. |
 | `ready verify-build [PATH]` | Runs a real build. Options: `--platform android\|ios`, `--timeout-mins N`, `--format json`. |
-| `ready index build` | Builds the static index. Options: `--top N`, `--packages a,b,c`, `--out DIR`, `--jobs N`. |
+| `ready badge NAME` | Prints the README badge of a plugin, ready to paste. Options: `--format text\|markdown\|html\|json`, `--index-url <https URL>` (for a fork that publishes its own index). |
+| `ready index build` | Builds the static index. Options: `--top N`, `--packages a,b,c`, `--extra-packages FILE`, `--site-url <https URL>`, `--out DIR`, `--jobs N`. |
 | `ready mcp` | Runs the MCP server on stdio, for AI agents. |
 
 `--no-color` and `--ascii` work with every command. `PATH` defaults to the current folder.
@@ -1406,11 +1433,46 @@ The index is the same analysis run on popular plugins, published as a website wi
 ready index build --top 1000 --out site
 ```
 
-This writes `site/index.json`, `site/packages/<name>.json`, `site/badges/<name>.svg` and `site/index.html`. Plugin authors can put the badge in their README. You can scan against an index instead of `--online`:
+This writes `site/index.json`, `site/index.html`, and for each package `site/packages/<name>.json`, a report page `site/packages/<name>.html` and a badge `site/badges/<name>.svg`. `--extra-packages FILE` adds the packages listed in a file (one name per line, `#` for comments) to the top ones. `--site-url` is the address the site will be served from, used in the badge snippet of each report page. You can scan against an index instead of `--online`:
 
 ```sh
 ready scan --index site/index.json
 ```
+
+The project publishes its own index every night at <https://ababacarcisse.github.io/flutterready/>, built by [the nightly workflow](../../.github/workflows/index.yml) from about 1,000 of the most popular plugins on pub.dev (by downloads, likes and pub points) plus the plugins listed in [`data/extra-packages.txt`](../../data/extra-packages.txt). Each row of the table has an anchor, so `index.html#camera` lands on `camera`.
+
+### Add the badge to your plugin
+
+If you maintain a plugin, show its readiness at the top of its README. It takes three steps:
+
+1. Print the snippet:
+
+   ```sh
+   ready badge your_plugin
+   ```
+
+2. Paste the Markdown line at the top of your README. It renders on GitHub and on pub.dev. For `url_launcher` it is:
+
+   ```md
+   [![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)
+   ```
+
+   `ready badge your_plugin --format markdown` prints only that line, and `--format html` only the HTML version, for scripts and agents. `--format json` gives every URL.
+
+3. If your plugin is not in the index yet, open a pull request that adds its pub.dev name to [`data/extra-packages.txt`](../../data/extra-packages.txt). The badge appears after the next nightly run.
+
+What the badge says:
+
+| Badge | Meaning |
+|---|---|
+| **ready** (green) | No blocker and no warning for any migration FlutterReady checks: 16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, UIScene and material_ui. A pure Dart package is ready too. |
+| **N warnings** (orange) | Works today, with a deprecation or caveat on N migrations. |
+| **N blockers** (red) | N migrations are blocked: apps that use this version cannot finish them. |
+| **N unknown** (purple) | The analysis could not decide for N migrations. Confirm with `ready verify-build`. |
+
+N counts migrations, not rules. The badge's tooltip names them, and the report page it links to lists each rule with a link to the official guide. The badge always shows the latest version on pub.dev, and updates the night after you publish a new one. `ready badge` validates the name with pub.dev's rules (lowercase letters, digits and `_`, starting with a letter, at most 64 characters) and works offline: it does not check that the package is in the index.
+
+Running your own index, for example on a fork? Build it with `ready index build --site-url https://you.github.io/flutterready --out site`, serve the `site` folder, and pass the same address to `ready badge your_plugin --index-url https://you.github.io/flutterready`.
 
 # File: docs/agents.md
 
@@ -1600,8 +1662,8 @@ Then ask: *"Migrate this app with FlutterReady."*
 3. Call `ready_plan` and follow it **in order**: the Flutter step (`kind: flutter`), the package upgrades (`kind: upgrade`), then the migration steps (`kind: migration`): Flutter 3.50's Android build tools (AGP, Gradle, Kotlin Gradle Plugin) when the app is below them, 16 KB pages, built-in Kotlin, Swift Package Manager, UIScene and material_ui.
 4. For the `upgrade` step, run its `--dry-run` command first. It changes nothing, while a failed real run can leave `pubspec.yaml` rewritten. If pub reports a conflict with a package in `project.pinned_dependencies`, add that package to both commands. Ask the user first when a comment in `pubspec.yaml` explains the pin. A transitive package (`direct: false`) only moves inside its parent's constraint: if it does not move, upgrade a package from its `via` list. Read the changelogs of new major versions, run `flutter analyze`, fix the errors and report the deprecations.
 5. For a package with no ready version, call `ready_explain` on its rule and present the options to the user: wait for the maintainer, use another package (check it first with `ready_check_package`), or fork it. **Ask before** you fork, add `dependency_overrides` or replace a package.
-6. Change the app's own files as the rule's fix says. For example, set the AGP and Gradle versions the AGP 9 step gives (`APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`), remove `kotlin-android` from `android/app/build.gradle(.kts)`, migrate a customized `AppDelegate` to UIScene (`APP-UISCENE-MANUAL`: `FlutterImplicitEngineDelegate`, `didInitializeImplicitFlutterEngine`, `UIApplicationSceneManifest` in `Info.plist`), or run `dart fix --apply --code=migrate_design_widgets`. For `APP-UISCENE-AUTO`, run `flutter build ios --no-codesign` with Flutter 3.41+ and commit the files it migrates. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
-7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 steps.
+6. Change the app's own files as the rule's fix says. For example, set the AGP and Gradle versions the AGP 9 step gives (`APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`), migrate a customized `AppDelegate` to UIScene (`APP-UISCENE-MANUAL`: `FlutterImplicitEngineDelegate`, `didInitializeImplicitFlutterEngine`, `UIApplicationSceneManifest` in `Info.plist`), or run `dart fix --apply --code=migrate_design_widgets`. For `APP-UISCENE-AUTO`, run `flutter build ios --no-codesign` with Flutter 3.41+ and commit the files it migrates. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
+7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 plugin steps, and in the same change remove `kotlin-android` from `android/app/build.gradle(.kts)` (`APP-KGP-APPLIED`): the plan's last AGP 9 step, "Turn on built-in Kotlin and remove kotlin-android from the app", does both. Do not remove it earlier: while built-in Kotlin is off, the app's own Kotlin code still needs the Kotlin Gradle Plugin.
 8. Call `ready_verify_build` for `android`, and for `ios` on macOS. If it fails, read `diagnoses` and `tail`, call `ready_explain` on each matched rule, fix the cause and build again.
 9. Call `ready_scan` again. Stop when no blocker that you can fix remains and the builds pass. Report what changed, what still waits on a plugin maintainer, and the build results.
 
@@ -1898,7 +1960,10 @@ ready plan --online --format json     # only the list of plan steps
 ready explain AGP9-KGP-APPLIED        # one rule, as text
 ready check camera_android --format json
 ready verify-build --platform android --format json
+ready badge my_plugin --format markdown   # README badge line, for a plugin the user maintains
 ```
+
+`ready badge` has no MCP tool: it is a one-off for plugin maintainers. When the user asks to add the FlutterReady badge to their plugin, run `ready badge <pub.dev name> --format markdown`, show them the line, and add it to the top of README.md only after their yes. It works offline and refuses names that break pub.dev's rules.
 
 Differences from MCP:
 
@@ -1919,8 +1984,8 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 {
   "schema_version": 2,
   "tool": "flutterready",
-  "tool_version": "0.3.0",
-  "rules_version": "2026.12.5",
+  "tool_version": "0.4.0",
+  "rules_version": "2026.12.6",
   "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
   "app": {"...": "..."},
   "packages": [
@@ -2024,14 +2089,14 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 
 - **Status:** blocker
 - **What it means:** The package bundles arm64-v8a or x86_64 libraries whose LOAD segments are aligned below 16 KB. Google Play blocks app updates without 16 KB support from 1 February 2027.
-- **How to fix:** Upgrade to a version rebuilt with NDK r28+, or ask the maintainer to relink with -Wl,-z,max-page-size=16384. Check with `llvm-objdump -p lib.so | grep LOAD` (align must be 2**14 or more).
+- **How to fix:** Upgrade to a version rebuilt with NDK r28+, or ask the maintainer to relink with -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384. Check with `llvm-objdump -p lib.so | grep LOAD` (align must be 2**14 or more).
 - **Official guide:** <https://developer.android.com/guide/practices/page-sizes>
 
 ### `16K-OLD-NDK`
 
 - **Status:** warning
 - **What it means:** Native code is compiled with a pinned NDK older than r28 and no 16 KB linker flag.
-- **How to fix:** Use NDK r28+ or add -Wl,-z,max-page-size=16384 (CMake: target_link_options).
+- **How to fix:** Use NDK r28+ or add -Wl,-z,max-page-size=16384 and -Wl,-z,common-page-size=16384 (CMake: target_link_options).
 - **Official guide:** <https://developer.android.com/guide/practices/page-sizes>
 
 ### `16K-SOURCE-BUILD`
@@ -2102,7 +2167,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `AGP9-OLD-VARIANT-API`
 
 - **Status:** warning
-- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10.
+- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10, or the Transform API (registerTransform), already removed in AGP 8.0.
 - **How to fix:** Move to androidComponents { onVariants { ... } } in the plugin, or upgrade it.
 - **Official guide:** <https://docs.flutter.dev/release/breaking-changes/flutter-gradle-plugin-variant-api>
 
@@ -2151,7 +2216,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `APP-KGP-BELOW-FLUTTER-MIN`
 
 - **Status:** warning
-- **What it means:** The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it with a warning; a strict version constraint fails the build.
+- **What it means:** The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it to 2.4.10 and Flutter logs a warning; only a strict version constraint below 2.4.10 fails the build.
 - **How to fix:** Set org.jetbrains.kotlin.android to 2.4.20 in android/settings.gradle(.kts), or remove it once built-in Kotlin is on.
 - **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
 
@@ -2167,7 +2232,7 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `SPM-NO-FLUTTERFRAMEWORK`
 
 - **Status:** ready
-- **What it means:** Package.swift does not declare FlutterFramework. Informational: apps build without it (Flutter 3.50 only warns the plugin's author, in the plugin's example app). The current plugin template adds it, and it needs Flutter 3.41+, so plugins that support older Flutter versions leave it out.
+- **What it means:** Package.swift does not declare FlutterFramework. Informational: apps build without it (seen on a real app with Flutter 3.50.4, where only the plugin's own example app gets a warning; the official guide lists it as a step for plugin authors). The current plugin template adds it, and it needs Flutter 3.41+, so plugins that support older Flutter versions leave it out.
 - **How to fix:** Nothing to do in an app. Plugin authors whose minimum Flutter is 3.41+ can add .package(name: "FlutterFramework", path: "../FlutterFramework") and .product(name: "FlutterFramework", package: "FlutterFramework") to the target.
 - **Official guide:** <https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors>
 

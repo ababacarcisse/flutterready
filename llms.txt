@@ -4,7 +4,7 @@
 
 Key facts:
 - Install: macOS/Linux `curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh` (into ~/.local/bin); Windows PowerShell `irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex`; or `cargo install --git https://github.com/ababacarcisse/flutterready --locked` (Rust 1.88+). Check with `ready --version`.
-- Binary: `ready`. Main commands: `ready scan`, `ready plan`, `ready explain <RULE>`, `ready check <package>`, `ready verify-build`, `ready mcp`, `ready index build`. Run `flutter pub get` first.
+- Binary: `ready`. Main commands: `ready scan`, `ready plan`, `ready explain <RULE>`, `ready check <package>`, `ready verify-build`, `ready mcp`, `ready badge <package>` (README badge for a plugin), `ready index build`. Run `flutter pub get` first.
 - MCP: `ready mcp` over stdio (Claude Code: `claude mcp add flutterready -- ready mcp`). Tools: ready_scan, ready_plan, ready_explain, ready_check_package, ready_verify_build.
 - Statuses: ready, warning, blocker, unknown (and not_applicable). Migration ids: page_size_16k, agp9, swift_pm, uiscene, material_ui.
 - JSON: `schema_version` 2. Plan step kinds: flutter, upgrade (with `upgrades`: package, from, to, direct, fixes, still_open, via), migration. Dependency kinds: direct_main, direct_dev, direct_overridden, transitive, dev_only, with_flutter (pinned by the Flutter SDK). `next_step` (MCP) is where to start. `project.pinned_dependencies` explains most upgrade conflicts. `project.agp_version`, `gradle_version` and `kgp_version` are checked against Flutter 3.50's minimums (AGP 9.1.1, Gradle 9.3.1, KGP 2.4.10; AGP 10 unsupported).

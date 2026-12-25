@@ -13,6 +13,8 @@ English · [Français](#français)
 
 FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones too), and tells you which plugin blocks which of the five Flutter migrations of 2026-2027. You get the exact file and line, a link to the official guide, and an ordered plan with the commands to run. It works offline, takes under a second, and never changes your project.
 
+**[See a real before/after](docs/en/before-after.md)**: a real app with real pub.dev plugins, from 14 blockers to 4, with every diff.
+
 **Why now?** Five changes land at the same time:
 
 - Google Play blocks app updates without 16 KB page support from **1 February 2027**.
@@ -71,7 +73,7 @@ ready scan --online
 ```
 
 ```
- FlutterReady 0.3.0 · rules 2026.12.5
+ FlutterReady 0.4.0 · rules 2026.12.6
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -92,7 +94,7 @@ ready scan --online
   scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ? unknown  ·            up to date
   share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready    ● ready
 
- Plan  13 steps
+ Plan  12 steps
    1  [Flutter]      Check that Flutter is 3.50.2 or later
    2  [Packages]     Upgrade 1 package to versions that fix their findings
                      $ flutter pub upgrade --major-versions --dry-run camera_legacy
@@ -196,6 +198,7 @@ ready plan --online            # the ordered plan only
 ready explain AGP9-KGP-APPLIED # what a rule means, how to fix it, official source
 ready check camera_android     # check a pub.dev package before you add it
 ready verify-build --platform android   # prove it with a real build
+ready badge your_plugin        # README badge for a plugin you maintain
 ready mcp                      # MCP server for AI agents
 ```
 
@@ -220,11 +223,32 @@ ready mcp                      # MCP server for AI agents
 
 ## Public index and badges
 
+Every night, [a GitHub Actions workflow](.github/workflows/index.yml) analyses about 1,000 of the most popular plugins on pub.dev (by downloads, likes and pub points) and publishes the results at [ababacarcisse.github.io/flutterready](https://ababacarcisse.github.io/flutterready/): a searchable table, one report page and one badge per plugin, and `index.json` for tools (`ready scan --index <url>/index.json`).
+
+### Add the badge to your plugin
+
 ```sh
-ready index build --top 1000 --out site   # index.json, packages/*.json, badges/*.svg, index.html
+ready badge your_plugin
 ```
 
-Plugin authors can show readiness in their README with the generated badge. [A GitHub Actions workflow](.github/workflows/index.yml) rebuilds the index every night once GitHub Pages is turned on for the repository.
+It prints the Markdown to paste at the top of your README (it works on GitHub and on pub.dev), plus an HTML version. For `url_launcher`:
+
+```md
+[![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)
+```
+
+The badge links to your plugin's report page, which lists what to fix, rule by rule.
+
+| Badge | Meaning |
+|---|---|
+| `flutter ready` · **ready** (green) | No blocker and no warning for AGP 9 / built-in Kotlin, Swift Package Manager, UIScene, material_ui and 16 KB pages. |
+| `flutter ready` · **N warnings** (orange) | Works today, with a deprecation or caveat on N migrations. |
+| `flutter ready` · **N blockers** (red) | N migrations are blocked: apps that use the plugin cannot finish them. |
+| `flutter ready` · **N unknown** (purple) | The analysis could not decide for N migrations. |
+
+The badge follows your latest version on pub.dev and updates the night after you publish. Hover it to see which migrations are behind the number.
+
+**Plugin not in the index?** Add its name to [`data/extra-packages.txt`](data/extra-packages.txt) in a pull request: the next nightly run builds its badge. You can also build your own index (`ready index build --packages your_plugin --out site`) and serve it anywhere; then pass `--index-url` to `ready badge` and `--site-url` to `index build`.
 
 ## Open source, and what comes next
 
@@ -242,6 +266,8 @@ Interested in the team version, or in continuous verification of your plugin? Op
 
 Wrong result? That is the most useful report you can send: [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package, the version and what a real build does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
+**Help us test:** run FlutterReady on your own app in 5 minutes and tell us how it went, with the [test guide](docs/testing.md) and the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
+
 ---
 
 ## Français
@@ -249,6 +275,8 @@ Wrong result? That is the most useful report you can send: [open an issue](https
 **Ton app Flutter est-elle prête pour 2027 ? Une commande te le dit, plugin par plugin, avec le plan pour corriger.**
 
 FlutterReady lit ton `pubspec.lock`, ouvre chaque dépendance (les transitives aussi) et te dit quel plugin bloque laquelle des cinq migrations Flutter de 2026-2027. Tu obtiens le fichier et la ligne exacts, le lien vers le guide officiel et un plan ordonné avec les commandes à lancer. Ça marche hors ligne, ça prend moins d'une seconde, et ça ne touche jamais à ton projet.
+
+**[Voir un vrai avant/après](docs/fr/before-after.md)** : une vraie app avec de vrais plugins pub.dev, de 14 blocages à 4, avec chaque diff.
 
 **Pourquoi maintenant ?** Cinq changements arrivent en même temps :
 
@@ -330,8 +358,26 @@ Demande ensuite : *« Migre cette app avec FlutterReady. »* Avec le skill ou le
 
 Sur 359 plugins populaires analysés le 24 décembre 2026 : 20 bloquent le Kotlin intégré, 11 n'ont pas de `Package.swift`, 45 ont un `Package.swift` sans `FlutterFramework` (facultatif pour une app), et 57 importent encore Material du SDK.
 
+### Le badge pour ton plugin
+
+Tu maintiens un plugin ? Une seule commande :
+
+```sh
+ready badge ton_plugin
+```
+
+Elle affiche le Markdown à coller en haut de ton README (il marche sur GitHub et sur pub.dev). Par exemple pour `url_launcher` :
+
+```md
+[![FlutterReady](https://ababacarcisse.github.io/flutterready/badges/url_launcher.svg)](https://ababacarcisse.github.io/flutterready/packages/url_launcher.html)
+```
+
+Le badge mène à la page de ton plugin, qui liste ce qu'il reste à corriger. Vert **ready** : aucun blocage ni avertissement. Orange **N warnings** : ça marche aujourd'hui, avec une dépréciation sur N migrations. Rouge **N blockers** : N migrations sont bloquées pour les apps qui utilisent le plugin. Violet **N unknown** : l'analyse n'a pas pu trancher. L'index est reconstruit chaque nuit sur environ 1 000 plugins populaires de pub.dev, et le badge suit ta dernière version publiée. Ton plugin n'y est pas ? Ajoute son nom dans [`data/extra-packages.txt`](data/extra-packages.txt) avec une pull request.
+
 ### Open source et suite
 
 Le CLI, les règles, le serveur MCP, le skill et les données de l'index sont gratuits et open source, sous [licence Apache 2.0](LICENSE) (données de l'index sous CC BY 4.0). Une version pour les équipes est en préparation : une app GitHub qui ouvre une pull request de migration testée à chaque version stable de Flutter, pour les dépôts privés et les agences qui gèrent beaucoup d'apps. Pour être prévenu, ouvre un ticket sur le dépôt.
 
 Les contributions en français sont les bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Aide-nous à tester :** lance FlutterReady sur ta propre app en 5 minutes et dis-nous comment ça s'est passé, avec le [guide de test](docs/testing.md#tester-flutterready-français) et le [formulaire Test report](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).

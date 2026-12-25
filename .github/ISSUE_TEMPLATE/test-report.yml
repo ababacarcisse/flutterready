@@ -1,0 +1,118 @@
+name: Test report
+description: You tried FlutterReady on your own app. Tell us how it went, good or bad.
+title: "Test report: "
+labels: ["test-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing FlutterReady. The 5-minute test is in [docs/testing.md](https://github.com/ababacarcisse/flutterready/blob/main/docs/testing.md).
+        Paste only what you are happy to make public: package names, versions and paths inside your app are enough. Never paste secrets, tokens or private URLs.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Linux (x86_64)
+        - Linux (aarch64)
+        - Windows (x86_64)
+        - Other (say which in the notes)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed FlutterReady
+      options:
+        - install.sh (curl one-liner)
+        - install.ps1 (PowerShell one-liner)
+        - Manual download from the releases page
+        - cargo install
+        - Built from a clone
+        - Other (say which in the notes)
+    validations:
+      required: true
+  - type: input
+    id: ready-version
+    attributes:
+      label: FlutterReady version (`ready --version`)
+      placeholder: ready 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: flutter-version
+    attributes:
+      label: Flutter version (`flutter --version`, first line)
+      placeholder: Flutter 3.50.4 • channel stable
+    validations:
+      required: true
+  - type: input
+    id: app-size
+    attributes:
+      label: App size (number of packages in pubspec.lock)
+      description: The number of `source:` lines in `pubspec.lock` (`grep -c "source:" pubspec.lock`). A rough number is fine.
+      placeholder: "142"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: ready scan --online
+    validations:
+      required: true
+  - type: dropdown
+    id: finished
+    attributes:
+      label: Did the scan finish?
+      options:
+        - "Yes"
+        - "Yes, with packages listed under Problems"
+        - "No: it crashed or printed an error"
+        - "No: it never finished"
+    validations:
+      required: true
+  - type: textarea
+    id: false-positives
+    attributes:
+      label: False positives
+      description: One per line, rule id and package (with version). Say what a real build does, if you know.
+      placeholder: |
+        AGP9-KGP-APPLIED  some_plugin 1.2.3  (builds fine with android.builtInKotlin=true)
+  - type: textarea
+    id: missing
+    attributes:
+      label: Missing findings
+      description: Problems a real build showed that FlutterReady did not report. Package, version and the build error.
+  - type: dropdown
+    id: plan-clarity
+    attributes:
+      label: Was the plan clear? (1 = lost, 5 = I knew what to do at every step)
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Time to first result
+      description: From starting the install to reading the first scan, roughly.
+      placeholder: 3 minutes
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What was confusing, what you liked, what you expected. Attach `report.json` if you can (drag the file here).
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed anything private from the output (secrets, tokens, private URLs, names I do not want public).
+          required: true

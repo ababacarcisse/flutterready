@@ -29,7 +29,8 @@ If you are migrating a Flutter **app** (not working on this code), this is the w
 | `src/render/` | Pure renderers: `facts.rs` (what to say), `layout.rs`, `style.rs`, `markdown.rs`, `text/` (one file per section). |
 | `src/mcp/` | MCP over stdio: protocol in `mod.rs`, tools and the compact scan view in `tools.rs`. |
 | `src/pubdev.rs` | The only network code: pub.dev client, SHA-256 checked downloads, analysis cache. |
-| `src/index.rs` | Public index: JSON, badges, HTML. |
+| `src/index.rs` | Public index: JSON, report pages, HTML table, package lists. |
+| `src/badge.rs` | SVG badges and the `ready badge` snippets; package name and URL checks. |
 | `src/verify.rs` | `ready verify-build`: fixed `flutter build` command, timeout, error-to-rule mapping. |
 | `tests/cli.rs` | End-to-end tests of the binary. |
 | `tests/fixtures/` | Sample apps (`legacy_app`, `sama_like`), pub caches, an SDK and index files. |

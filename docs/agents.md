@@ -184,8 +184,8 @@ Then ask: *"Migrate this app with FlutterReady."*
 3. Call `ready_plan` and follow it **in order**: the Flutter step (`kind: flutter`), the package upgrades (`kind: upgrade`), then the migration steps (`kind: migration`): Flutter 3.50's Android build tools (AGP, Gradle, Kotlin Gradle Plugin) when the app is below them, 16 KB pages, built-in Kotlin, Swift Package Manager, UIScene and material_ui.
 4. For the `upgrade` step, run its `--dry-run` command first. It changes nothing, while a failed real run can leave `pubspec.yaml` rewritten. If pub reports a conflict with a package in `project.pinned_dependencies`, add that package to both commands. Ask the user first when a comment in `pubspec.yaml` explains the pin. A transitive package (`direct: false`) only moves inside its parent's constraint: if it does not move, upgrade a package from its `via` list. Read the changelogs of new major versions, run `flutter analyze`, fix the errors and report the deprecations.
 5. For a package with no ready version, call `ready_explain` on its rule and present the options to the user: wait for the maintainer, use another package (check it first with `ready_check_package`), or fork it. **Ask before** you fork, add `dependency_overrides` or replace a package.
-6. Change the app's own files as the rule's fix says. For example, set the AGP and Gradle versions the AGP 9 step gives (`APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`), remove `kotlin-android` from `android/app/build.gradle(.kts)`, migrate a customized `AppDelegate` to UIScene (`APP-UISCENE-MANUAL`: `FlutterImplicitEngineDelegate`, `didInitializeImplicitFlutterEngine`, `UIApplicationSceneManifest` in `Info.plist`), or run `dart fix --apply --code=migrate_design_widgets`. For `APP-UISCENE-AUTO`, run `flutter build ios --no-codesign` with Flutter 3.41+ and commit the files it migrates. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
-7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 steps.
+6. Change the app's own files as the rule's fix says. For example, set the AGP and Gradle versions the AGP 9 step gives (`APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`), migrate a customized `AppDelegate` to UIScene (`APP-UISCENE-MANUAL`: `FlutterImplicitEngineDelegate`, `didInitializeImplicitFlutterEngine`, `UIApplicationSceneManifest` in `Info.plist`), or run `dart fix --apply --code=migrate_design_widgets`. For `APP-UISCENE-AUTO`, run `flutter build ios --no-codesign` with Flutter 3.41+ and commit the files it migrates. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
+7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 plugin steps, and in the same change remove `kotlin-android` from `android/app/build.gradle(.kts)` (`APP-KGP-APPLIED`): the plan's last AGP 9 step, "Turn on built-in Kotlin and remove kotlin-android from the app", does both. Do not remove it earlier: while built-in Kotlin is off, the app's own Kotlin code still needs the Kotlin Gradle Plugin.
 8. Call `ready_verify_build` for `android`, and for `ios` on macOS. If it fails, read `diagnoses` and `tail`, call `ready_explain` on each matched rule, fix the cause and build again.
 9. Call `ready_scan` again. Stop when no blocker that you can fix remains and the builds pass. Report what changed, what still waits on a plugin maintainer, and the build results.
 
@@ -482,7 +482,10 @@ ready plan --online --format json     # only the list of plan steps
 ready explain AGP9-KGP-APPLIED        # one rule, as text
 ready check camera_android --format json
 ready verify-build --platform android --format json
+ready badge my_plugin --format markdown   # README badge line, for a plugin the user maintains
 ```
+
+`ready badge` has no MCP tool: it is a one-off for plugin maintainers. When the user asks to add the FlutterReady badge to their plugin, run `ready badge <pub.dev name> --format markdown`, show them the line, and add it to the top of README.md only after their yes. It works offline and refuses names that break pub.dev's rules.
 
 Differences from MCP:
 
@@ -503,8 +506,8 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 {
   "schema_version": 2,
   "tool": "flutterready",
-  "tool_version": "0.3.0",
-  "rules_version": "2026.12.5",
+  "tool_version": "0.4.0",
+  "rules_version": "2026.12.6",
   "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
   "app": {"...": "..."},
   "packages": [

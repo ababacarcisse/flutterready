@@ -114,7 +114,8 @@ A package appears in one upgrade step only. A package whose newer version still 
 | `src/mcp/mod.rs` | MCP over stdio: JSON-RPC framing, versions, read loop, message size cap. |
 | `src/mcp/tools.rs` | The MCP tools and the compact scan view. |
 | `src/pubdev.rs` | pub.dev client (rustls, proxy, custom CA), archive download with SHA-256 check, analysis cache. |
-| `src/index.rs` | Public index: JSON, per-package files, SVG badges and a static HTML page. |
+| `src/index.rs` | Public index: JSON, per-package JSON and report pages, a static HTML table, package list files. |
+| `src/badge.rs` | Shields-style SVG badges, the `ready badge` snippets, pub package name and index URL checks. |
 | `src/verify.rs` | `ready verify-build`: runs a fixed `flutter build`, with a timeout, and maps known errors to rule ids. |
 | `tests/cli.rs` | End-to-end tests of the binary on the fixtures. |
 | `tests/fixtures/` | Sample apps, pub caches, an SDK and index files (see [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-fixture)). |

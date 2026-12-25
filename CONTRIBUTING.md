@@ -34,9 +34,10 @@ Thank you for helping Flutter developers get through the 2026-2027 migrations. C
 ## The most useful contributions
 
 1. **Report a wrong result.** [Open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package name and version, the rule id, and what a real build does. A false positive or a missed blocker is the most valuable feedback.
-2. **Improve a rule** when an official guide changes. Link the guide in the pull request.
-3. **Add a fixture** for a plugin layout FlutterReady does not handle yet.
-4. **Improve the docs**, especially examples.
+2. **Test it on your own app.** The 5-minute test in [docs/testing.md](docs/testing.md) ends with the [Test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml). A report that says "it all worked" helps too.
+3. **Improve a rule** when an official guide changes. Link the guide in the pull request.
+4. **Add a fixture** for a plugin layout FlutterReady does not handle yet.
+5. **Improve the docs**, especially examples.
 
 ## Your first contribution
 
@@ -87,7 +88,8 @@ You need Rust 1.88 or later (`rustup` installs it). You do not need Flutter for 
 | `src/render/` | Text and Markdown output: `facts.rs`, `layout.rs`, `style.rs`, `markdown.rs`, and `text/` with one file per section. |
 | `src/mcp/` | MCP server: protocol in `mod.rs`, tools in `tools.rs`. |
 | `src/pubdev.rs` | pub.dev client, archive download and analysis cache. |
-| `src/index.rs` | Public index: JSON, badges, HTML. |
+| `src/index.rs` | Public index: JSON, report pages, HTML table, package lists. |
+| `src/badge.rs` | SVG badges and the `ready badge` snippets. |
 | `src/verify.rs` | `ready verify-build`: runs a real Flutter build. |
 | `tests/cli.rs` | End-to-end tests on the fixtures. |
 | `tests/fixtures/` | Sample apps, pub caches, an SDK and index files. |
@@ -151,6 +153,7 @@ The docs are written for people who have never used FlutterReady, and for AI age
 - `README.md` (English, then French), `docs/en/guide.md` and `docs/fr/guide.md`: users.
 - `docs/agents.md`, `docs/ai/AGENTS-snippet.md`, `skills/flutter-ready/SKILL.md`, `llms.txt`: AI agents. Keep their workflow and rules consistent.
 - `docs/architecture.md` and this file: contributors.
+- `docs/testing.md` (English, then French): outside testers. Keep it in step with `.github/ISSUE_TEMPLATE/test-report.yml`.
 - `docs/rules.md`: generated, never edited by hand.
 
 `llms-full.txt` is all the main docs in one file, for LLMs: the English part of the README, the install page, the English guide, the agent reference and the rules reference, each after a `# File: <path>` header. Regenerate it from the repository root with:
