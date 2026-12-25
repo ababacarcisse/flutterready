@@ -1,0 +1,66 @@
+# Scans testbed/, a Flutter app built so that most FlutterReady rules fire,
+# and checks the report against testbed/expected-rules.json. Run it in every
+# maintenance round, next to real-world.yml (a fresh `flutter create` app).
+# `flutter pub get` resolves the latest versions allowed by testbed/pubspec.yaml,
+# so a plugin release that changes a finding shows up here.
+name: Testbed app
+on:
+  push:
+    branches: [test-app]
+  # Manual runs need this file on the default branch (GitHub's rule).
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testbed:
+    name: testbed (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      # The release the 0.2.0 plan was tested on end to end (CHANGELOG.md).
+      FLUTTER_VERSION: 3.50.4
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build ready (release)
+        run: |
+          cargo build --release --locked
+          echo "READY=$PWD/target/release/ready" >> "$GITHUB_ENV"
+          target/release/ready --version
+          flutter --version
+
+      - name: Resolve the testbed dependencies
+        working-directory: testbed
+        run: flutter pub get
+
+      - name: Scan (JSON)
+        # `ready scan` exits 0 without --fail-on, so a non-zero exit is a crash.
+        run: |
+          "$READY" scan --format json testbed > report.json
+          echo "report.json: $(wc -c < report.json) bytes"
+
+      - name: Scan (text)
+        run: '"$READY" scan testbed'
+
+      - name: Check the expected rules
+        run: python3 -I testbed/expect.py report.json testbed/expected-rules.json
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testbed-report-${{ matrix.os }}
+          path: |
+            report.json
+            testbed/pubspec.lock
+          if-no-files-found: ignore
