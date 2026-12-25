@@ -1,4 +1,5 @@
-//! pubspec.lock reader.
+//! pubspec.lock reader: each locked package with its version, source and
+//! dependency kind. It does not resolve versions or read the pub cache.
 
 use crate::model::{DependencyKind, SourceKind};
 use crate::yaml;
@@ -55,11 +56,13 @@ pub fn read_yaml_file(path: &Path) -> Result<String> {
 }
 
 impl Lockfile {
+    /// Reads and parses a pubspec.lock file (size-capped).
     pub fn read(path: &Path) -> Result<Lockfile> {
         let text = read_yaml_file(path)?;
         Lockfile::parse(&text)
     }
 
+    /// Parses the text of a pubspec.lock.
     pub fn parse(text: &str) -> Result<Lockfile> {
         let y = yaml::load(text)?;
         let Some(packages) = y["packages"].as_hash() else {

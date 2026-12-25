@@ -1,4 +1,5 @@
-//! Minimal, bounds-checked ELF reader: only what the 16 KB page check needs.
+//! Minimal, bounds-checked ELF reader: only what the 16 KB page check needs
+//! (program headers and their alignment). It does not resolve symbols or sections.
 
 /// Result of checking one shared library.
 #[derive(Debug, Clone, PartialEq, Eq)]

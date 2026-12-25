@@ -24,6 +24,7 @@ pub enum Platform {
 }
 
 impl Platform {
+    /// `android` (or `apk`) or `ios`.
     pub fn parse(s: &str) -> Option<Platform> {
         match s {
             "android" | "apk" => Some(Platform::Android),
@@ -31,6 +32,7 @@ impl Platform {
             _ => None,
         }
     }
+    /// The fixed `flutter` arguments of the build for this platform.
     pub fn args(self) -> &'static [&'static str] {
         match self {
             Platform::Android => &["build", "apk", "--debug"],
@@ -73,6 +75,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("ambiguous_import", "MUI-LEGACY-IMPORT"),
 ];
 
+/// Known error lines of a build log, at most one per rule, in order of appearance.
 pub fn diagnose(lines: &[String]) -> Vec<Diagnosis> {
     let mut out: Vec<Diagnosis> = Vec::new();
     for l in lines {
@@ -118,6 +121,7 @@ fn pump(reader: impl Read + Send + 'static, buf: Arc<Mutex<VecDeque<String>>>) -
     })
 }
 
+/// Runs the debug build of `project` for `platform` and diagnoses the output.
 pub fn verify(project: &Path, platform: Platform, timeout: Duration, flutter: Option<&Path>) -> Result<VerifyResult> {
     let project = dunce::canonicalize(project).with_context(|| format!("cannot open {}", project.display()))?;
     if !project.join("pubspec.yaml").is_file() {

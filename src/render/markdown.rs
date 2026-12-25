@@ -76,6 +76,7 @@ fn finding_item(o: &mut String, f: &Finding, indent: &str) {
     let _ = writeln!(o);
 }
 
+/// Renders a scan report as GitHub Markdown.
 pub fn markdown(r: &ScanReport) -> String {
     let mut o = String::with_capacity(8 * 1024);
     let _ = writeln!(o, "## FlutterReady report for {}\n", md_code(&r.project.name));

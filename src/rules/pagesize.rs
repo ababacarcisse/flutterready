@@ -1,4 +1,6 @@
-//! Android 16 KB memory pages.
+//! Android 16 KB memory pages: checks the ELF alignment of the native
+//! libraries a package ships. Libraries fetched from Maven at build time are
+//! not seen.
 //!
 //! Source: developer.android.com/guide/practices/page-sizes. Google Play
 //! requires 16 KB support for apps targeting Android 15+ on 64-bit devices and
@@ -46,6 +48,7 @@ fn libs_in_aar(bytes: &[u8]) -> Vec<(String, Option<u64>)> {
     out
 }
 
+/// 16 KB page findings: the alignment of the .so files (also inside .aar) under android/.
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     let binaries: Vec<&String> =
         files.under("android/").filter(|p| p.ends_with(".so") || p.ends_with(".aar")).collect();

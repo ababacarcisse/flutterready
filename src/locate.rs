@@ -1,4 +1,5 @@
-//! Finds where each locked package lives on disk.
+//! Finds where each locked package lives on disk. It only computes paths;
+//! reading and analysing the packages is done by `scan`.
 //!
 //! Preferred source: `.dart_tool/package_config.json`, written by `pub get`,
 //! which gives the exact root of every package. Fallback: the pub cache layout.

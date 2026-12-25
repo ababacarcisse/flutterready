@@ -1,4 +1,7 @@
-//! `ready scan`: lockfile + local packages -> ScanReport.
+//! `ready scan`: lockfile + local packages -> ScanReport. It reads files and,
+//! with `--online`, pub.dev; it never writes into the project or the pub cache.
+
+mod graph;
 
 use crate::files::{DirFiles, PackageFiles};
 use crate::index::IndexFile;
@@ -11,6 +14,7 @@ use crate::pubdev::Client;
 use crate::pubspec::Pubspec;
 use crate::rules::{self, RuleContext};
 use anyhow::{Context, Result, bail};
+use graph::{Shipping, reachable, shipping, via_map, with_flutter_reason};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -153,88 +157,12 @@ fn analyze_located(
     r
 }
 
-/// Which locked packages ship in the app, from the dependency graph.
-#[derive(Debug, PartialEq, Eq)]
-enum Shipping {
-    /// Names of the packages reachable from the app's `dependencies`.
-    Known(HashSet<String>),
-    /// The graph is incomplete: these reachable packages have no readable
-    /// pubspec (or are not in the lockfile), so nothing is called dev-only.
-    Unknown(Vec<String>),
-}
-
-/// Walks the graph of `dependencies` (never `dev_dependencies`) from the
-/// app's own `dependencies`. `deps_of` returns `None` for a package whose
-/// pubspec could not be read.
-fn shipping<'a>(roots: &'a [String], deps_of: impl Fn(&str) -> Option<Option<&'a [String]>>) -> Shipping {
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut unreadable = Vec::new();
-    let mut todo: Vec<&str> = roots.iter().map(String::as_str).collect();
-    while let Some(name) = todo.pop() {
-        if !seen.insert(name.to_string()) {
-            continue;
-        }
-        match deps_of(name) {
-            Some(Some(deps)) => todo.extend(deps.iter().map(String::as_str)),
-            // Locked but unreadable, or reachable and not locked at all.
-            Some(None) | None => unreadable.push(name.to_string()),
-        }
-    }
-    if unreadable.is_empty() {
-        Shipping::Known(seen)
-    } else {
-        unreadable.sort();
-        Shipping::Unknown(unreadable)
-    }
-}
-
-/// Packages reachable from `roots` through `dependencies`, never entering a
-/// package in `skip` (the Flutter SDK packages).
-fn reachable<'a>(
-    roots: impl IntoIterator<Item = &'a str>,
-    skip: &HashSet<&str>,
-    deps_of: &impl Fn(&str) -> Option<&'a [String]>,
-) -> HashSet<&'a str> {
-    let mut seen: HashSet<&str> = HashSet::new();
-    let mut todo: Vec<&str> = roots.into_iter().filter(|n| !skip.contains(n)).collect();
-    while let Some(name) = todo.pop() {
-        if !seen.insert(name) {
-            continue;
-        }
-        if let Some(deps) = deps_of(name) {
-            todo.extend(deps.iter().map(String::as_str).filter(|n| !skip.contains(n)));
-        }
-    }
-    seen
-}
-
-/// Why a package skipped as `with_flutter` is in the graph, for example
-/// `leak_tracker_flutter_testing (through flutter_test, which flutter_riverpod depends on)`.
-fn with_flutter_reason<'a>(
-    name: &str,
-    sdk: &HashSet<&str>,
-    shipping_no_sdk: &HashSet<&str>,
-    deps_of: &impl Fn(&str) -> Option<&'a [String]>,
-) -> String {
-    let mut sdk_parents: Vec<&str> =
-        sdk.iter().copied().filter(|s| deps_of(s).is_some_and(|d| d.iter().any(|x| x == name))).collect();
-    sdk_parents.sort();
-    let Some(parent) = sdk_parents.iter().find(|s| **s != "flutter").or(sdk_parents.first()) else {
-        return name.to_string();
-    };
-    let mut users: Vec<&str> =
-        shipping_no_sdk.iter().copied().filter(|u| deps_of(u).is_some_and(|d| d.iter().any(|x| x == parent))).collect();
-    users.sort();
-    match users.first() {
-        Some(u) => format!("{name} (through {parent}, which {u} depends on)"),
-        None => format!("{name} (through {parent})"),
-    }
-}
-
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
+/// Scans an app: locates and analyses every shipping package, adds newer
+/// versions from the index or pub.dev when asked, and builds the plan.
 pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     let project =
         dunce::canonicalize(&opts.project).with_context(|| format!("cannot open {}", opts.project.display()))?;
@@ -274,17 +202,7 @@ pub fn scan(opts: &ScanOptions) -> Result<ScanReport> {
     let roots: Vec<&str> = app_pubspec.dependencies.iter().map(String::as_str).collect();
     let shipping_no_sdk = reachable(roots.iter().copied(), &sdk, &deps_of);
     // Direct dependencies that pull in each transitive package.
-    let mut via: HashMap<&str, Vec<String>> = HashMap::new();
-    for root in roots.iter().copied().filter(|r| !sdk.contains(r)) {
-        for reached in reachable([root], &sdk, &deps_of) {
-            if reached != root {
-                via.entry(reached).or_default().push(root.to_string());
-            }
-        }
-    }
-    for v in via.values_mut() {
-        v.sort();
-    }
+    let via = via_map(&roots, &sdk, &deps_of);
 
     // Phase 2 (parallel): analyse the packages that ship, or all with --include-dev.
     let mut skipped = 0usize;
@@ -461,6 +379,7 @@ fn enrich_online(packages: &mut [PackageReport], client: &Client) -> usize {
     failed
 }
 
+/// Counts packages per migration and status.
 pub fn totals(packages: &[PackageReport]) -> Totals {
     let mut per: BTreeMap<Migration, BTreeMap<Status, usize>> = BTreeMap::new();
     for m in Migration::ALL {
@@ -470,51 +389,4 @@ pub fn totals(packages: &[PackageReport]) -> Totals {
         }
     }
     Totals { packages: packages.len(), plugins: packages.iter().filter(|p| p.is_plugin).count(), per_migration: per }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn graph(edges: &[(&str, &[&str])]) -> HashMap<String, Vec<String>> {
-        edges.iter().map(|(k, v)| (k.to_string(), v.iter().map(|s| s.to_string()).collect())).collect()
-    }
-
-    fn names(v: &[&str]) -> Vec<String> {
-        v.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn only_dependencies_ship() {
-        // flutter_test is a dev dependency: leak_tracker comes only through it.
-        let g = graph(&[
-            ("flutter", &["meta"]),
-            ("meta", &[]),
-            ("tts", &["flutter"]),
-            ("flutter_test", &["flutter", "leak_tracker"]),
-            ("leak_tracker", &["meta"]),
-        ]);
-        let roots = names(&["flutter", "tts"]);
-        let ship = shipping(&roots, |n| g.get(n).map(|d| Some(d.as_slice())));
-        let Shipping::Known(s) = ship else { panic!("graph is complete") };
-        let mut s: Vec<_> = s.into_iter().collect();
-        s.sort();
-        assert_eq!(s, ["flutter", "meta", "tts"]);
-    }
-
-    #[test]
-    fn unreadable_reachable_package_disables_detection() {
-        let g = graph(&[("tts", &["flutter"]), ("orphan", &[])]);
-        let roots = names(&["tts"]);
-        // flutter is locked but unreadable; a cycle must not loop.
-        let ship = shipping(&roots, |n| match n {
-            "flutter" => Some(None),
-            _ => g.get(n).map(|d| Some(d.as_slice())),
-        });
-        assert_eq!(ship, Shipping::Unknown(names(&["flutter"])));
-        // A reachable name missing from the lockfile is just as unknown.
-        let g = graph(&[("a", &["b"]), ("b", &["a", "ghost"])]);
-        let roots = names(&["a"]);
-        assert_eq!(shipping(&roots, |n| g.get(n).map(|d| Some(d.as_slice()))), Shipping::Unknown(names(&["ghost"])));
-    }
 }

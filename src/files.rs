@@ -67,6 +67,7 @@ pub struct DirFiles {
 }
 
 impl DirFiles {
+    /// Lists the files of a package directory that the rules read, within the limits.
     pub fn open(root: &Path) -> Result<DirFiles> {
         let meta = fs::metadata(root).with_context(|| format!("cannot read {}", root.display()))?;
         if !meta.is_dir() {

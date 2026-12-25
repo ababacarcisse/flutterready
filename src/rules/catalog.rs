@@ -1,4 +1,5 @@
-//! Human documentation for every rule id (`ready explain <RULE>`).
+//! Human documentation for every rule id (`ready explain <RULE>`). Detection
+//! lives in the rule files; a test checks every emitted id is documented here.
 
 use crate::model::{Migration, Status};
 use serde::Serialize;
@@ -261,6 +262,7 @@ pub fn markdown() -> String {
     o
 }
 
+/// The documentation of a rule id, in any case.
 pub fn find(id: &str) -> Option<&'static RuleDoc> {
     let id = id.trim().to_ascii_uppercase();
     RULES.iter().find(|r| r.id == id)
@@ -298,7 +300,7 @@ mod coverage {
             include_str!("swiftpm.rs"),
             include_str!("material.rs"),
             include_str!("pagesize.rs"),
-            include_str!("../project.rs"),
+            include_str!("../project/mod.rs"),
         ];
         for src in sources {
             for piece in src.split('"').skip(1).step_by(2) {

@@ -1,4 +1,5 @@
-//! AGP 9 and built-in Kotlin.
+//! AGP 9 and built-in Kotlin: reads a plugin's Android Gradle script. It does
+//! not run Gradle, so it only sees what the script itself says.
 //!
 //! Source: docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin
 //! (and its for-plugin-authors page). A plugin that applies the Kotlin Gradle
@@ -57,6 +58,7 @@ fn applications(script: &Script, ids: &[&str]) -> Vec<usize> {
     out
 }
 
+/// AGP 9 findings of a package with Android code, from its android/build.gradle(.kts).
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     if pubspec.native("android").is_none() {
         return vec![];
@@ -73,6 +75,7 @@ pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     check_script(files, path, &text)
 }
 
+/// AGP 9 findings of one Gradle script; `files` tells whether android/ has Kotlin sources.
 pub fn check_script(files: &dyn PackageFiles, path: &str, text: &str) -> Vec<Finding> {
     let script = Script::parse(text);
     let ev = |off: usize| Evidence::at(path, script.line_of(off), script.line_text(off));

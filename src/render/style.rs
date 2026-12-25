@@ -1,4 +1,5 @@
-//! Glyphs, colors and their ASCII fallbacks.
+//! Glyphs, colors and their ASCII fallbacks. Only bold, dim and the basic
+//! ANSI colors are used, so every terminal shows them; no output is written here.
 //!
 //! Colors never carry meaning alone: every status keeps a glyph and, where
 //! there is room, a word.

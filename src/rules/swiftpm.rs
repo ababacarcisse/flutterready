@@ -1,4 +1,5 @@
-//! Swift Package Manager readiness (iOS and macOS).
+//! Swift Package Manager readiness (iOS and macOS): looks for the plugin's
+//! Package.swift and what it declares. It does not run SwiftPM or Xcode.
 //!
 //! Source: docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors.
 //! Since Flutter 3.44 SwiftPM is the default; a plugin supports it with
@@ -47,6 +48,7 @@ pub fn pod_dependencies(podspec: &str) -> Vec<String> {
     out
 }
 
+/// Swift Package Manager findings for the iOS and macOS code of a package.
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -> Vec<Finding> {
     let mut out = Vec::new();
     for (platform, swift_name, app_target) in

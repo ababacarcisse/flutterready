@@ -1,4 +1,6 @@
-//! Data model shared by the scanner, renderers, index and MCP server.
+//! Data model shared by the scanner, renderers, index and MCP server. Plain
+//! serializable types: the JSON field names are a public format, so renaming one
+//! is a breaking change. No I/O here.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -22,6 +24,7 @@ pub enum Status {
 }
 
 impl Status {
+    /// Lower-case word for the status, as shown in tables.
     pub fn label(self) -> &'static str {
         match self {
             Status::NotApplicable => "n/a",
@@ -55,9 +58,11 @@ pub enum Migration {
 }
 
 impl Migration {
+    /// Every migration, in plan order.
     pub const ALL: [Migration; 4] =
         [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm, Migration::MaterialUi];
 
+    /// Stable snake_case id, as used in JSON.
     pub fn id(self) -> &'static str {
         match self {
             Migration::PageSize16k => "page_size_16k",
@@ -67,6 +72,7 @@ impl Migration {
         }
     }
 
+    /// Full name, for headings.
     pub fn title(self) -> &'static str {
         match self {
             Migration::PageSize16k => "16 KB pages",
@@ -76,6 +82,7 @@ impl Migration {
         }
     }
 
+    /// Short name, for table columns and plan tags.
     pub fn short(self) -> &'static str {
         match self {
             Migration::PageSize16k => "16KB",
@@ -85,6 +92,7 @@ impl Migration {
         }
     }
 
+    /// The migration with this `id`, if any.
     pub fn from_id(s: &str) -> Option<Migration> {
         Migration::ALL.into_iter().find(|m| m.id() == s)
     }
@@ -102,9 +110,11 @@ pub struct Evidence {
 }
 
 impl Evidence {
+    /// Evidence that points at a whole file.
     pub fn file(file: impl Into<String>) -> Self {
         Evidence { file: file.into(), line: None, snippet: None }
     }
+    /// Evidence at one line, with the line text cut to 160 characters.
     pub fn at(file: impl Into<String>, line: u32, snippet: impl Into<String>) -> Self {
         let mut s: String = snippet.into();
         truncate_chars(&mut s, 160);
@@ -211,10 +221,12 @@ impl Latest {
 }
 
 impl PackageReport {
+    /// Status of this package for one migration (`NotApplicable` when absent).
     pub fn status(&self, m: Migration) -> Status {
         self.summary.get(&m).copied().unwrap_or(Status::NotApplicable)
     }
 
+    /// Worst status over every migration.
     pub fn worst(&self) -> Status {
         self.summary.values().copied().max().unwrap_or(Status::NotApplicable)
     }

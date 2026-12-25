@@ -1,4 +1,5 @@
 //! Column arithmetic, wrapping and the output buffer shared by every text view.
+//! It knows widths and styles, not what a report means.
 
 use super::clean;
 use super::style::Theme;

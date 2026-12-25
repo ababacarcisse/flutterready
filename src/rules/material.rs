@@ -1,4 +1,5 @@
-//! material_ui / cupertino_ui migration.
+//! material_ui / cupertino_ui migration: finds imports and re-exports of the
+//! in-SDK libraries in Dart code. It does not rewrite code (`dart fix` does).
 //!
 //! Source: docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui.
 //! Material and Cupertino were frozen in the SDK in Flutter 3.44, shipped as
@@ -52,6 +53,7 @@ fn count(n: usize, word: &str) -> String {
 /// purpose (the compatibility bridges): they are never a finding.
 const REPLACEMENTS: &[&str] = &["material_ui", "cupertino_ui"];
 
+/// material_ui findings: imports and re-exports of the in-SDK libraries under lib/.
 pub fn check(files: &dyn PackageFiles, pubspec: &Pubspec) -> Vec<Finding> {
     if REPLACEMENTS.contains(&pubspec.name.as_str()) {
         return vec![];

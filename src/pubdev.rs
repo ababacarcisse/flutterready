@@ -1,5 +1,6 @@
 //! pub.dev client: package metadata, archive download (size-capped, SHA-256
-//! verified) and an on-disk cache of analyses.
+//! verified) and an on-disk cache of analyses. Archives are analysed in memory
+//! and never extracted to disk.
 
 use crate::files::{MAX_COMPRESSED_BYTES, MemFiles};
 use crate::lockfile::{is_valid_package_name, is_valid_version};
@@ -34,6 +35,7 @@ pub struct PackageInfo {
     pub versions: Vec<VersionInfo>,
 }
 
+/// A pub.dev (or mirror) client over https, with an optional on-disk cache.
 pub struct Client {
     agent: ureq::Agent,
     host: String,
@@ -78,6 +80,7 @@ fn tls_config() -> ureq::tls::TlsConfig {
 }
 
 impl Client {
+    /// A client for `host` (default pub.dev); only https hosts are accepted.
     pub fn new(host: Option<&str>, cache_dir: Option<PathBuf>) -> Result<Client> {
         let host = host.unwrap_or(DEFAULT_HOST).trim_end_matches('/').to_string();
         if !host.starts_with("https://") {
@@ -108,6 +111,7 @@ impl Client {
         self.get_bytes(url, limit, "application/json")
     }
 
+    /// Metadata of a package: its versions and archive URLs.
     pub fn package_info(&self, name: &str) -> Result<PackageInfo> {
         if !is_valid_package_name(name) {
             bail!("invalid package name {name:?}");
@@ -234,6 +238,7 @@ impl Client {
     }
 }
 
+/// Lower-case hexadecimal of `bytes`.
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }

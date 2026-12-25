@@ -1,4 +1,5 @@
-//! The parts of a package's pubspec.yaml that matter for native code.
+//! The parts of a package's pubspec.yaml that matter for native code. Fields
+//! that do not change how a package builds (assets, fonts, scripts) are ignored.
 
 use crate::yaml;
 use anyhow::Result;
@@ -40,6 +41,7 @@ pub struct Pubspec {
 }
 
 impl Pubspec {
+    /// Parses the text of a pubspec.yaml.
     pub fn parse(text: &str) -> Result<Pubspec> {
         let y = yaml::load(text)?;
         let mut p = Pubspec {
@@ -75,6 +77,7 @@ impl Pubspec {
         Ok(p)
     }
 
+    /// True when `name` is listed under `dependencies`.
     pub fn depends_on(&self, name: &str) -> bool {
         self.dependencies.iter().any(|d| d == name)
     }
@@ -84,6 +87,7 @@ impl Pubspec {
         self.platforms.iter().filter(|(_, e)| e.has_native_code()).map(|(k, _)| k.clone()).collect()
     }
 
+    /// The plugin entry of `platform`, when it has native code.
     pub fn native(&self, platform: &str) -> Option<&PlatformEntry> {
         self.platforms.get(platform).filter(|e| e.has_native_code())
     }
