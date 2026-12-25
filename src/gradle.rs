@@ -3,44 +3,13 @@
 //! This is not a Gradle parser. It removes comments, keeps string literals,
 //! and tracks `{}` blocks so rules can tell whether a statement sits inside an
 //! `if`/`else` block or inside a named block such as `android { ... }`.
+//! Comment stripping and line mapping are shared with the Swift and
+//! Objective-C rules and live in [`crate::source`].
 
-/// A Gradle script with comments blanked out (same length, same lines).
-pub struct Script {
-    pub code: String,
-    line_starts: Vec<usize>,
-}
+pub use crate::source::{Script, strip_comments};
 
+/// Gradle-specific queries on a [`Script`].
 impl Script {
-    /// Strips comments and indexes lines and `{}` blocks of a build script.
-    pub fn parse(src: &str) -> Script {
-        let code = strip_comments(src);
-        let mut line_starts = vec![0];
-        for (i, b) in code.bytes().enumerate() {
-            if b == b'\n' {
-                line_starts.push(i + 1);
-            }
-        }
-        Script { code, line_starts }
-    }
-
-    /// 1-based line number of a byte offset.
-    pub fn line_of(&self, offset: usize) -> u32 {
-        (self.line_starts.partition_point(|&s| s <= offset)) as u32
-    }
-
-    /// The text of the line containing `offset`, trimmed.
-    pub fn line_text(&self, offset: usize) -> &str {
-        let line = self.line_of(offset) as usize;
-        let start = self.line_starts[line - 1];
-        let end = self.line_starts.get(line).copied().unwrap_or(self.code.len());
-        self.code[start..end].trim()
-    }
-
-    /// Byte offsets of every occurrence of `needle` in code (not in comments).
-    pub fn find_all(&self, needle: &str) -> Vec<usize> {
-        self.code.match_indices(needle).map(|(i, _)| i).collect()
-    }
-
     /// Names of the enclosing blocks at `offset`, outermost first. A block's
     /// name is the text before its `{` since the previous statement boundary,
     /// for example `android`, `if (x)`, `plugins`, `kotlin`.
@@ -156,58 +125,6 @@ pub fn has_word(s: &str, word: &str) -> bool {
     s.match_indices(word).any(|(i, _)| is_word_boundary(s, i, word.len()))
 }
 
-/// Replaces `//` and `/* */` comments with spaces (newlines kept), leaving
-/// string literals intact.
-pub fn strip_comments(src: &str) -> String {
-    let bytes = src.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    let mut in_str: Option<u8> = None;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if let Some(q) = in_str {
-            out.push(b);
-            if b == b'\\' && i + 1 < bytes.len() {
-                out.push(bytes[i + 1]);
-                i += 2;
-                continue;
-            }
-            if b == q || b == b'\n' {
-                in_str = None;
-            }
-            i += 1;
-            continue;
-        }
-        if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                out.push(b' ');
-                i += 1;
-            }
-            continue;
-        }
-        if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-            out.extend_from_slice(b"  ");
-            i += 2;
-            while i < bytes.len() && !(bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/') {
-                out.push(if bytes[i] == b'\n' { b'\n' } else { b' ' });
-                i += 1;
-            }
-            if i < bytes.len() {
-                out.extend_from_slice(b"  ");
-                i += 2;
-            }
-            continue;
-        }
-        if b == b'"' || b == b'\'' {
-            in_str = Some(b);
-        }
-        out.push(b);
-        i += 1;
-    }
-    // Only ASCII bytes were replaced, so UTF-8 stays valid; fall back to lossy anyway.
-    String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
-}
-
 /// Extracts a version number written after `marker` on the same line,
 /// for example `id "com.android.application" version "8.7.0"`.
 pub fn version_after(line: &str, marker: &str) -> Option<String> {
@@ -228,16 +145,6 @@ pub fn version_after(line: &str, marker: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn strips_comments_but_not_strings() {
-        let s = "a // apply plugin: 'kotlin-android'\nb '//not a comment' /* x\ny */ c";
-        let out = strip_comments(s);
-        assert!(!out.contains("kotlin-android"));
-        assert!(out.contains("'//not a comment'"));
-        assert_eq!(out.lines().count(), s.lines().count());
-        assert!(out.contains(" c"));
-    }
 
     #[test]
     fn detects_conditional_blocks() {
