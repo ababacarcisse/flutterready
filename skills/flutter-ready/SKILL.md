@@ -8,27 +8,48 @@ description: Migrate a Flutter app to the 2026-2027 stack (16 KB pages, AGP 9 / 
 Your knowledge of these migrations is probably older than they are. Trust the
 FlutterReady tools and the official guides they link, not memory.
 
-## Tools
+## 1. Check that FlutterReady is installed
 
-Use the `flutterready` MCP server (`ready mcp`). If it is not configured, run the
-same commands with the `ready` CLI.
+Run `ready --version`. If it prints a version (0.2.0 or later), go on.
+
+If the command is missing, do not install it on your own: it changes the user's
+machine. Tell the user, give them the command for their system, and wait for
+their yes:
+
+- macOS and Linux (installs into `~/.local/bin`):
+  `curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh`
+- Windows PowerShell (installs into `%LOCALAPPDATA%\Programs\flutterready\bin`
+  and adds it to the user `PATH`; open a new terminal after):
+  `irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex`
+- With Rust 1.88 or later:
+  `cargo install --git https://github.com/ababacarcisse/flutterready --locked`
+
+To connect the MCP server in Claude Code: `claude mcp add flutterready -- ready mcp`.
+
+## 2. Tools
+
+Use the `flutterready` MCP server (`ready mcp`). If it is not connected, run the
+same steps with the `ready` CLI in the app folder.
 
 | Step | MCP tool | CLI |
 |---|---|---|
-| Scan | `ready_scan` | `ready scan <app> --format json` |
-| Plan | `ready_plan` | `ready plan <app> --online` |
+| Scan | `ready_scan` | `ready scan --online --format json` |
+| Plan | `ready_plan` | `ready plan --online --format json` |
 | Explain a rule | `ready_explain` | `ready explain AGP9-KGP-APPLIED` |
 | Check one package | `ready_check_package` | `ready check camera_android@0.6.10` |
-| Prove it builds | `ready_verify_build` | `ready verify-build <app> --platform android` |
+| Prove it builds | `ready_verify_build` | `ready verify-build --platform android` |
 
-## Workflow
+The CLI JSON has no `next_step`: use the first plan step. Exit code `2` means an
+error (for example no `pubspec.lock`); the message is on stderr.
+
+## 3. Workflow
 
 1. Run `flutter pub get` in the app, then `ready_scan` with `online: true`.
    `next_step` says where to start.
-2. Read the plan from `ready_plan` and follow it in order. Each step has a
-   `kind`: `flutter` (upgrade the SDK), `upgrade` (packages whose newer version
-   fixes something), then `migration` steps: 16 KB pages, AGP 9 / built-in
-   Kotlin, Swift Package Manager, material_ui.
+2. Read the plan from `ready_plan` and follow it in order, one step at a time.
+   Each step has a `kind`: `flutter` (upgrade or check the SDK), `upgrade`
+   (packages whose newer version fixes something), then `migration` steps:
+   16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, material_ui.
 3. The `upgrade` step:
    - Run its `--dry-run` command first: it changes nothing, while a failed real
      run can leave `pubspec.yaml` rewritten.
@@ -40,8 +61,9 @@ same commands with the `ready` CLI.
    - Read the changelogs of new major versions, run `flutter analyze`, fix the
      errors, and report the deprecations.
 4. For a package with no ready version, call `ready_explain` on its rule and
-   tell the user the options (wait, alternative package, fork). Do not fork,
-   add `dependency_overrides`, or switch packages without the user's yes.
+   tell the user the options: wait, another package (check it with
+   `ready_check_package`), or a fork. Do not fork, add `dependency_overrides`,
+   or replace a package without the user's yes.
 5. Change the app's own files as the rule's fix says, for example remove
    `kotlin-android` from `android/app/build.gradle(.kts)`, or run
    `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite
@@ -50,14 +72,19 @@ same commands with the `ready` CLI.
    `flutter_localizations` with `show GlobalWidgetsLocalizations`.
 6. Turn a migration on only when its blockers are gone (for example
    `android.builtInKotlin=true` in `android/gradle.properties`, Flutter 3.47+).
-7. Run `ready_verify_build` for `android`, and for `ios` on macOS. When it fails,
-   read `diagnoses` and the output tail, fix the cause, and run it again.
-8. Rescan. You are done when the scan has no blocker you can fix and both builds
-   pass. Report what changed, what still waits on a plugin maintainer, and the
-   build results.
+7. Rescan after each step: the plan updates itself.
+8. Run `ready_verify_build` for `android`, and for `ios` on macOS. When it fails,
+   read `diagnoses` and `tail`, run `ready_explain` on each matched rule, fix
+   the cause, and run it again.
+9. You are done when the scan has no blocker you can fix and the builds pass.
+   Report what changed, what still waits on a plugin maintainer, and the build
+   results.
 
-## Rules
+## 4. Rules
 
+- Run the dry run before the real upgrade.
+- Ask before forking a plugin, adding `dependency_overrides`, or replacing a
+  package.
 - Never disable tests, lints, checks or a migration flag just to get a green build.
 - Never edit files inside the pub cache; changes there are lost and invisible.
 - Keep each migration in its own commit so the user can review and revert.
@@ -68,3 +95,6 @@ same commands with the `ready` CLI.
   Flutter SDK: there is nothing to upgrade except Flutter itself.
 - `SPM-NO-FLUTTERFRAMEWORK` is informational (status ready): apps build without
   it. Do not upgrade or fork a plugin only for it.
+
+Full reference: `docs/agents.md` in the FlutterReady repository
+(https://github.com/ababacarcisse/flutterready/blob/main/docs/agents.md).
