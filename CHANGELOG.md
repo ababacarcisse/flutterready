@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-25)
 
 Feedback from a first real app (Flutter 3.38, AGP 8.11, 470 Material imports) on Windows.
 
@@ -26,7 +26,14 @@ Then tested end to end on that real app with Flutter 3.41.2 and 3.50.4: the plan
 - A CI workflow scans a real Flutter app (created with real pub.dev plugins) on Linux, macOS and Windows, and checks the JSON report and the MCP server.
 - Rules version 2026.12.4.
 
-## 0.1.0 (unreleased)
+Install and docs:
+
+- Ready-made binaries for Linux (x86_64, aarch64, static), macOS (x86_64, Apple silicon) and Windows (x86_64) on every GitHub release, with a SHA256SUMS file.
+- One-line installers: `scripts/install.sh` for macOS and Linux, `scripts/install.ps1` for Windows. Both check the SHA-256 checksum and never need admin rights. See docs/install.md.
+- Step-by-step guides in English and French, a setup page for eight AI clients (docs/agents.md), a snippet for an app's own agent instructions (docs/ai/AGENTS-snippet.md), and llms-full.txt.
+- The code is split by concern (render/text, plan, scan/graph, mcp, project/sdk) with a header in every module. Output is unchanged.
+
+## 0.1.0 (not published)
 
 First public version.
 

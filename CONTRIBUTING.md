@@ -89,7 +89,7 @@ If you changed a rule or `src/rules/catalog.rs`, regenerate the rules reference.
 cargo run -- explain --markdown > docs/rules.md
 ```
 
-If you changed `README.md`, `docs/en/guide.md`, `docs/agents.md` or `docs/rules.md`, regenerate `llms-full.txt` (see [Update the docs](#update-the-docs)).
+If you changed `README.md`, `docs/install.md`, `docs/en/guide.md`, `docs/agents.md` or `docs/rules.md`, regenerate `llms-full.txt` (see [Update the docs](#update-the-docs)).
 
 If you changed a rule, also run the real-world check and mention the result in the pull request:
 
@@ -131,13 +131,13 @@ The docs are written for people who have never used FlutterReady, and for AI age
 - `docs/architecture.md` and this file: contributors.
 - `docs/rules.md`: generated, never edited by hand.
 
-`llms-full.txt` is all the main docs in one file, for LLMs: the English part of the README, the English guide, the agent reference and the rules reference, each after a `# File: <path>` header. Regenerate it from the repository root with:
+`llms-full.txt` is all the main docs in one file, for LLMs: the English part of the README, the install page, the English guide, the agent reference and the rules reference, each after a `# File: <path>` header. Regenerate it from the repository root with:
 
 ```sh
 {
   printf '# File: README.md\n\n'
   awk '/^## Français$/ {exit} {print}' README.md | sed '/^---$/d'
-  for f in docs/en/guide.md docs/agents.md docs/rules.md; do
+  for f in docs/install.md docs/en/guide.md docs/agents.md docs/rules.md; do
     printf '\n# File: %s\n\n' "$f"
     cat "$f"
   done

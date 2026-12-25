@@ -2,7 +2,7 @@
 
 **Is your Flutter app ready for 2027? One command tells you, plugin by plugin, and gives you the plan to fix it.**
 
-<!-- demo -->
+<p align="center"><img src="docs/assets/demo.svg" alt="ready scan on a sample app: a summary per migration, the plugins table and the first blockers" width="820"></p>
 
 [![CI](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml/badge.svg)](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ababacarcisse/flutterready)](https://github.com/ababacarcisse/flutterready/releases)
