@@ -1,0 +1,339 @@
+# Builds the release binaries, publishes them on GitHub Releases, then checks
+# that the one-line installers install them.
+#
+# Start it by pushing a tag that matches Cargo.toml's version:
+#   git tag -a v0.2.0 -m "FlutterReady 0.2.0" && git push origin v0.2.0
+# or re-run it for an existing tag from the Actions tab (Run workflow, tag).
+# Every step is described in RELEASING.md.
+#
+# Archive names come from scripts/package.sh only; the installers
+# (scripts/install.sh, scripts/install.ps1) and scripts/homebrew_formula.py
+# rebuild the same names.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)release, for example v0.2.0
+        required: true
+        type: string
+
+# Read-only by default; only the publish job can write (contents: write).
+permissions:
+  contents: read
+
+# One run per tag at a time; a second run waits instead of racing the upload.
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The tag being released. Always used through $TAG in scripts, never
+  # pasted into them, so a strange tag name cannot inject shell code.
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    # Git Bash on Windows, so the same scripts run everywhere.
+    shell: bash
+
+jobs:
+  prepare:
+    name: check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check that the tag matches Cargo.toml
+        id: version
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag '$TAG' is not of the form vX.Y.Z or vX.Y.Z-suffix"
+            exit 1
+          fi
+          version=$(sh scripts/package.sh version)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match the version in Cargo.toml ($version). Bump Cargo.toml or tag v$version."
+            exit 1
+          fi
+          # A version with a suffix (0.3.0-rc.1) is a pre-release, never "latest".
+          case "$version" in
+            *-*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "Releasing FlutterReady $version (pre-release: $prerelease)"
+
+      - name: Preview the release notes
+        # Warns (as annotations) when CHANGELOG.md has no section for this
+        # version or its heading still says "unreleased". Never fails.
+        run: python3 -I scripts/changelog_section.py "$TAG" CHANGELOG.md
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            os: macos-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TARGET: ${{ matrix.target }}
+      # Oldest macOS the binaries run on, for Rust and for ring's C code alike.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install musl-tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
+      - name: Build
+        run: |
+          case "$TARGET" in
+            # Static binaries: ring's C code is compiled with musl-gcc.
+            *-linux-musl) export "CC_${TARGET//-/_}=musl-gcc" ;;
+          esac
+          cargo build --release --locked --target "$TARGET"
+
+      - name: Smoke test
+        run: |
+          exe=""
+          case "$TARGET" in *-windows-*) exe=".exe" ;; esac
+          bin="target/$TARGET/release/ready$exe"
+          echo "BIN=$bin" >> "$GITHUB_ENV"
+          case "$TARGET" in
+            *-linux-musl)
+              info=$(file "$bin")
+              echo "$info"
+              [[ "$info" =~ static(-pie)?\ linked ]] || { echo "::error::$bin is not statically linked"; exit 1; }
+              ;;
+            x86_64-apple-darwin)
+              # Built on an Apple silicon runner: it runs only under Rosetta.
+              if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+                echo "::notice::Rosetta is not available here; the x86_64 macOS binary is run by the verify job instead"
+                exit 0
+              fi
+              ;;
+          esac
+          out=$("$bin" --version)
+          echo "$out"
+          [ "$out" = "ready $VERSION" ] || { echo "::error::expected 'ready $VERSION', got '$out'"; exit 1; }
+          "$bin" explain AGP9-KGP-APPLIED
+
+      - name: Package
+        run: |
+          archive=$(sh scripts/package.sh archive "$VERSION" "$TARGET" "$BIN" dist)
+          ls -l "$archive"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: publish the GitHub release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: dist
+
+      - name: Check the archives and write SHA256SUMS
+        run: |
+          # Exactly one archive per target, named by scripts/package.sh.
+          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
+              x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc; do
+            name=$(sh scripts/package.sh name "$VERSION" "$target")
+            [ -f "dist/$name" ] || { echo "::error::missing archive dist/$name"; exit 1; }
+          done
+          count=$(find dist -type f | wc -l)
+          [ "$count" -eq 5 ] || { echo "::error::expected 5 archives in dist, found $count"; ls -l dist; exit 1; }
+          sh scripts/package.sh sums dist
+
+      - name: Write the Homebrew formula and the release notes
+        run: |
+          mkdir -p extra
+          python3 -I scripts/homebrew_formula.py "$VERSION" dist/SHA256SUMS -o extra/flutterready.rb
+          python3 -I scripts/changelog_section.py "$TAG" CHANGELOG.md > extra/notes.md
+          {
+            echo
+            echo "## Install"
+            echo
+            echo 'macOS and Linux:'
+            echo
+            echo '```sh'
+            echo 'curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh'
+            echo '```'
+            echo
+            echo 'Windows (PowerShell):'
+            echo
+            echo '```powershell'
+            echo 'irm https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1 | iex'
+            echo '```'
+            echo
+            echo "Pin this version with \`FLUTTERREADY_VERSION=$TAG\`. Every option, manual downloads and checksum commands: [docs/install.md](https://github.com/ababacarcisse/flutterready/blob/main/docs/install.md)."
+          } >> extra/notes.md
+          cat extra/notes.md
+
+      - name: Create or update the release
+        run: |
+          if [ "$PRERELEASE" = true ]; then
+            flags="--prerelease --latest=false"
+          else
+            flags="--latest"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Re-run for an existing release: replace the files and notes.
+            echo "Release $TAG exists: updating its files and notes"
+            gh release upload "$TAG" dist/* extra/flutterready.rb --clobber
+            # shellcheck disable=SC2086
+            gh release edit "$TAG" --title "FlutterReady $VERSION" --notes-file extra/notes.md --draft=false $flags
+          else
+            # gh uploads the files to a draft and publishes it only once they
+            # are all there, so the installers never see a half-made release.
+            # shellcheck disable=SC2086
+            gh release create "$TAG" dist/* extra/flutterready.rb --verify-tag \
+              --title "FlutterReady $VERSION" --notes-file extra/notes.md $flags
+          fi
+
+      - name: Summary
+        run: |
+          {
+            echo "## FlutterReady $VERSION"
+            echo
+            echo "Release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+            echo
+            echo "Homebrew: copy flutterready.rb from the release to Formula/ in ababacarcisse/homebrew-tap (see RELEASING.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    # Installs the published release with the real one-line installers, as a
+    # user would. The scripts come from main (that is the one-liner users
+    # copy), so tag releases from main.
+    name: verify (${{ matrix.os }})
+    needs: [prepare, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is Apple silicon; macos-15-intel is the last Intel
+        # image GitHub offers. Drop it when GitHub retires it.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      INSTALL_SH: https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh
+      INSTALL_PS1: https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.ps1
+    steps:
+      - name: Install with install.sh, pinned to the tag
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "$INSTALL_SH" | FLUTTERREADY_VERSION="$TAG" sh
+          out=$("$HOME/.local/bin/ready" --version)
+          [ "$out" = "ready $VERSION" ] || { echo "::error::expected 'ready $VERSION', got '$out'"; exit 1; }
+          "$HOME/.local/bin/ready" explain AGP9-KGP-APPLIED > /dev/null
+
+      - name: Install with install.sh, latest release
+        # Checks the "latest" lookup too; a pre-release is never latest.
+        if: runner.os != 'Windows' && env.PRERELEASE != 'true'
+        run: |
+          dir="$RUNNER_TEMP/latest"
+          curl -fsSL "$INSTALL_SH" | FLUTTERREADY_INSTALL_DIR="$dir" sh
+          out=$("$dir/ready" --version)
+          [ "$out" = "ready $VERSION" ] || { echo "::error::latest is '$out', expected 'ready $VERSION'"; exit 1; }
+
+      - name: Install on Alpine (BusyBox sh and wget, no curl)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          docker run --rm -e FLUTTERREADY_VERSION="$TAG" -e INSTALL_SH -e VERSION alpine:latest sh -euc '
+            wget -qO- "$INSTALL_SH" | sh
+            out=$("$HOME/.local/bin/ready" --version)
+            [ "$out" = "ready $VERSION" ] || { echo "expected ready $VERSION, got $out"; exit 1; }
+          '
+
+      - name: Install with install.ps1 (PowerShell 7), pinned to the tag
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:FLUTTERREADY_VERSION = $env:TAG
+          irm $env:INSTALL_PS1 | iex
+          $out = ready --version
+          if ($out -ne "ready $env:VERSION") { throw "expected 'ready $env:VERSION', got '$out'" }
+          ready explain AGP9-KGP-APPLIED | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'ready explain failed' }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\flutterready\bin'
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -notcontains $dir) { throw "$dir is not on the user PATH: $userPath" }
+
+      - name: Install with install.ps1 (Windows PowerShell 5.1), pinned to the tag
+        # Runs over the install above, so it also checks an upgrade in place.
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:FLUTTERREADY_VERSION = $env:TAG
+          irm $env:INSTALL_PS1 | iex
+          $out = ready --version
+          if ($out -ne "ready $env:VERSION") { throw "expected 'ready $env:VERSION', got '$out'" }
+
+      - name: Install with install.ps1 (PowerShell 7), latest release
+        if: runner.os == 'Windows' && env.PRERELEASE != 'true'
+        shell: pwsh
+        run: |
+          $env:FLUTTERREADY_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'latest'
+          irm $env:INSTALL_PS1 | iex
+          $out = & (Join-Path $env:FLUTTERREADY_INSTALL_DIR 'ready.exe') --version
+          if ($out -ne "ready $env:VERSION") { throw "latest is '$out', expected 'ready $env:VERSION'" }
