@@ -19,3 +19,156 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --locked
+  install-scripts:
+    # End-to-end test of scripts/install.sh and scripts/install.ps1 against a
+    # fake release served from localhost: same archive names (from
+    # scripts/package.sh), same SHA256SUMS, then a tampered SHA256SUMS that
+    # must be refused. The Linux archive is a static musl build, also
+    # installed on Alpine (BusyBox sh and wget).
+    name: install scripts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PORT: "18731"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Lint the shell scripts and test the release helpers
+        if: runner.os == 'Linux'
+        run: |
+          shellcheck -s sh scripts/install.sh scripts/package.sh
+          python3 -I -B -m doctest scripts/changelog_section.py scripts/homebrew_formula.py
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'Linux' && 'x86_64-unknown-linux-musl' || '' }}
+
+      - name: Build ready and a fake release
+        run: |
+          version=$(sh scripts/package.sh version)
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+              target=x86_64-unknown-linux-musl
+              CC_x86_64_unknown_linux_musl=musl-gcc cargo build --locked --target "$target"
+              bin="target/$target/debug/ready"
+              ;;
+            macOS)
+              # The archive the installer picks on this runner (arm64 or x86_64).
+              target="$(uname -m | sed 's/^arm64$/aarch64/')-apple-darwin"
+              cargo build --locked
+              bin=target/debug/ready
+              ;;
+            Windows)
+              target=x86_64-pc-windows-msvc
+              cargo build --locked
+              bin=target/debug/ready.exe
+              ;;
+          esac
+          sh scripts/package.sh archive "$version" "$target" "$bin" fake/good
+          sh scripts/package.sh sums fake/good
+          # Same files, wrong hashes.
+          mkdir -p fake/bad
+          cp fake/good/ready-* fake/bad/
+          awk '{ print "0000000000000000000000000000000000000000000000000000000000000000  " $2 }' \
+            fake/good/SHA256SUMS > fake/bad/SHA256SUMS
+          cp scripts/install.sh scripts/install.ps1 fake/
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Test install.sh
+        if: runner.os != 'Windows'
+        run: |
+          python3 -m http.server "$PORT" --bind 127.0.0.1 --directory fake > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          # Exported for the Alpine container below.
+          export url="http://127.0.0.1:$PORT"
+          for _ in $(seq 50); do curl -fsS -o /dev/null "$url/install.sh" && break; sleep 0.2; done
+
+          echo "::group::pinned with a v, default directory"
+          curl -fsSL "$url/install.sh" | FLUTTERREADY_DOWNLOAD_URL="$url/good" FLUTTERREADY_VERSION="v$VERSION" sh
+          out=$("$HOME/.local/bin/ready" --version)
+          [ "$out" = "ready $VERSION" ] || { echo "::error::got '$out'"; exit 1; }
+          echo "::endgroup::"
+
+          echo "::group::pinned without a v, directory with a space, upgrade in place"
+          dir="$RUNNER_TEMP/custom dir"
+          for _ in 1 2; do
+            curl -fsSL "$url/install.sh" |
+              FLUTTERREADY_DOWNLOAD_URL="$url/good" FLUTTERREADY_VERSION="$VERSION" FLUTTERREADY_INSTALL_DIR="$dir" sh
+          done
+          [ "$("$dir/ready" --version)" = "ready $VERSION" ]
+          echo "::endgroup::"
+
+          echo "::group::tampered SHA256SUMS"
+          bad="$RUNNER_TEMP/bad"
+          if curl -fsSL "$url/install.sh" |
+              FLUTTERREADY_DOWNLOAD_URL="$url/bad" FLUTTERREADY_VERSION="$VERSION" FLUTTERREADY_INSTALL_DIR="$bad" sh; then
+            echo "::error::install.sh accepted a tampered SHA256SUMS"
+            exit 1
+          fi
+          [ ! -e "$bad/ready" ] || { echo "::error::a binary was installed despite the mismatch"; exit 1; }
+          echo "::endgroup::"
+
+          if [ "$RUNNER_OS" = Linux ]; then
+            echo "::group::Alpine: BusyBox sh, wget and sha256sum"
+            docker run --rm --network host -e url -e VERSION alpine:latest sh -euc '
+              wget -qO- "$url/install.sh" | FLUTTERREADY_DOWNLOAD_URL="$url/good" FLUTTERREADY_VERSION="$VERSION" sh
+              [ "$("$HOME/.local/bin/ready" --version)" = "ready $VERSION" ]
+              if wget -qO- "$url/install.sh" | FLUTTERREADY_DOWNLOAD_URL="$url/bad" FLUTTERREADY_VERSION="$VERSION" \
+                  FLUTTERREADY_INSTALL_DIR=/tmp/bad sh; then
+                echo "accepted a tampered SHA256SUMS"; exit 1
+              fi
+            '
+            echo "::endgroup::"
+          fi
+
+      - name: Test install.ps1 (PowerShell 7 and Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $server = Start-Process python -ArgumentList '-m', 'http.server', $env:PORT, '--bind', '127.0.0.1', '--directory', 'fake' -PassThru -NoNewWindow
+          try {
+            $url = "http://127.0.0.1:$env:PORT"
+            foreach ($i in 1..50) {
+              try { Invoke-WebRequest "$url/install.ps1" -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Milliseconds 200 }
+            }
+            $expected = "ready $env:VERSION"
+
+            # PowerShell 7, default directory: also adds it to the user PATH.
+            $env:FLUTTERREADY_DOWNLOAD_URL = "$url/good"
+            $env:FLUTTERREADY_VERSION = "v$env:VERSION"
+            irm "$url/install.ps1" | iex
+            $out = ready --version
+            if ($out -ne $expected) { throw "got '$out'" }
+            $dir = Join-Path $env:LOCALAPPDATA 'Programs\flutterready\bin'
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            if (($userPath -split ';') -notcontains $dir) { throw "$dir is not on the user PATH: $userPath" }
+
+            # Windows PowerShell 5.1, version without the v, upgrade in place,
+            # and the PATH entry is not added twice.
+            $env:FLUTTERREADY_VERSION = $env:VERSION
+            powershell -NoProfile -ExecutionPolicy Bypass -Command "irm '$url/install.ps1' | iex"
+            if ($LASTEXITCODE -ne 0) { throw 'install.ps1 failed in Windows PowerShell 5.1' }
+            $out = & (Join-Path $dir 'ready.exe') --version
+            if ($out -ne $expected) { throw "got '$out' after the 5.1 install" }
+            $count = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq $dir }).Count
+            if ($count -ne 1) { throw "$dir is $count times on the user PATH" }
+
+            # Tampered SHA256SUMS: must throw and install nothing.
+            $env:FLUTTERREADY_DOWNLOAD_URL = "$url/bad"
+            $env:FLUTTERREADY_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'bad'
+            $refused = $false
+            try { irm "$url/install.ps1" | iex } catch { $refused = $true; Write-Host "refused as expected: $_" }
+            if (-not $refused) { throw 'install.ps1 accepted a tampered SHA256SUMS' }
+            if (Test-Path (Join-Path $env:FLUTTERREADY_INSTALL_DIR 'ready.exe')) { throw 'a binary was installed despite the mismatch' }
+          } finally {
+            Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+          }
