@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 (2026-12-25)
+
+Feedback from agents and people, prepared by the tool and submitted by the user:
+
+- `ready report` prepares a GitHub issue about a wrong result (`--kind false-positive`), a missed problem (`missed`), a crash or invalid output (`bug`) or an idea (`suggestion`). It prints the title, the labels, the Markdown body, a link that searches the existing issues and a link that opens GitHub's form already filled in. It sends nothing. Options: `--rule` (checked against the catalog), `--package` and `--package-version` (checked against pub.dev's rules), `--summary` (one line, at most 120 characters), `--details`, `--expected`, `--actual`, `--by agent|person`, `--format text|markdown|json|url`.
+- New MCP tool `ready_report`, with the same inputs. It returns `title`, `labels`, `body`, `url`, `search_url`, `removed` and `next_step`, and its description tells the agent never to submit without the user's yes, to search existing issues first, and to keep one problem per report.
+- The report holds only the FlutterReady and rules versions, the OS and CPU architecture, the kind, the rule, the package and the given text. A redaction pass masks absolute paths, emails, URLs with credentials or a query string and token-like strings with `[removed]`, puts @mentions in backticks, and lists what changed.
+- New issue forms `agent-bug.yml` (labels `agent-report`, `bug`) and `agent-suggestion.yml` (labels `agent-report`, `enhancement`), with a required "The user reviewed this report and it contains no private data" box.
+- Docs: "Report a problem or a suggestion" in docs/agents.md, and the guides, the README, the skill and the agent snippet explain when and how to report.
+
 ## 0.4.0 (2026-12-25)
 
 Badges for plugin maintainers, a real before/after, and corrections from a check of every date and requirement against the official pages (25 December 2026).
