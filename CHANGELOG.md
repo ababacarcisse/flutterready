@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 (2026-12-25)
+
+A fifth migration, and Flutter 3.50's new Android build tool minimums. Rules checked against the official guides on 25 December 2026.
+
+UIScene lifecycle (iOS):
+
+- New migration: the UIScene lifecycle, which Xcode 27 (iOS 27 SDK) makes mandatory. Apps built with Xcode 27 that have not adopted UIScene fail to launch. JSON id `uiscene`; the table column is `UIScene` (`UIS` on a narrow terminal). See https://docs.flutter.dev/release/breaking-changes/uiscenedelegate.
+- The app's own files: `APP-UISCENE-AUTO` (warning) when the AppDelegate is the unmodified Flutter template, which Flutter 3.41+ migrates by itself; `APP-UISCENE-MANUAL` (blocker) when it is customized and must be migrated by hand; `APP-UISCENE-ROOT-VIEW-CONTROLLER` (blocker) when it reads `window.rootViewController`, which crashes under UIScene; `APP-UISCENE-DISABLED` (warning) when UIScene is turned off (`_UIApplicationSceneManifest`, or `enable-uiscene-migration: false` in pubspec.yaml); `APP-UISCENE-READY` when it is done.
+- Plugins: `UISCENE-APP-DELEGATE-ONLY` (blocker) for plugins that handle app-delegate events with no scene delegate, `UISCENE-DELEGATE-WINDOW` (blocker) for plugins that read the app delegate's window, `UISCENE-LAUNCH-API` (warning) for plugins whose setup must be called from the AppDelegate, `UISCENE-DEPRECATED-WINDOW-API` (warning), `UISCENE-NO-SOURCES` (unknown) for plugins with no readable iOS source, and `UISCENE-SCENE-DELEGATE` and `UISCENE-READY` (ready).
+- The plan has UIScene steps between Swift Package Manager and material_ui: let Flutter migrate the app, or migrate the AppDelegate by hand, plugins that are not ready, launch setup calls, turning UIScene back on, then a test on iOS.
+
+Flutter 3.50 Android minimums:
+
+- New app rules from https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions: `APP-AGP-BELOW-FLUTTER-MIN` (blocker, AGP below 9.1.1), `APP-AGP-10-UNSUPPORTED` (blocker, AGP 10 or later), `APP-GRADLE-BELOW-FLUTTER-MIN` (blocker, Gradle below 9.3.1) and `APP-KGP-BELOW-FLUTTER-MIN` (warning, Kotlin Gradle Plugin below 2.4.10).
+- `APP-AGP-BELOW-9` is retired: `APP-AGP-BELOW-FLUTTER-MIN` replaces it, and is now a blocker.
+- A new plan step, "Move the app to AGP 9.3.1, Gradle 9.5.0, … (required by Flutter 3.50)", comes right after the package upgrades and before every 16 KB step, because Flutter 3.50 refuses to build below these versions. Its detail gives the reason for each tool, says that these are the versions of Flutter 3.50's template, and shows the Kotlin DSL lines to set in `android/settings.gradle.kts` and `android/gradle/wrapper/gradle-wrapper.properties` (and the Groovy form). When only the Kotlin Gradle Plugin is too old, the step is "recommended" instead of "required". When that step is there, the separate "Upgrade the Android Gradle Plugin to 8.5.1 or later" step of the 16 KB section is left out.
+- `APP-KGP-BELOW-FLUTTER-MIN` is not reported when `android.builtInKotlin=true`.
+- The plan's Flutter step now says that Flutter 3.50 needs AGP 9.1.1+ and Gradle 9.3.1+.
+- JSON: `project.kgp_version`, the Kotlin Gradle Plugin version the app declares.
+- `AGP9-OLD-VARIANT-API` now links to the Flutter Gradle Plugin Variant API page and says the legacy API is scheduled for removal in AGP 10.
+
+Tests and docs:
+
+- A test app on the `test-app` branch (`testbed/`, CI workflow `testbed.yml`) uses real pub.dev packages chosen so that the rules fire, and checks the report against a list of expected rule ids on Linux and macOS.
+- The user guides (English and French) have step-by-step sections for UIScene and for the Flutter 3.50 Android minimums. CONTRIBUTING.md has ground rules and the steps to add a rule.
+- Rules version 2026.12.5.
+
 ## 0.2.0 (2026-12-25)
 
 Feedback from a first real app (Flutter 3.38, AGP 8.11, 470 Material imports) on Windows.

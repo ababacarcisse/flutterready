@@ -1,9 +1,9 @@
 [package]
 name = "flutterready"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Tells you, plugin by plugin, whether your Flutter app is ready for AGP 9 / built-in Kotlin, Swift Package Manager, material_ui and 16 KB pages, and plans the migration."
+description = "Tells you, plugin by plugin, whether your Flutter app is ready for AGP 9 / built-in Kotlin, Swift Package Manager, UIScene, material_ui and 16 KB pages, and plans the migration."
 readme = "README.md"
 license = "Apache-2.0"
 repository = "https://github.com/ababacarcisse/flutterready"
