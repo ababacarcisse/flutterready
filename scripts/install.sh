@@ -75,7 +75,13 @@ download() {
         curl --proto "=$ALLOWED_PROTOCOLS" --tlsv1.2 -fsSL --retry 3 -o "$2" "$1" ||
             die "download failed: $1"
     elif has wget; then
-        wget -q -O "$2" "$1" || die "download failed: $1"
+        # GNU wget can refuse plain http, redirects included; BusyBox wget
+        # (Alpine) has no such option, but every URL here starts with https.
+        if [ "$ALLOWED_PROTOCOLS" = https ] && wget --help 2>&1 | grep -q -- '--https-only'; then
+            wget -q --https-only -O "$2" "$1" || die "download failed: $1"
+        else
+            wget -q -O "$2" "$1" || die "download failed: $1"
+        fi
     else
         die "need curl or wget to download FlutterReady"
     fi
@@ -147,11 +153,15 @@ verify() {
     # Lines are "<hash>  <name>" (or "<hash> *<name>" in binary mode).
     expected=$(awk -v f="$2" '$2 == f || $2 == "*" f { print $1; exit }' "$3")
     [ -n "$expected" ] || die "$2 is not listed in SHA256SUMS"
+    expected=$(echo "$expected" | tr 'A-F' 'a-f')
+    case "$expected" in
+        *[!0-9a-f]*) die "SHA256SUMS has an invalid hash for $2: $expected" ;;
+    esac
+    [ ${#expected} -eq 64 ] || die "SHA256SUMS has an invalid hash for $2: $expected"
     actual=$(sha256_of "$1")
     if [ -z "$actual" ]; then
         die "need sha256sum or shasum to check the download (or set FLUTTERREADY_NO_VERIFY=1 to skip the check, at your own risk)"
     fi
-    expected=$(echo "$expected" | tr 'A-F' 'a-f')
     if [ "$expected" != "$actual" ]; then
         die "checksum mismatch for $2: expected $expected, got $actual. Nothing was installed."
     fi
@@ -163,14 +173,33 @@ path_hint() {
     case ":${PATH:-}:" in
         *":$1:"*) return 0 ;;
     esac
+    # The line to add, with $PATH left for the shell to expand later.
+    line="export PATH=\"$1:\$PATH\""
     echo
-    say "$1 is not on your PATH yet. Add it, then open a new terminal:"
+    say "$1 is not on your PATH yet."
     echo
-    echo "  sh, bash or zsh (add to ~/.profile, ~/.bashrc or ~/.zshrc):"
-    echo "    export PATH=\"$1:\$PATH\""
+    echo "  To use 'ready' in this terminal now:"
+    echo "    $line"
     echo
-    echo "  fish:"
-    echo "    fish_add_path \"$1\""
+    echo "  To keep it for new terminals, run the line for your shell, then open a new terminal:"
+    # Start with the user's login shell, the most likely one.
+    case "${SHELL:-}" in
+        */zsh) rc=.zshrc ;;
+        */bash) rc=.bashrc ;;
+        */fish) rc="" ;;
+        *) rc=.profile ;;
+    esac
+    if [ -n "$rc" ]; then
+        echo "    echo '$line' >> ~/$rc"
+    else
+        echo "    fish_add_path \"$1\""
+    fi
+    echo
+    echo "  Other shells:"
+    echo "    zsh:      echo '$line' >> ~/.zshrc"
+    echo "    bash:     echo '$line' >> ~/.bashrc   (macOS: ~/.bash_profile)"
+    echo "    sh, dash: echo '$line' >> ~/.profile"
+    echo "    fish:     fish_add_path \"$1\""
     echo
 }
 
@@ -254,7 +283,7 @@ main() {
 
     mkdir -p "$install_dir" || die "could not create $install_dir"
     # Absolute path, so the messages and the PATH line below are exact.
-    install_dir=$(cd "$install_dir" && pwd)
+    install_dir=$(CDPATH='' cd -- "$install_dir" && pwd)
     # Copy next to the destination, then rename: the switch is atomic, and it
     # works even while an old `ready` is running.
     cp "$binary" "$install_dir/.ready.tmp.$$" || die "could not write to $install_dir"
