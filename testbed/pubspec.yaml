@@ -1,0 +1,62 @@
+name: ready_testbed
+description: >-
+  Test app for FlutterReady. It is built on purpose so that most rules fire:
+  see README.md and expected-rules.json. Never published.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+# Each dependency is here for the rules it triggers (README.md, "What each
+# dependency triggers"). Caret constraints only: the test follows new releases.
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # Android: applies kotlin-android. iOS/macOS: CocoaPods only.
+  flutter_tts: ^4.2.5
+  # Android: applies kotlin-android. iOS: has a Package.swift, without
+  # FlutterFramework.
+  in_app_review: ^2.0.12
+  # Discontinued. Android: no namespace. iOS: CocoaPods only, app-delegate
+  # callbacks only (no scene delegate).
+  uni_links: ^0.5.1
+  # Android: bundled libisar.so not aligned to 16 KB, no namespace.
+  isar_flutter_libs: ^3.1.0+1
+  # iOS/macOS: CocoaPods only. iOS: reads UIApplication.shared.delegate?.window.
+  # Dart: imports package:flutter/material.dart.
+  flutter_inappwebview: ^6.1.5
+  # iOS: Package.swift requires iOS 14.0. Under UIScene, background tasks
+  # need WorkmanagerPlugin.registerLaunchHandlers() in the AppDelegate.
+  workmanager: ^0.10.11
+  # iOS: Package.swift requires iOS 15.0, above the app's 13.0.
+  firebase_core: ^5.3.0
+  # Dart: imports package:flutter/material.dart.
+  flutter_screenutil: ^5.9.3
+  # Dart: re-exports package:flutter/material.dart.
+  flutter_neumorphic_plus: ^3.5.0
+  # Android: applies kotlin-android under an AGP version check only.
+  wakelock_plus: ^1.8.2
+  # Android: builds native code with a pinned NDK 27 (older than r28).
+  # iOS/macOS: CocoaPods only.
+  whisper_flutter_new: ^1.0.1
+
+  # Ready on purpose (fluttertoast has migrated to material_ui, mobile_scanner
+  # guards kotlin-android with android.builtInKotlin).
+  fluttertoast: ^10.0.3
+  mobile_scanner: ^7.5.1
+  url_launcher: ^6.3.0
+  shared_preferences: ^2.5.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  # Keeps the app on CocoaPods (APP-SPM-DISABLED).
+  config:
+    enable-swift-package-manager: false
