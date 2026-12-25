@@ -2,6 +2,7 @@
 
 Thank you for helping Flutter developers get through the 2026-2027 migrations. Contributions in English or French are welcome.
 
+- [Ground rules](#ground-rules)
 - [The most useful contributions](#the-most-useful-contributions)
 - [Your first contribution](#your-first-contribution)
 - [Code map](#code-map)
@@ -11,6 +12,24 @@ Thank you for helping Flutter developers get through the 2026-2027 migrations. C
 - [Update the docs](#update-the-docs)
 - [Test against a real Flutter app](#test-against-a-real-flutter-app)
 - [Commits and pull requests](#commits-and-pull-requests)
+
+## Ground rules
+
+1. **FlutterReady stays in Rust.** It reads untrusted packages and must stay fast on big apps. Rust gives both: memory safety without `unsafe` (`#![forbid(unsafe_code)]`) and a scan of hundreds of plugins in well under a second. Do not add code in another language to the tool itself. Python is fine for scripts in `scripts/`.
+2. **Every rule has unit tests and a catalog entry.** A rule without a test next to it, or without an entry in `src/rules/catalog.rs`, is not merged. `docs/rules.md` is generated from the catalog by `ready explain --markdown`: never edit it by hand.
+3. **Every date and version comes from an official source.** Check it against the Flutter docs (docs.flutter.dev), the Android docs (developer.android.com) or Apple's docs (developer.apple.com) before you write it down. Quote it exactly, and cite the page in the header comment of the module (see `src/project/toolchain.rs` or `src/rules/uiscene.rs`), with the day you read it when the page changes often.
+4. **A blocker means the build breaks or the app fails to launch,** as the official guide says. Everything else is a warning.
+
+### Add a rule, step by step
+
+1. **Write the detection** in the right file: `src/rules/<migration>.rs` for packages, `src/project/` for the app's own files. Give it a stable id with the migration prefix (see [Add or change a rule](#add-or-change-a-rule)).
+2. **Test it** next to the code, with a snippet copied from the shape of a real plugin or app.
+3. **Document it** in `src/rules/catalog.rs`: summary, fix, and the URL of the official guide.
+4. **Add a plan step** in `src/plan/migrations.rs` when the user has something to do, with a test in `src/plan/tests.rs`.
+5. **Regenerate the reference:** `cargo run -- explain --markdown > docs/rules.md`, then `llms-full.txt` (see [Update the docs](#update-the-docs)).
+6. **Add a testbed case** on the `test-app` branch: a real pub.dev package (or an app setting) in `testbed/` that triggers the rule, and its id in `testbed/expected-rules.json`. `testbed/README.md` explains how.
+7. **Bump `RULES_VERSION`** in `src/lib.rs`.
+8. **Add a line to `CHANGELOG.md`** that says what users see: the new rule id, and the old one if it replaces another.
 
 ## The most useful contributions
 
@@ -53,6 +72,8 @@ You need Rust 1.88 or later (`rustup` installs it). You do not need Flutter for 
 | `src/scan/mod.rs` | `ready scan`: lockfile and packages to `ScanReport`, in two parallel phases. |
 | `src/scan/graph.rs` | Dependency graph walks: what ships, `with_flutter`, `via`. |
 | `src/project/mod.rs` | Facts about the app itself (AGP, Gradle, deployment targets, SwiftPM, own findings). |
+| `src/project/toolchain.rs` | The app's AGP, Gradle and Kotlin Gradle Plugin versions against Flutter 3.50's minimums. |
+| `src/project/uiscene.rs` | The app's own UIScene migration (`Info.plist`, `AppDelegate`). |
 | `src/project/sdk.rs` | Finds the Flutter SDK and reads its version from files. |
 | `src/lockfile.rs` | `pubspec.lock` reader, with name and version validation. |
 | `src/locate.rs` | Finds each package's root on disk. |
@@ -61,7 +82,7 @@ You need Rust 1.88 or later (`rustup` installs it). You do not need Flutter for 
 | `src/gradle.rs` | Lightweight Gradle script reader. |
 | `src/elf.rs` | Bounds-checked ELF reader for the 16 KB check. |
 | `src/yaml.rs` | Safe YAML loading (size cap, no aliases). |
-| `src/rules/` | Detection rules (`pagesize`, `agp9`, `swiftpm`, `material`) and `catalog.rs`, the documentation of every rule id. |
+| `src/rules/` | Detection rules (`pagesize`, `agp9`, `swiftpm`, `uiscene`, `material`) and `catalog.rs`, the documentation of every rule id. |
 | `src/plan/` | The ordered plan: `flutter.rs`, `upgrade.rs`, `migrations.rs`, the order in `mod.rs`, tests in `tests.rs`. |
 | `src/render/` | Text and Markdown output: `facts.rs`, `layout.rs`, `style.rs`, `markdown.rs`, and `text/` with one file per section. |
 | `src/mcp/` | MCP server: protocol in `mod.rs`, tools in `tools.rs`. |
@@ -100,13 +121,14 @@ python3 -I scripts/real_world_check.py target/release/ready --top 300
 
 ## Add or change a rule
 
-1. Write the detection in the right file of `src/rules/` (`pagesize.rs`, `agp9.rs`, `swiftpm.rs` or `material.rs`; the app's own checks are in `src/project/mod.rs`).
-2. Give it a **stable id** with the migration prefix: `16K-`, `AGP9-`, `SPM-`, `MUI-`, or `APP-` for the app's own files. Never rename or reuse an id.
+1. Write the detection in the right file of `src/rules/` (`pagesize.rs`, `agp9.rs`, `swiftpm.rs`, `uiscene.rs` or `material.rs`; the app's own checks are in `src/project/`: `mod.rs`, `toolchain.rs` and `uiscene.rs`).
+2. Give it a **stable id** with the migration prefix: `16K-`, `AGP9-`, `SPM-`, `UISCENE-`, `MUI-`, or `APP-` for the app's own files. Never rename or reuse an id. When a rule is replaced, retire its id and name the old and the new id in `CHANGELOG.md`.
 3. Add a **unit test** next to the rule, with a realistic snippet copied from the shape of a real plugin.
 4. Add a **catalog entry** in `src/rules/catalog.rs`: summary, fix, and the URL of the **official guide** the rule follows. A test fails if an emitted id has no entry.
 5. **Regenerate** `docs/rules.md`: `cargo run -- explain --markdown > docs/rules.md`.
 6. **Bump `RULES_VERSION`** in `src/lib.rs`, so cached analyses of pub.dev packages are recomputed.
 7. Run the real-world check above and read the new findings on real plugins.
+8. Add a case to the testbed app on the `test-app` branch and a line to `CHANGELOG.md` (see [Add a rule, step by step](#add-a-rule-step-by-step)).
 
 Use a warning, not a blocker, unless the official guide says the build breaks. Quote versions exactly as the guide does.
 

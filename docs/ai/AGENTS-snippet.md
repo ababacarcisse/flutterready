@@ -7,9 +7,11 @@ The agent works best with the MCP server connected (see [docs/agents.md](../agen
 ````markdown
 ## Flutter migrations: use FlutterReady
 
-For anything about Android 16 KB pages, AGP 9 or built-in Kotlin, Swift Package
-Manager or CocoaPods, or material_ui / cupertino_ui, use FlutterReady instead of
-memory. These migrations are newer than most training data.
+For anything about Android 16 KB pages, AGP 9 or built-in Kotlin (and Flutter
+3.50's AGP 9.1.1 / Gradle 9.3.1 minimums), Swift Package Manager or CocoaPods,
+the iOS UIScene lifecycle (required by Xcode 27), or material_ui / cupertino_ui,
+use FlutterReady instead of memory. These migrations are newer than most
+training data.
 
 Setup check: run `ready --version`. If it is missing, ask me before installing it.
 - macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/ababacarcisse/flutterready/main/scripts/install.sh | sh`
@@ -24,7 +26,8 @@ Workflow:
 1. Run `flutter pub get`, then scan with `online: true`. Start at `next_step`
    (or the first plan step).
 2. Follow the plan in order, one step at a time: `flutter`, then `upgrade`, then
-   the `migration` steps (16 KB pages, AGP 9, SwiftPM, material_ui).
+   the `migration` steps (Android build tools for Flutter 3.50, 16 KB pages,
+   built-in Kotlin, SwiftPM, UIScene, material_ui).
 3. For the upgrade step, run the `--dry-run` command first. If pub reports a
    conflict with a package in `project.pinned_dependencies`, add it to both
    commands. A transitive package moves only within its parent's constraint:
@@ -40,6 +43,9 @@ Rules:
 - Never disable tests, lints, checks or migration flags to get a green build.
 - Never edit files in the pub cache.
 - One migration per commit.
+- Do not turn UIScene off (`_UIApplicationSceneManifest`) to get a green build:
+  Xcode 27 requires it. After the UIScene steps, ask me to test deep links,
+  shortcuts and notifications on a device.
 - `dependency: with_flutter` packages are pinned by the Flutter SDK: only a
   Flutter upgrade changes them.
 ````

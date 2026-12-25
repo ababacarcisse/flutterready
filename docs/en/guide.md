@@ -8,18 +8,21 @@ FlutterReady is a program called `ready`. It reads your app's `pubspec.lock`, op
 - [1. Prepare your app](#1-prepare-your-app)
 - [2. Your first scan](#2-your-first-scan)
 - [3. Read the plan step by step](#3-read-the-plan-step-by-step)
+  - [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step)
+  - [UIScene (iOS), step by step](#uiscene-ios-step-by-step)
 - [4. Fix a blocker](#4-fix-a-blocker)
 - [5. Verify with a real build](#5-verify-with-a-real-build)
 - [6. Put it in CI](#6-put-it-in-ci)
 - [7. FAQ and troubleshooting](#7-faq-and-troubleshooting)
 - [8. Reference](#8-reference)
 
-**The four migrations in one minute.** In 2026 the Flutter ecosystem changed four things at the same time:
+**The five migrations in one minute.** In 2026 the Flutter ecosystem changed five things at the same time:
 
 1. **Android 16 KB memory pages.** Google Play blocks app updates without 16 KB support from 1 February 2027.
-2. **Android Gradle Plugin (AGP) 9 and built-in Kotlin.** One plugin that still applies the old Kotlin Gradle Plugin stops the whole Android build once built-in Kotlin is on.
+2. **Android Gradle Plugin (AGP) 9 and built-in Kotlin.** One plugin that still applies the old Kotlin Gradle Plugin stops the whole Android build once built-in Kotlin is on. Flutter 3.50 also refuses to build below AGP 9.1.1 and Gradle 9.3.1.
 3. **Swift Package Manager (SwiftPM) on iOS and macOS.** It is the default since Flutter 3.44, and the CocoaPods registry became read-only on 2 December 2026.
-4. **Material and Cupertino move out of the SDK** into the `material_ui` and `cupertino_ui` packages. The SDK versions are deprecated since Flutter 3.50.
+4. **The UIScene lifecycle on iOS.** UIScene is the way iOS starts an app and tells it about events such as an opened link. Apps built with Xcode 27 (iOS 27 SDK) must use it, or they fail to launch.
+5. **Material and Cupertino move out of the SDK** into the `material_ui` and `cupertino_ui` packages. The SDK versions are deprecated since Flutter 3.50.
 
 Your own code is usually quick to migrate. The slow part is checking every plugin. That is what FlutterReady does.
 
@@ -53,7 +56,7 @@ Check that it works. On Windows, open a **new** terminal first, so it sees the u
 ready --version
 ```
 
-You should see `ready 0.2.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
+You should see `ready 0.3.0` or a later version. If the command is not found, or for a manual download, a pinned version, proxies, updates and uninstall, read [the install page](../install.md).
 
 ## 1. Prepare your app
 
@@ -85,7 +88,7 @@ The output has a few short sections, most important first. The excerpts below co
 ### The header
 
 ```
- FlutterReady 0.2.0 · rules 2026.12.4
+ FlutterReady 0.3.0 · rules 2026.12.5
 
  shop_app 1.4.0+12
  ~/apps/shop_app
@@ -101,6 +104,7 @@ The facts about your app: its Flutter version (the installed one when FlutterRea
   ✖  16 KB pages              2 blockers · 1 warning
   ✖  AGP 9 / built-in Kotlin  3 blockers · 1 warning · 1 fixed by upgrading
   ✖  Swift Package Manager    4 blockers · 1 fixed by upgrading
+  ?  UIScene lifecycle        2 unknown
   ▲  material_ui              app + 1 package use SDK Material (deprecated)
   →  Next step: Check that Flutter is 3.50.2 or later
 ```
@@ -111,15 +115,15 @@ One line per migration with its worst status and the counts. "1 fixed by upgradi
 
 ```
  Plugins with native code
-  Package             Version   16KB       AGP9       SwiftPM    material_ui  Latest
-  shop_app (app)      1.4.0+12  ✖ blocker  ✖ blocker  ·          ▲ warning
-  camera_legacy       0.10.5+9  ● ready    ✖ blocker  ✖ blocker  ·            → 0.11.2 ready
-  forked_plugin       0.3.0     ● ready    ▲ warning  ·          ·
-  local_tools         0.0.1     ▲ warning  ● ready    ·          ·
-  old_vibration       1.7.7     ● ready    ✖ blocker  ✖ blocker  ·
-  scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ·            up to date
-  share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready
-  url_opener_android  6.3.14    ● ready    ● ready    ·          ·
+  Package             Version   16KB       AGP9       SwiftPM    UIScene    material_ui  Latest
+  shop_app (app)      1.4.0+12  ✖ blocker  ✖ blocker  ·          ·          ▲ warning
+  camera_legacy       0.10.5+9  ● ready    ✖ blocker  ✖ blocker  ? unknown  ·            → 0.11.2 ready
+  forked_plugin       0.3.0     ● ready    ▲ warning  ·          ·          ·
+  local_tools         0.0.1     ▲ warning  ● ready    ·          ·          ·
+  old_vibration       1.7.7     ● ready    ✖ blocker  ✖ blocker  ● ready    ·
+  scanner_sdk         2.1.0     ✖ blocker  ● ready    ✖ blocker  ? unknown  ·            up to date
+  share_modern        11.0.0    ● ready    ● ready    ✖ blocker  ● ready    ● ready
+  url_opener_android  6.3.14    ● ready    ● ready    ·          ·          ·
   ● ready  ▲ warning  ✖ blocker  ? unknown  · not concerned
   3 packages with nothing native to report are hidden (--all shows them)
 ```
@@ -140,6 +144,15 @@ The **Latest** column says what the newest version would change: `→ 0.11.2 rea
 
 ```
  Blockers
+  shop_app 1.4.0+12
+    ✖ APP-KGP-APPLIED  The app module applies kotlin-android
+      android/app/build.gradle:3  id "kotlin-android"
+    ✖ APP-AGP-BELOW-8-5-1  AGP 8.3.2 does not 16 KB-align uncompressed native libraries
+      android/settings.gradle
+    ✖ APP-AGP-BELOW-FLUTTER-MIN  AGP 8.3.2 is below Flutter 3.50's minimum (9.1.1)
+      android/settings.gradle(.kts)
+    ✖ APP-GRADLE-BELOW-FLUTTER-MIN  Gradle 8.4 is below Flutter 3.50's minimum (9.3.1)
+      android/gradle/wrapper/gradle-wrapper.properties
   camera_legacy 0.10.5+9  → upgrade to 0.11.2 (ready)
     ✖ AGP9-KGP-APPLIED  Applies the Kotlin Gradle Plugin (kotlin-android)
       android/build.gradle:24  apply plugin: 'kotlin-android'
@@ -151,7 +164,7 @@ The **Latest** column says what the newest version would change: `→ 0.11.2 rea
       android/src/main/jniLibs/arm64-v8a/libscanner.so  LOAD align 0x1000
 ```
 
-Each blocked package, what upgrading would do, then each blocker: its **rule id** (`AGP9-KGP-APPLIED`), a title, and the evidence (file and line inside the package). To learn what a rule means and how to fix it:
+Your app's own blockers come first. Then each blocked package, what upgrading would do, and each blocker: its **rule id** (`AGP9-KGP-APPLIED`), a title, and the evidence (file and line inside the package). To learn what a rule means and how to fix it:
 
 ```sh
 ready explain AGP9-KGP-APPLIED
@@ -169,12 +182,15 @@ Guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kot
 
 Every rule is listed in [docs/rules.md](../rules.md).
 
-### Warnings, material_ui, Problems
+### Warnings and unknowns, material_ui, Problems
 
 ```
- Warnings
-  ▲ shop_app 1.4.0+12    AGP9  The app uses AGP 8.3.2
-  ▲ forked_plugin 0.3.0  AGP9  Applies kotlin-android only under a condition
+ Warnings and unknowns
+  ▲ shop_app 1.4.0+12       AGP9     Kotlin Gradle Plugin 1.9.22 is below Flutter 3.50's minimum
+                                     (2.4.10)
+  ? camera_legacy 0.10.5+9  UIScene  iOS: native code declared but no readable Swift or Objective-C
+                                     source
+  ▲ forked_plugin 0.3.0     AGP9     Applies kotlin-android only under a condition
 
  material_ui  (deprecated since Flutter 3.50, still builds)
   Your app   1 import in 1 file
@@ -184,7 +200,7 @@ Every rule is listed in [docs/rules.md](../rules.md).
   ? vanished_pkg 0.1.0  not found locally: run `flutter pub get` first
 ```
 
-- **Warnings** come one per line. They do not break the build today.
+- **Warnings and unknowns** come one per line. A warning (`▲`) does not break the build today. An unknown (`?`) is something FlutterReady could not decide, here an iOS plugin that ships no readable source: check it with a real build.
 - **material_ui** sums up your app's imports in one line and lists the packages that still import Material from the SDK, with the version that fixes them when there is one.
 - **Problems** lists packages FlutterReady could not read. The usual fix is `flutter pub get`.
 
@@ -218,10 +234,14 @@ The steps always come in this order:
 
 1. **Flutter**: get a recent enough Flutter.
 2. **Packages**: one step that upgrades every package whose newer version fixes something.
-3. **16KB**: 16 KB pages, first because of the Google Play deadline.
-4. **AGP9**: AGP 9 and built-in Kotlin.
-5. **SwiftPM**: Swift Package Manager.
-6. **material_ui**: last, because the SDK libraries still build.
+3. **Android build tools** (shown as `[AGP9]`): move the app to the AGP, Gradle and Kotlin Gradle Plugin versions that Flutter 3.50 needs. It comes before the other Android steps, because Flutter 3.50 refuses to build below these versions, and those steps end with a build.
+4. **16KB**: 16 KB pages, the first migration because of the Google Play deadline.
+5. **AGP9**: built-in Kotlin.
+6. **SwiftPM**: Swift Package Manager.
+7. **UIScene**: the iOS app lifecycle that Xcode 27 requires.
+8. **material_ui**: last, because the SDK libraries still build.
+
+A step appears only when it is needed: for example, an app that already meets Flutter 3.50's Android minimums has no Android build tools step.
 
 A step is **blocking** when it must be done before you switch that migration on. Do the steps in order. After each step, run `ready scan` again: the plan updates itself.
 
@@ -230,12 +250,13 @@ A step is **blocking** when it must be done before you switch that migration on.
 ```
    1  [Flutter]      Check that Flutter is 3.50.2 or later
                      $ flutter --version
-                     The installed Flutter version could not be read (...). Releases this plan relies
+                     The installed Flutter version could not be read (run `flutter pub get` so
+                     .dart_tool/package_config.json points at the SDK). Releases this plan relies
                      on: 3.44 (AGP 9 with android.builtInKotlin=false, Swift Package Manager by
                      default); 3.47 (android.builtInKotlin=true, material_ui / cupertino_ui 1.0);
-                     3.50 (in-SDK Material/Cupertino deprecated); 3.50.2 (flutter gen-l10n generates
-                     material_ui / cupertino_ui delegates; 3.50.0 and 3.50.1 still use the
-                     deprecated ones).
+                     3.50 (needs AGP 9.1.1+ and Gradle 9.3.1+, in-SDK Material/Cupertino
+                     deprecated); 3.50.2 (flutter gen-l10n generates material_ui / cupertino_ui
+                     delegates; 3.50.0 and 3.50.1 still use the deprecated ones).
 ```
 
 When FlutterReady can read your installed Flutter version and it is older than 3.50.2, the step says "Upgrade Flutter to 3.50.2 or later" and gives `flutter upgrade`. When it cannot read the version (here, the sample app has no `.dart_tool` folder), it asks you to check with `flutter --version`. When your Flutter is already 3.50.2 or later, there is no Flutter step. The detail lists which Flutter release each later step needs.
@@ -262,10 +283,81 @@ Do it in this order:
 4. **Transitive packages** get a plain `flutter pub upgrade <name>`. They can only move inside the range their parent allows. If one does not reach the version, upgrade its `via` parent instead.
 5. **Read the changelogs** of new major versions, then run `flutter analyze` and your tests.
 
+### Step "Android build tools"
+
+```
+   3  [AGP9]         Move the app to AGP 9.3.1, Gradle 9.5.0, Kotlin Gradle Plugin 2.4.20 (required
+                     by Flutter 3.50)
+                     $ flutter build apk --debug
+                     Flutter 3.50 refuses to build below AGP 9.1.1 and Gradle 9.3.1. AGP 9.3.1 needs
+                     Gradle 9.5 or later. Below Kotlin Gradle Plugin 2.4.10, Gradle raises the
+                     version with a warning, and a strict constraint fails. These are the versions
+                     of Flutter 3.50's template. Set in android/settings.gradle.kts,
+                     id("com.android.application") version "9.3.1" apply false; in
+                     android/gradle/wrapper/gradle-wrapper.properties, a distributionUrl ending in
+                     gradle-9.5.0-all.zip; in android/settings.gradle.kts,
+                     id("org.jetbrains.kotlin.android") version "2.4.20" apply false (in a Groovy
+                     settings.gradle, the same line without parentheses). Keep
+                     android.builtInKotlin=false and android.newDsl=false in
+                     android/gradle.properties (the Flutter tool adds them) while plugins migrate.
+```
+
+This step comes right after the package upgrades and before every 16KB step. Flutter 3.50 stops the build below AGP 9.1.1 and Gradle 9.3.1, so the check builds of the next steps could not run before it. It also takes the app well past AGP 8.5.1, the version that 16 KB pages need.
+
+The title names only the tools to change, and the detail gives one reason for each:
+
+- **AGP** below 9.1.1 (or AGP 10, which Flutter 3.50 does not support yet): Flutter 3.50 refuses to build.
+- **Gradle** below 9.3.1: Flutter 3.50 refuses to build. Gradle is also raised when AGP moves to 9.3.1, which needs Gradle 9.5 or later.
+- **Kotlin Gradle Plugin** below 2.4.10: Gradle raises it with a warning, and a strict version constraint fails.
+
+The target versions are the ones in Flutter 3.50's template: AGP 9.3.1, Gradle 9.5.0 and Kotlin Gradle Plugin 2.4.20. The detail shows the Kotlin DSL lines (`settings.gradle.kts`); in a Groovy `settings.gradle`, write the same line without parentheses. When only the Kotlin Gradle Plugin is too old, the title says "recommended by Flutter 3.50" instead of "required", and the step is not blocking. Once `android.builtInKotlin=true` is set, FlutterReady no longer reports the Kotlin Gradle Plugin version.
+
+### Flutter 3.50 Android minimums, step by step
+
+Flutter 3.50 checks your Android build tools before it builds. Below these versions, the build stops with an error. `flutter upgrade` and `flutter build` do not change these files for you.
+
+| Tool | Build fails below | Flutter 3.50 template | FlutterReady rule |
+|---|---|---|---|
+| Android Gradle Plugin (AGP) | 9.1.1 | 9.3.1 | `APP-AGP-BELOW-FLUTTER-MIN` (blocker) |
+| Gradle | 9.3.1 | 9.5.0 | `APP-GRADLE-BELOW-FLUTTER-MIN` (blocker) |
+| Kotlin Gradle Plugin (KGP), when your app applies it | 2.4.10 | 2.4.20 | `APP-KGP-BELOW-FLUTTER-MIN` (warning: Gradle raises a lower version by itself, only a strict version constraint fails; not reported once `android.builtInKotlin=true`) |
+| AGP 10 or later | not supported | | `APP-AGP-10-UNSUPPORTED` (blocker) |
+
+1. Open `android/settings.gradle.kts` (or `android/settings.gradle`). In the `plugins { }` block, set the AGP line to:
+
+   ```kotlin
+   id("com.android.application") version "9.3.1" apply false
+   ```
+
+   In a Groovy `settings.gradle`, the same line is `id "com.android.application" version "9.3.1" apply false`.
+2. In the same block, if there is a Kotlin line, set it to:
+
+   ```kotlin
+   id("org.jetbrains.kotlin.android") version "2.4.20" apply false
+   ```
+
+   Once built-in Kotlin is on and no module applies `kotlin-android`, you can delete this line.
+3. Open `android/gradle/wrapper/gradle-wrapper.properties` and set:
+
+   ```properties
+   distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip
+   ```
+
+   Keep the `\:` as it is. AGP 9.3.1 needs Gradle 9.5.0 or later.
+4. Leave `android.builtInKotlin=false` and `android.newDsl=false` in `android/gradle.properties` until every plugin is ready.
+5. Check your Java: Gradle 9 needs Java 17 or later. `flutter doctor -v` shows the Java that Flutter uses.
+6. Build, then scan again:
+
+   ```sh
+   flutter build apk --debug
+   ready scan
+   ```
+
+If your app is on AGP 10, go back to 9.3.1: Flutter 3.50 does not support it yet. Official page: <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>.
+
 ### Steps "16KB"
 
 ```
-   3  [16KB]         Upgrade the Android Gradle Plugin to 8.5.1 or later
    4  [16KB]         1 package bundling native libraries not aligned to 16 KB has no ready version
                      yet
                      scanner_sdk
@@ -274,48 +366,162 @@ Do it in this order:
                      $ zipalign -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-New Android devices can use 16 KB memory pages. Native libraries (`.so` files) must be built for that. FlutterReady opens every 64-bit library a plugin ships, also inside `.aar` files, and checks its alignment. It also flags native code built with an NDK older than r28, and apps on AGP older than 8.5.1. Libraries downloaded from Maven during the build are invisible to a static scan, so the last step checks the real release APK with `zipalign`.
+New Android devices can use 16 KB memory pages. Native libraries (`.so` files) must be built for that. FlutterReady opens every 64-bit library a plugin ships, also inside `.aar` files, and checks its alignment. It also flags native code built with an NDK older than r28, and apps on AGP older than 8.5.1. When the app is also below Flutter 3.50's AGP minimum, as here, the Android build tools step (step 3) already moves it well past 8.5.1, so the plan has no separate 16KB step for AGP. Libraries downloaded from Maven during the build are invisible to a static scan, so the last step checks the real release APK with `zipalign`.
 
 ### Steps "AGP9"
 
 ```
-   6  [AGP9]         Move the app to AGP 9 with built-in Kotlin still off
-   7  [AGP9]         Remove kotlin-android from android/app/build.gradle(.kts)
-   8  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
+   6  [AGP9]         Remove kotlin-android from android/app/build.gradle(.kts)
+   7  [AGP9]         1 package blocking built-in Kotlin (kotlin-android, missing namespace or
                      removed plugins): check for a newer version
                      old_vibration
-   9  [AGP9]         Turn on built-in Kotlin
+   8  [AGP9]         Turn on built-in Kotlin
                      $ flutter build apk --debug
 ```
 
 AGP 9 compiles Kotlin itself ("built-in Kotlin"). Plugins must stop applying the separate Kotlin Gradle Plugin (`kotlin-android`). The path has two stages:
 
-- **Flutter 3.44 and later:** move to AGP 9 with built-in Kotlin still off. The Flutter tool adds `android.builtInKotlin=false` to `gradle.properties` for you. Keep it while plugins migrate.
-- **Flutter 3.47 and later:** set `android.builtInKotlin=true` in `android/gradle.properties`, but only when no blocker is left. One unmigrated plugin breaks the whole build.
+- **First, the versions Flutter 3.50 requires** (step 3, before the 16KB steps): AGP 9.3.1 and Gradle 9.5.0, with built-in Kotlin still off. The Flutter tool adds `android.builtInKotlin=false` to `gradle.properties` for you. Keep it while plugins migrate. The exact lines to change are in [Flutter 3.50 Android minimums, step by step](#flutter-350-android-minimums-step-by-step).
+- **Then, with Flutter 3.47 and later:** set `android.builtInKotlin=true` in `android/gradle.properties`, but only when no blocker is left. One unmigrated plugin breaks the whole build.
 
-Your app's own module counts too: step 7 removes `kotlin-android` from `android/app/build.gradle(.kts)`. Plugins that apply the Kotlin Gradle Plugin only when built-in Kotlin is off use the recommended dual setup: they are reported as ready.
+Your app's own module counts too: step 6 removes `kotlin-android` from `android/app/build.gradle(.kts)`. Plugins that apply the Kotlin Gradle Plugin only when built-in Kotlin is off use the recommended dual setup: they are reported as ready.
 
 ### Steps "SwiftPM"
 
 ```
-  10  [SwiftPM]      Raise the iOS deployment target to 14.0
+   9  [SwiftPM]      Raise the iOS deployment target to 14.0
                      old_vibration, share_modern
-  11  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
+  10  [SwiftPM]      1 package not ready for Swift Package Manager has no ready version yet
                      scanner_sdk
-  12  [SwiftPM]      Build iOS with Swift Package Manager
+  11  [SwiftPM]      Build iOS with Swift Package Manager
                      $ flutter config --enable-swift-package-manager
                      $ flutter build ios --no-codesign --debug
 ```
 
 A plugin supports SwiftPM when it has a `Package.swift` in `ios/<plugin_name>/`, `macos/<plugin_name>/` or `darwin/<plugin_name>/`. Without it, the plugin only works through CocoaPods. With SwiftPM, a plugin that needs iOS 14 does not build in an app that targets iOS 12, so the plan tells you when to raise your deployment target.
 
+### Steps "UIScene"
+
+The sample app has no `ios/Runner` folder, so its plan has no UIScene step. On an app whose `AppDelegate.swift` creates a method channel from `window?.rootViewController`, like the testbed app on the `test-app` branch, the UIScene steps look like this (the step numbers depend on the app):
+
+```
+  12  [UIScene]      Migrate the AppDelegate to UIScene by hand
+                     Flutter does not migrate a customized AppDelegate. Conform it to
+                     FlutterImplicitEngineDelegate, move GeneratedPluginRegistrant.register into
+                     didInitializeImplicitFlutterEngine(_ engineBridge:) with
+                     engineBridge.pluginRegistry, create method channels and platform views there
+                     with engineBridge.applicationRegistrar.messenger(), and add
+                     UIApplicationSceneManifest (UISceneDelegateClassName FlutterSceneDelegate) to
+                     ios/Runner/Info.plist. Required by Xcode 27. Remove the
+                     window?.rootViewController reads: they crash under UIScene.
+  13  [UIScene]      Test the iOS app with UIScene
+                     $ flutter run -d ios
+                     Check deep links, home-screen shortcuts, notifications and background tasks:
+                     static analysis cannot see every lifecycle use.
+```
+
+### UIScene (iOS), step by step
+
+**What it is.** UIScene is the way iOS starts an app and sends it events: a link opened, a home-screen shortcut, the app coming to the front. It replaces the older "app delegate" lifecycle, where all of this went to `AppDelegate`.
+
+**Why now.** From Xcode 27 (iOS 27 SDK), Apple requires UIScene for UIKit apps. A Flutter app built with Xcode 27 that has not adopted UIScene fails to launch. Flutter supports UIScene since 3.38 and turns it on by default since 3.41.
+
+**How to read the findings.** The first row of the table is your app:
+
+- `APP-UISCENE-AUTO` (warning): your `AppDelegate` is the unmodified Flutter template. Flutter migrates it for you.
+- `APP-UISCENE-MANUAL` (blocker): your `AppDelegate` has code of your own (a method channel, an SDK setup). Flutter leaves it alone, so you migrate it by hand.
+- `APP-UISCENE-ROOT-VIEW-CONTROLLER` (blocker): your `AppDelegate` reads `window?.rootViewController`. Under UIScene it is not set yet at launch, so `as! FlutterViewController` can crash the app at launch.
+- `APP-UISCENE-DISABLED` (warning): UIScene is turned off on purpose. Fine for a while, not with Xcode 27.
+- `APP-UISCENE-READY`: nothing to do.
+
+The other rows are plugins:
+
+- `UISCENE-APP-DELEGATE-ONLY` (blocker): the plugin listens to app-delegate events (links, shortcuts, becoming active), or reads the launch options in `didFinishLaunchingWithOptions`, and adds no scene delegate. Under UIScene these events never reach it, and the launch options are empty (nil).
+- `UISCENE-DELEGATE-WINDOW` (blocker): the plugin reads the app delegate's `window`, which is empty (nil) under UIScene.
+- `UISCENE-LAUNCH-API` (warning): the plugin sets up something that must be ready before launch ends (background tasks, notifications, HealthKit background delivery) in its own launch code, which runs too late under UIScene. Call its setup from your `AppDelegate`.
+- `UISCENE-DEPRECATED-WINDOW-API` (warning): old single-window APIs. Nothing breaks today.
+- `UISCENE-NO-SOURCES` (unknown): no readable Swift or Objective-C source, for example a binary framework. Test the plugin by hand.
+- `UISCENE-SCENE-DELEGATE` and `UISCENE-READY`: ready.
+
+**If your AppDelegate is unmodified (`APP-UISCENE-AUTO`).**
+
+1. Use Flutter 3.41 or later (`flutter --version`).
+2. Run `flutter build ios --no-codesign` (or `flutter run`).
+3. Look for `Finished migration to UIScene lifecycle` in the output.
+4. Commit the changed `ios/Runner/AppDelegate.swift` and `ios/Runner/Info.plist`.
+5. Run `ready scan` again: the app shows `APP-UISCENE-READY`.
+
+**If your AppDelegate is customized (`APP-UISCENE-MANUAL`).**
+
+1. Open `ios/Runner/AppDelegate.swift` and add `FlutterImplicitEngineDelegate` to the class:
+
+   ```swift
+   @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+   ```
+
+2. Move `GeneratedPluginRegistrant.register(...)` out of `application(_:didFinishLaunchingWithOptions:)` into this new method. Create your method channels there too, with `engineBridge.applicationRegistrar.messenger()`:
+
+   ```swift
+   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+   
+     let batteryChannel = FlutterMethodChannel(
+       name: "samples.flutter.dev/battery",
+       binaryMessenger: engineBridge.applicationRegistrar.messenger()
+     )
+   }
+   ```
+
+3. Delete every `window?.rootViewController` read in `didFinishLaunchingWithOptions`. `APP-UISCENE-ROOT-VIEW-CONTROLLER` gives the file and line.
+4. Open `ios/Runner/Info.plist` and add the scene manifest inside the top `<dict>`:
+
+   ```xml
+   <key>UIApplicationSceneManifest</key>
+   <dict>
+     <key>UIApplicationSupportsMultipleScenes</key>
+     <false/>
+     <key>UISceneConfigurations</key>
+     <dict>
+       <key>UIWindowSceneSessionRoleApplication</key>
+       <array>
+         <dict>
+           <key>UISceneClassName</key>
+           <string>UIWindowScene</string>
+           <key>UISceneDelegateClassName</key>
+           <string>FlutterSceneDelegate</string>
+           <key>UISceneConfigurationName</key>
+           <string>flutter</string>
+           <key>UISceneStoryboardFile</key>
+           <string>Main</string>
+         </dict>
+       </array>
+     </dict>
+   </dict>
+   ```
+
+5. Run the app with `flutter run -d ios` and test deep links, home-screen shortcuts, notifications and background tasks.
+6. Run `ready scan` again: the app shows `APP-UISCENE-READY`.
+
+The Objective-C version and the scene events are on [the official page](https://docs.flutter.dev/release/breaking-changes/uiscenedelegate).
+
+**If a plugin is app-delegate only (`UISCENE-APP-DELEGATE-ONLY` or `UISCENE-DELEGATE-WINDOW`).**
+
+1. Run `ready scan --online`. If a newer version adds a scene delegate, the Packages step upgrades it.
+2. If there is none, open an issue on the plugin and link the guide that `ready explain UISCENE-APP-DELEGATE-ONLY` prints.
+3. Or replace it with a plugin that is ready. Check it first with `ready check <name>`.
+4. Last resort, fork it (see [Fix a blocker](#4-fix-a-blocker)): make the plugin conform to `FlutterSceneLifeCycleDelegate`, call `registrar.addSceneDelegate(instance)` next to `addApplicationDelegate`, and implement the scene methods that `ready explain` lists.
+
+For `UISCENE-LAUNCH-API`, call the plugin's setup from your `AppDelegate`'s `application(_:didFinishLaunchingWithOptions:)`, before it returns, as the plugin's README says. For example, workmanager_apple needs `WorkmanagerPlugin.registerLaunchHandlers()`.
+
+**To turn UIScene off for a while,** put an underscore in front of the scene manifest key in `Info.plist` (`_UIApplicationSceneManifest`). To hide Flutter's migration warning, add `enable-uiscene-migration: false` under `flutter: config:` in `pubspec.yaml`. FlutterReady then reports `APP-UISCENE-DISABLED`. Undo both before you build with Xcode 27.
+
 ### Steps "material_ui"
 
 ```
-  13  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
+  12  [material_ui]  1 package still importing the in-SDK Material/Cupertino libraries: check for a
                      newer version
                      fancy_widgets
-  14  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
+  13  [material_ui]  Migrate the app's imports to material_ui / cupertino_ui
                      $ flutter pub add material_ui
                      $ flutter pub add cupertino_ui   # if you use Cupertino
                      $ dart fix --apply --code=migrate_design_widgets
@@ -332,7 +538,7 @@ A plugin supports SwiftPM when it has a `Package.swift` in `ios/<plugin_name>/`,
 
 For a plugin that blocks a migration you have four options, from best to worst.
 
-**1. Upgrade it.** `ready scan --online` tells you when a newer version is ready, and the Packages step gives the commands (see [step 3](#step-packages)). Read the plugin's changelog: a major version can change its API.
+**1. Upgrade it.** `ready scan --online` tells you when a newer version is ready, and the Packages step gives the commands (see [Step "Packages"](#step-packages)). Read the plugin's changelog: a major version can change its API.
 
 **2. Wait, or ask the maintainer.** Open an issue on the plugin's repository and link the official guide of the rule. `ready explain <RULE>` prints the link.
 
@@ -423,7 +629,7 @@ What it does:
 Tips:
 
 - **Start with a report only.** Most apps have blockers today. Use `--fail-on never` at first, then switch to `--fail-on blocker` once your app is clean, so no new blocker comes back.
-- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.2.0 sh`.
+- **Pin the version** for repeatable builds: `curl -fsSL .../install.sh | FLUTTERREADY_VERSION=v0.3.0 sh`.
 - **Add `--online`** to also learn which upgrade fixes each blocker. It contacts pub.dev.
 - Other formats: `--format json -o report.json` for scripts, `--format markdown -o report.md` for a pull request comment.
 
@@ -452,6 +658,8 @@ Tips:
 **A note says some packages are "used only by dev dependencies".** They are only used by your tests or tools, so they do not ship in your app (dependency kind `dev_only`). `--include-dev` scans them.
 
 **A plugin shows `SPM-NO-FLUTTERFRAMEWORK`.** This is information, with status ready. The current plugin template declares a `FlutterFramework` dependency in `Package.swift`, but apps build without it. Flutter only warns the plugin's author. Do not upgrade or fork a plugin just for this.
+
+**A plugin shows `?` in the UIScene column (`UISCENE-NO-SOURCES`).** It declares iOS code but ships no readable Swift or Objective-C source, often a binary framework. FlutterReady cannot read it. Check the plugin's README for UIScene support, then test its features with `flutter run -d ios`.
 
 **A plugin is a blocker, but my build works.** That is expected for AGP 9 today: Flutter keeps built-in Kotlin off during the migration. The blocker means the build will break when built-in Kotlin is turned on. If you think a finding is wrong, [open an issue](https://github.com/ababacarcisse/flutterready/issues/new?template=wrong-result.yml) with the package name and version.
 

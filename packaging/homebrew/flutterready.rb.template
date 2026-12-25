@@ -3,7 +3,7 @@
 # Do not edit the copy in the tap by hand: regenerate it for each release.
 # See RELEASING.md.
 class Flutterready < Formula
-  desc "Checks if a Flutter app is ready for AGP 9, SwiftPM, material_ui and 16 KB pages"
+  desc "Checks if a Flutter app is ready for AGP 9, SwiftPM, UIScene, material_ui and 16 KB pages"
   homepage "https://github.com/ababacarcisse/flutterready"
   version "@VERSION@"
   license "Apache-2.0"

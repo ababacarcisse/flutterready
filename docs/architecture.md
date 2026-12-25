@@ -31,7 +31,7 @@ Every rule reads a package through the `PackageFiles` trait. So the local scan (
 
 `scan::scan` (in `src/scan/mod.rs`) turns an app folder into a `ScanReport`. It reads files and, with `--online`, pub.dev. It never writes into the project or the pub cache.
 
-1. **Read the app.** Parse `pubspec.yaml`, then find `pubspec.lock` and `.dart_tool/package_config.json` in the app folder or up to four folders above it (pub workspaces). `project::analyze` reads the app's own facts: AGP and Gradle versions, `gradle.properties`, deployment targets, SwiftPM integration, the app module's Kotlin plugin and the app's own imports. `project/sdk.rs` finds the Flutter SDK and reads its version from files, without running `flutter`.
+1. **Read the app.** Parse `pubspec.yaml`, then find `pubspec.lock` and `.dart_tool/package_config.json` in the app folder or up to four folders above it (pub workspaces). `project::analyze` reads the app's own facts: AGP, Gradle and Kotlin Gradle Plugin versions, `gradle.properties`, deployment targets, SwiftPM integration, the app module's Kotlin plugin, the app's own imports, and its `ios/Runner/Info.plist` and `AppDelegate` for UIScene. `project/toolchain.rs` compares the build tool versions with Flutter 3.50's minimums, and `project/uiscene.rs` decides whether Flutter can migrate the `AppDelegate` by itself. `project/sdk.rs` finds the Flutter SDK and reads its version from files, without running `flutter`.
 2. **Phase 1, in parallel: locate.** For every locked package, SDK packages included, `locate` finds its root (from `package_config.json` first, then the pub cache layout for hosted, git and path packages) and its pubspec is parsed once. This gives the dependency graph.
 3. **Walk the graph** (`src/scan/graph.rs`, pure functions, no file reads):
    - Everything reachable from the app's `dependencies` (never `dev_dependencies`) ships. A package that does not is `dev_only`. If a reachable package has no readable pubspec, the graph is incomplete, nothing is marked `dev_only`, and a note says so.
@@ -51,7 +51,8 @@ Paths go through `dunce`, so Windows paths never show the `\\?\` prefix.
 |---|---|---|---|
 | 1 | `flutter` | `plan/flutter.rs` | Upgrade Flutter to 3.50.2 or later, or check the version when it could not be read. No step when Flutter is recent enough. |
 | 2 | `upgrade` | `plan/upgrade.rs` | One step for every package whose newer version fixes at least one migration, with one `upgrades` entry per package (`package`, `from`, `to`, `direct`, `fixes`, `still_open`, `via`). Dry-run command first. |
-| 3+ | `migration` | `plan/migrations.rs` | One group of steps per migration, in this order: 16 KB pages (Google Play deadline first), AGP 9 / built-in Kotlin, Swift Package Manager, material_ui (last, because the SDK libraries still build). Each group has the app's own changes, the plugins with no ready version, and a check build. |
+| 3 | `migration` (`agp9`) | `plan/migrations.rs` (`android_tools_step`) | Flutter 3.50's Android build tools, when the app is below them: one step that moves AGP, Gradle and the Kotlin Gradle Plugin to the Flutter 3.50 template versions. It comes before every other Android step, because Flutter 3.50 refuses to build below these versions. Blocking unless only the Kotlin Gradle Plugin is too old ("recommended"). |
+| 4+ | `migration` | `plan/migrations.rs` | One group of steps per migration, in this order: 16 KB pages (Google Play deadline first), AGP 9 / built-in Kotlin, Swift Package Manager, UIScene, material_ui (last, because the SDK libraries still build). Each group has the app's own changes, the plugins with no ready version, and a check build. |
 
 A package appears in one upgrade step only. A package whose newer version still leaves a migration open (`still_open`) also appears in that migration's "has no ready version yet" step. The Flutter versions quoted in the plan come from docs.flutter.dev and are listed at the top of `src/plan/mod.rs`.
 
@@ -81,6 +82,8 @@ A package appears in one upgrade step only. A package whose newer version still 
 | `src/scan/mod.rs` | `ready scan`: lockfile and local packages to `ScanReport`, in two parallel phases. |
 | `src/scan/graph.rs` | Dependency graph walks: what ships, what comes with the Flutter SDK, and `via`. Pure functions. |
 | `src/project/mod.rs` | Facts about the app itself: AGP, Gradle, `gradle.properties`, deployment targets, SwiftPM, the app's own findings. |
+| `src/project/toolchain.rs` | The app's AGP, Gradle and Kotlin Gradle Plugin versions against the minimums of Flutter 3.50 (constants at the top, with the source). |
+| `src/project/uiscene.rs` | The app's own UIScene migration: scene manifest in `Info.plist`, `AppDelegate` compared line by line with the Flutter templates, root view controller reads. |
 | `src/project/sdk.rs` | Finds the Flutter SDK a project uses and reads its version from files, size-capped and validated. |
 | `src/lockfile.rs` | `pubspec.lock` reader. Validates package names and versions before they reach a path or a URL. |
 | `src/locate.rs` | Finds where each locked package lives: `package_config.json` first, then the pub cache layout. Only computes paths. |
@@ -93,6 +96,7 @@ A package appears in one upgrade step only. A package whose newer version still 
 | `src/rules/pagesize.rs` | 16 KB pages: ELF alignment of bundled `.so` files (also inside `.aar`), NDK version. |
 | `src/rules/agp9.rs` | AGP 9 and built-in Kotlin: reads the plugin's Android Gradle script. |
 | `src/rules/swiftpm.rs` | Swift Package Manager: `Package.swift` location, minimum platform, CocoaPods. |
+| `src/rules/uiscene.rs` | UIScene lifecycle: reads the plugin's Swift and Objective-C sources for app-delegate events, scene delegates and window APIs. |
 | `src/rules/material.rs` | material_ui / cupertino_ui: imports and re-exports of the in-SDK libraries. |
 | `src/rules/catalog.rs` | Documentation of every rule id: the source of `ready explain` and `docs/rules.md`. |
 | `src/plan/mod.rs` | Step builder and step order. |
@@ -120,22 +124,23 @@ A package appears in one upgrade step only. A package whose newer version still 
 `src/model.rs` defines everything that is serialised. The JSON field names are a public format: renaming one is a breaking change and needs a new `SCHEMA_VERSION`.
 
 - `Status`: `not_applicable < ready < unknown < warning < blocker`. The order lets `max()` give a package's worst status.
-- `Migration`: `page_size_16k`, `agp9`, `swift_pm`, `material_ui`.
+- `Migration`: `page_size_16k`, `agp9`, `swift_pm`, `uiscene`, `material_ui`.
 - `Finding`: a rule id, a migration, a status, a title, a detail and `Evidence` (file, line, snippet).
 - `DependencyKind`: `direct_main`, `direct_dev`, `direct_overridden`, `transitive`, `dev_only`, `with_flutter`, and `root` for the app.
 - `PackageReport`: one package with its findings, a per-migration `summary`, and optional `latest` (analysis of a newer version), `error` and `via`.
-- `ProjectInfo`: the app's facts, including `pinned_dependencies`.
+- `ProjectInfo`: the app's facts, including `agp_version`, `gradle_version`, `kgp_version` and `pinned_dependencies`.
 - `PlanStep`: `order`, `kind` (`flutter`, `upgrade`, `migration`), `migration`, `title`, `packages`, `commands`, `detail`, `blocking`, and `upgrades` (a list of `PackageUpgrade`).
 - `ScanReport`: `schema_version` (2), the tool and rules versions, the project facts, the app's own report, all package reports, totals, the plan and notes. This is the `--format json` output.
 
 ## Adding or changing a rule
 
-1. Write the rule in the right `src/rules/*.rs` file. Give it a stable id with the migration prefix (`16K-`, `AGP9-`, `SPM-`, `MUI-`, or `APP-` for the app's own files). Never reuse or rename an id: users and agents search for them.
+1. Write the rule in the right `src/rules/*.rs` file. Give it a stable id with the migration prefix (`16K-`, `AGP9-`, `SPM-`, `UISCENE-`, `MUI-`, or `APP-` for the app's own files). Never reuse or rename an id: users and agents search for them.
 2. Add a unit test next to it with a realistic snippet (copy the shape of a real plugin, not a toy).
 3. Document it in `src/rules/catalog.rs`, with the URL of the official guide it follows. A test fails if an emitted id is missing from the catalog.
 4. Regenerate the reference: `cargo run -- explain --markdown > docs/rules.md`. A test fails if the file is stale.
 5. Bump `RULES_VERSION` in `src/lib.rs`, so cached analyses of pub.dev packages are recomputed.
 6. Run `python3 -I scripts/real_world_check.py target/release/ready --top 300` and look at the new findings on real plugins before you open a pull request.
+7. Add a case to the testbed app on the `test-app` branch (`testbed/`), so CI proves the rule fires on a real package. The step-by-step version is in [CONTRIBUTING.md](../CONTRIBUTING.md#add-or-change-a-rule).
 
 Migration details change quickly: link the source, quote versions exactly, and use a warning rather than a blocker when the official guide does not say the build breaks.
 

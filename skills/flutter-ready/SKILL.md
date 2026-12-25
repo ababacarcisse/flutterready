@@ -1,6 +1,6 @@
 ---
 name: flutter-ready
-description: Migrate a Flutter app to the 2026-2027 stack (16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, material_ui / cupertino_ui) with FlutterReady, plugin by plugin, and stop only when a real Android (and iOS on macOS) build passes. Use when the user asks to upgrade Flutter, fix AGP 9 / Kotlin / CocoaPods / SwiftPM / Material deprecation errors, or check whether their plugins are ready.
+description: Migrate a Flutter app to the 2026-2027 stack (16 KB pages, AGP 9 / built-in Kotlin and Flutter 3.50's Android build tool minimums, Swift Package Manager, the iOS UIScene lifecycle, material_ui / cupertino_ui) with FlutterReady, plugin by plugin, and stop only when a real Android (and iOS on macOS) build passes. Use when the user asks to upgrade Flutter, fix AGP 9 / Gradle / Kotlin / CocoaPods / SwiftPM / UIScene / Xcode 27 launch / Material deprecation errors, or check whether their plugins are ready.
 ---
 
 # Flutter migration with FlutterReady
@@ -10,7 +10,9 @@ FlutterReady tools and the official guides they link, not memory.
 
 ## 1. Check that FlutterReady is installed
 
-Run `ready --version`. If it prints a version (0.2.0 or later), go on.
+Run `ready --version`. If it prints a version (0.3.0 or later), go on. An older
+version does not check UIScene or Flutter 3.50's Android minimums: tell the user
+and suggest updating with the same install command.
 
 If the command is missing, do not install it on your own: it changes the user's
 machine. Tell the user, give them the command for their system, and wait for
@@ -49,7 +51,9 @@ error (for example no `pubspec.lock`); the message is on stderr.
 2. Read the plan from `ready_plan` and follow it in order, one step at a time.
    Each step has a `kind`: `flutter` (upgrade or check the SDK), `upgrade`
    (packages whose newer version fixes something), then `migration` steps:
-   16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager, material_ui.
+   Flutter 3.50's Android build tools (AGP, Gradle, Kotlin Gradle Plugin) when
+   the app is below them, 16 KB pages, built-in Kotlin, Swift Package Manager,
+   UIScene, material_ui.
 3. The `upgrade` step:
    - Run its `--dry-run` command first: it changes nothing, while a failed real
      run can leave `pubspec.yaml` rewritten.
@@ -64,9 +68,27 @@ error (for example no `pubspec.lock`); the message is on stderr.
    tell the user the options: wait, another package (check it with
    `ready_check_package`), or a fork. Do not fork, add `dependency_overrides`,
    or replace a package without the user's yes.
-5. Change the app's own files as the rule's fix says, for example remove
-   `kotlin-android` from `android/app/build.gradle(.kts)`, or run
-   `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite
+5. Change the app's own files as the rule's fix says, for example:
+   - `APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`: set
+     `id("com.android.application") version "9.3.1" apply false` in
+     `android/settings.gradle(.kts)` and `distributionUrl` to
+     `gradle-9.5.0-all.zip` in `android/gradle/wrapper/gradle-wrapper.properties`
+     (Flutter 3.50 needs AGP 9.1.1+ and Gradle 9.3.1+; AGP 10 is not supported).
+   - `APP-KGP-APPLIED`: remove `kotlin-android` from
+     `android/app/build.gradle(.kts)`.
+   - `APP-UISCENE-AUTO`: with Flutter 3.41+, run `flutter build ios --no-codesign`;
+     it migrates the unmodified AppDelegate and Info.plist. Commit both files.
+   - `APP-UISCENE-MANUAL`, `APP-UISCENE-ROOT-VIEW-CONTROLLER`: conform
+     AppDelegate to `FlutterImplicitEngineDelegate`, move
+     `GeneratedPluginRegistrant.register` and method channels into
+     `didInitializeImplicitFlutterEngine(_ engineBridge:)` (with
+     `engineBridge.pluginRegistry` and
+     `engineBridge.applicationRegistrar.messenger()`), stop reading
+     `window?.rootViewController`, and add `UIApplicationSceneManifest` with
+     `FlutterSceneDelegate` to `ios/Runner/Info.plist`.
+   - `UISCENE-LAUNCH-API`: call the plugin's setup from
+     `application(_:didFinishLaunchingWithOptions:)`, as its README says.
+   - material_ui: run `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite
    `export` directives: change those by hand. If `flutter analyze` then reports
    `ambiguous_import` for GlobalMaterialLocalizations, import
    `flutter_localizations` with `show GlobalWidgetsLocalizations`.
@@ -95,6 +117,10 @@ error (for example no `pubspec.lock`); the message is on stderr.
   Flutter SDK: there is nothing to upgrade except Flutter itself.
 - `SPM-NO-FLUTTERFRAMEWORK` is informational (status ready): apps build without
   it. Do not upgrade or fork a plugin only for it.
+- Do not turn UIScene off (`_UIApplicationSceneManifest`,
+  `enable-uiscene-migration: false`) to get a green build: Xcode 27 requires
+  UIScene. After the UIScene steps, ask the user to test deep links, shortcuts,
+  notifications and background tasks: a scan cannot see every lifecycle use.
 
 Full reference: `docs/agents.md` in the FlutterReady repository
 (https://github.com/ababacarcisse/flutterready/blob/main/docs/agents.md).

@@ -95,9 +95,9 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 ### `AGP9-OLD-VARIANT-API`
 
 - **Status:** warning
-- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false.
+- **What it means:** The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10.
 - **How to fix:** Move to androidComponents { onVariants { ... } } in the plugin, or upgrade it.
-- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin>
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/flutter-gradle-plugin-variant-api>
 
 ### `AGP9-NO-GRADLE`
 
@@ -120,12 +120,33 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 - **How to fix:** Remove `id("kotlin-android")` (or `apply plugin: 'kotlin-android'`), replace kotlinOptions with kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }, then set android.builtInKotlin=true in android/gradle.properties once every plugin is ready (Flutter 3.47+).
 - **Official guide:** <https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers>
 
-### `APP-AGP-BELOW-9`
+### `APP-AGP-BELOW-FLUTTER-MIN`
+
+- **Status:** blocker
+- **What it means:** The app's Android Gradle Plugin is below 9.1.1, the minimum of Flutter 3.50: the Android build fails dependency validation.
+- **How to fix:** In android/settings.gradle(.kts), set `id("com.android.application") version "9.3.1" apply false` (the Flutter 3.50 template; AGP 9.3 needs Gradle 9.5.0 or later). The Flutter tool keeps android.builtInKotlin=false and android.newDsl=false in gradle.properties while plugins migrate.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
+
+### `APP-AGP-10-UNSUPPORTED`
+
+- **Status:** blocker
+- **What it means:** The app uses Android Gradle Plugin 10 or later, which Flutter 3.50 does not support.
+- **How to fix:** Go back to AGP 9.3.1 until a Flutter release supports AGP 10.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
+
+### `APP-GRADLE-BELOW-FLUTTER-MIN`
+
+- **Status:** blocker
+- **What it means:** The Gradle wrapper is below 9.3.1, the minimum of Flutter 3.50.
+- **How to fix:** In android/gradle/wrapper/gradle-wrapper.properties, set distributionUrl to `https\://services.gradle.org/distributions/gradle-9.5.0-all.zip` (the Flutter 3.50 template).
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
+
+### `APP-KGP-BELOW-FLUTTER-MIN`
 
 - **Status:** warning
-- **What it means:** The app still uses Android Gradle Plugin 8.x.
-- **How to fix:** Move to AGP 9 with Flutter 3.44+, keeping android.builtInKotlin=false until all plugins are ready.
-- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin>
+- **What it means:** The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it with a warning; a strict version constraint fails the build.
+- **How to fix:** Set org.jetbrains.kotlin.android to 2.4.20 in android/settings.gradle(.kts), or remove it once built-in Kotlin is on.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions>
 
 ## Swift Package Manager
 
@@ -177,6 +198,92 @@ Every finding has a stable rule id. Statuses: **blocker** (breaks the build or k
 - **What it means:** The app turns Swift Package Manager off in pubspec.yaml (flutter: config: enable-swift-package-manager: false).
 - **How to fix:** Remove the setting once every plugin has a Package.swift.
 - **Official guide:** <https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers>
+
+## UIScene lifecycle
+
+### `UISCENE-APP-DELEGATE-ONLY`
+
+- **Status:** blocker
+- **What it means:** The plugin handles app-delegate UI events (openURL, continueUserActivity, shortcut items, didBecomeActive) or reads launch options in didFinishLaunchingWithOptions (still called under UIScene, but with nil options), and adds no scene delegate, so under UIScene, which Xcode 27 makes mandatory, these events never reach it.
+- **How to fix:** Upgrade to a version that adopts FlutterSceneLifeCycleDelegate. Otherwise replace the plugin, or fork it: conform to FlutterSceneLifeCycleDelegate, call `registrar.addSceneDelegate(instance)` next to addApplicationDelegate, and implement the scene methods (scene:openURLContexts:, scene:continueUserActivity:, windowScene:performActionForShortcutItem:, sceneDidBecomeActive, scene:willConnectToSession:options: for launch options).
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-DELEGATE-WINDOW`
+
+- **Status:** blocker
+- **What it means:** The plugin reads the app delegate's window (UIApplication.shared.delegate?.window), which is nil under UIScene, with no scene fallback in the same file.
+- **How to fix:** Upgrade the plugin. In a fork, take the window from the registrar's view controller (`registrar.viewController?.view.window`) or from `UIApplication.shared.connectedScenes`.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-DEPRECATED-WINDOW-API`
+
+- **Status:** warning
+- **What it means:** The plugin uses UIApplication keyWindow or windows, or UIScreen main, as its main path; these single-window APIs are deprecated with UIScene.
+- **How to fix:** Nothing breaks today. Upgrade when a version uses the view's windowScene; in a fork, read the window or screen from `view.window?.windowScene` or `UIApplication.shared.connectedScenes`.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-LAUNCH-API`
+
+- **Status:** warning
+- **What it means:** The plugin, registered as an app delegate, sets up an API that must be ready before launch finishes (BGTaskScheduler register, the UNUserNotificationCenter delegate, HealthKit background delivery) in its own didFinishLaunchingWithOptions, which runs too late under UIScene.
+- **How to fix:** Call the plugin's setup from your AppDelegate's application(_:didFinishLaunchingWithOptions:) before it returns, as its README says (workmanager_apple: `WorkmanagerPlugin.registerLaunchHandlers()`).
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-SCENE-DELEGATE`
+
+- **Status:** ready
+- **What it means:** The plugin adds a scene delegate (registrar.addSceneDelegate), so it supports the UIScene lifecycle.
+- **How to fix:** Nothing to do.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-READY`
+
+- **Status:** ready
+- **What it means:** The plugin's iOS code uses no app-delegate lifecycle event and no window API that UIScene changes.
+- **How to fix:** Nothing to do.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `UISCENE-NO-SOURCES`
+
+- **Status:** unknown
+- **What it means:** The plugin declares native iOS code but ships no readable Swift or Objective-C source (for example a binary framework).
+- **How to fix:** Check the plugin's README for UIScene support, or run the app with UIScene enabled and test the plugin's features.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin>
+
+### `APP-UISCENE-AUTO`
+
+- **Status:** warning
+- **What it means:** The app is not on UIScene yet (no UIApplicationSceneManifest in Info.plist), and its AppDelegate is the unmodified Flutter template, so Flutter 3.41+ migrates it.
+- **How to fix:** With Flutter 3.41+, run `flutter build ios --no-codesign` (or `flutter run`); it prints "Finished migration to UIScene lifecycle". Commit the changed AppDelegate and Info.plist.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
+
+### `APP-UISCENE-MANUAL`
+
+- **Status:** blocker
+- **What it means:** The app is not on UIScene yet and its AppDelegate is customized, so Flutter does not migrate it; apps built with Xcode 27 without UIScene fail to launch.
+- **How to fix:** Conform AppDelegate to FlutterImplicitEngineDelegate, move GeneratedPluginRegistrant, method channels and platform views into `didInitializeImplicitFlutterEngine(_ engineBridge:)` (`GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)`), and copy the whole UIApplicationSceneManifest entry from the guide into ios/Runner/Info.plist (UISceneConfigurations with UISceneDelegateClassName FlutterSceneDelegate, UISceneConfigurationName flutter, storyboard Main).
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
+
+### `APP-UISCENE-DISABLED`
+
+- **Status:** warning
+- **What it means:** UIScene is turned off (`_UIApplicationSceneManifest` in Info.plist) or its migration warning is hidden (`enable-uiscene-migration: false` in pubspec.yaml).
+- **How to fix:** Temporary only: Xcode 27 requires UIScene. Remove the underscore and the pubspec setting once the app and its plugins are migrated.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
+
+### `APP-UISCENE-ROOT-VIEW-CONTROLLER`
+
+- **Status:** blocker
+- **What it means:** The AppDelegate reads window.rootViewController, which is not set yet under UIScene, so `as! FlutterViewController` can crash the app at launch.
+- **How to fix:** Create method channels and platform views in didInitializeImplicitFlutterEngine, with `engineBridge.applicationRegistrar.messenger()` as the binary messenger, instead of the root view controller.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
+
+### `APP-UISCENE-READY`
+
+- **Status:** ready
+- **What it means:** The app declares UIApplicationSceneManifest and its AppDelegate does not read the root view controller.
+- **How to fix:** Nothing to do.
+- **Official guide:** <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
 
 ## material_ui / cupertino_ui
 

@@ -30,7 +30,7 @@ No MCP server? Run the same steps with the CLI: `ready scan --online --format js
 
 ## Why an agent needs FlutterReady
 
-AGP 9, built-in Kotlin, Swift Package Manager by default, the read-only CocoaPods registry and `material_ui` all arrived in 2026. Most models were trained before that, so they guess version numbers and file layouts. FlutterReady replaces guesses with facts read from the real files. Each fact has a file, a line, a rule id and a link to the official guide.
+AGP 9, built-in Kotlin, Flutter 3.50's new Android build tool minimums, Swift Package Manager by default, the read-only CocoaPods registry, the UIScene lifecycle that Xcode 27 requires and `material_ui` all arrived in 2026. Most models were trained before that, so they guess version numbers and file layouts. FlutterReady replaces guesses with facts read from the real files. Each fact has a file, a line, a rule id and a link to the official guide.
 
 ## Install the binary
 
@@ -181,10 +181,10 @@ Then ask: *"Migrate this app with FlutterReady."*
 
 1. Run `flutter pub get` in the app. FlutterReady reads `pubspec.lock`, the pub cache and `.dart_tool/package_config.json`, which this command writes.
 2. Call `ready_scan` with `online: true`. Read `next_step`.
-3. Call `ready_plan` and follow it **in order**: the Flutter step (`kind: flutter`), the package upgrades (`kind: upgrade`), then the migration steps (`kind: migration`) for 16 KB pages, AGP 9 / built-in Kotlin, Swift Package Manager and material_ui.
+3. Call `ready_plan` and follow it **in order**: the Flutter step (`kind: flutter`), the package upgrades (`kind: upgrade`), then the migration steps (`kind: migration`): Flutter 3.50's Android build tools (AGP, Gradle, Kotlin Gradle Plugin) when the app is below them, 16 KB pages, built-in Kotlin, Swift Package Manager, UIScene and material_ui.
 4. For the `upgrade` step, run its `--dry-run` command first. It changes nothing, while a failed real run can leave `pubspec.yaml` rewritten. If pub reports a conflict with a package in `project.pinned_dependencies`, add that package to both commands. Ask the user first when a comment in `pubspec.yaml` explains the pin. A transitive package (`direct: false`) only moves inside its parent's constraint: if it does not move, upgrade a package from its `via` list. Read the changelogs of new major versions, run `flutter analyze`, fix the errors and report the deprecations.
 5. For a package with no ready version, call `ready_explain` on its rule and present the options to the user: wait for the maintainer, use another package (check it first with `ready_check_package`), or fork it. **Ask before** you fork, add `dependency_overrides` or replace a package.
-6. Change the app's own files as the rule's fix says. For example, remove `kotlin-android` from `android/app/build.gradle(.kts)`, or run `dart fix --apply --code=migrate_design_widgets`. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
+6. Change the app's own files as the rule's fix says. For example, set the AGP and Gradle versions the AGP 9 step gives (`APP-AGP-BELOW-FLUTTER-MIN`, `APP-GRADLE-BELOW-FLUTTER-MIN`), remove `kotlin-android` from `android/app/build.gradle(.kts)`, migrate a customized `AppDelegate` to UIScene (`APP-UISCENE-MANUAL`: `FlutterImplicitEngineDelegate`, `didInitializeImplicitFlutterEngine`, `UIApplicationSceneManifest` in `Info.plist`), or run `dart fix --apply --code=migrate_design_widgets`. For `APP-UISCENE-AUTO`, run `flutter build ios --no-codesign` with Flutter 3.41+ and commit the files it migrates. `dart fix` does not rewrite `export` directives: change those by hand. If `flutter analyze` then reports `ambiguous_import` for `GlobalMaterialLocalizations`, import `flutter_localizations` with `show GlobalWidgetsLocalizations`.
 7. Switch a migration on only when its blockers are gone. For example, set `android.builtInKotlin=true` in `android/gradle.properties` (Flutter 3.47 or later) only after the AGP 9 steps.
 8. Call `ready_verify_build` for `android`, and for `ios` on macOS. If it fails, read `diagnoses` and `tail`, call `ready_explain` on each matched rule, fix the cause and build again.
 9. Call `ready_scan` again. Stop when no blocker that you can fix remains and the builds pass. Report what changed, what still waits on a plugin maintainer, and the build results.
@@ -199,6 +199,8 @@ Then ask: *"Migrate this app with FlutterReady."*
 - **The real build is the proof.** A static scan cannot see native libraries that Gradle or CocoaPods download during the build. Only `ready_verify_build` proves the result.
 - Packages with `dependency: with_flutter` are pinned by the Flutter SDK. Upgrading Flutter is the only way to change them.
 - `SPM-NO-FLUTTERFRAMEWORK` is information with status `ready`. Apps build without it. Do not upgrade or fork a plugin only for it.
+- `APP-UISCENE-DISABLED` (`_UIApplicationSceneManifest` or `enable-uiscene-migration: false`) is a temporary opt-out. Do not add it to get a green build: Xcode 27 requires UIScene.
+- Static analysis cannot see every lifecycle use. After the UIScene steps, ask the user to test deep links, shortcuts, notifications and background tasks on a device or simulator.
 
 ## Tool reference
 
@@ -236,6 +238,7 @@ Scans an app: one status per package and per migration, with evidence, and the p
     "dart_constraint": ">=3.9.0 <4.0.0",
     "agp_version": "8.3.2",
     "gradle_version": "8.4",
+    "kgp_version": "1.9.22",
     "ios_deployment_target": "12.0",
     "swift_pm_integrated": false,
     "swift_pm_disabled_in_pubspec": false
@@ -251,7 +254,14 @@ Scans an app: one status per package and per migration, with evidence, and the p
         "status": "blocker",
         "title": "The app module applies kotlin-android",
         "evidence": [{"file": "android/app/build.gradle", "line": 3, "snippet": "id \"kotlin-android\""}]
-      }
+      },
+      {
+        "rule": "APP-AGP-BELOW-FLUTTER-MIN",
+        "status": "blocker",
+        "title": "AGP 8.3.2 is below Flutter 3.50's minimum (9.1.1)",
+        "evidence": [{"file": "android/settings.gradle(.kts)"}]
+      },
+      "..."
     ],
     "latest": null,
     "error": null,
@@ -262,7 +272,7 @@ Scans an app: one status per package and per migration, with evidence, and the p
       "name": "camera_legacy",
       "version": "0.10.5+9",
       "dependency": "direct_main",
-      "summary": {"agp9": "blocker", "page_size_16k": "ready", "swift_pm": "blocker"},
+      "summary": {"agp9": "blocker", "page_size_16k": "ready", "swift_pm": "blocker", "uiscene": "unknown"},
       "findings": [
         {
           "rule": "AGP9-KGP-APPLIED",
@@ -278,6 +288,11 @@ Scans an app: one status per package and per migration, with evidence, and the p
           "status": "blocker",
           "title": "ios: no Package.swift (CocoaPods only)",
           "evidence": [{"file": "ios/camera_legacy.podspec"}]
+        },
+        {
+          "rule": "UISCENE-NO-SOURCES",
+          "status": "unknown",
+          "title": "iOS: native code declared but no readable Swift or Objective-C source"
         }
       ],
       "latest": null,
@@ -356,7 +371,7 @@ The three step kinds:
 
 - **`flutter`**: upgrade or check the Flutter SDK. When the installed Flutter is older than 3.50.2, the title is "Upgrade Flutter to 3.50.2 or later" and the command is `flutter upgrade`. When the version cannot be read, the title is "Check that Flutter is 3.50.2 or later" and the command is `flutter --version`. When Flutter is recent enough, there is no such step.
 - **`upgrade`**: one step for every package whose newer version fixes at least one migration. Its `upgrades` list says what each upgrade fixes.
-- **`migration`**: one step of one migration (`page_size_16k`, `agp9`, `swift_pm`, then `material_ui`).
+- **`migration`**: one step of one migration (`page_size_16k`, `agp9`, `swift_pm`, `uiscene`, then `material_ui`). When the app is below Flutter 3.50's Android minimums, the first `migration` step, right after the upgrade step and before every `page_size_16k` step, is an `agp9` step titled "Move the app to AGP 9.3.1, Gradle 9.5.0, ... (required by Flutter 3.50)". The title names only the tools to change. Its `detail` gives the reason for each, the Kotlin DSL lines to set in `android/settings.gradle.kts` and `android/gradle/wrapper/gradle-wrapper.properties` (a Groovy `settings.gradle` takes the same line without parentheses), and says to keep `android.builtInKotlin=false` while plugins migrate. It is `blocking`. When only the Kotlin Gradle Plugin is too old, the title ends with "(recommended by Flutter 3.50)" and `blocking` is `false`; once `android.builtInKotlin=true`, the Kotlin Gradle Plugin version is not checked.
 
 The upgrade step from a real run (with the sample index standing in for pub.dev):
 
@@ -429,7 +444,7 @@ These fields are the same in MCP results and in the CLI JSON.
 
 **Statuses**, from best to worst: `not_applicable`, `ready`, `unknown`, `warning`, `blocker`.
 
-**Migration ids:** `page_size_16k`, `agp9`, `swift_pm`, `material_ui`.
+**Migration ids:** `page_size_16k`, `agp9`, `swift_pm`, `uiscene`, `material_ui`. `uiscene` concerns iOS only: the app's `Info.plist` and `AppDelegate`, and plugins with iOS code.
 
 **`dependency`** says how the package reaches the app, from `pubspec.lock`:
 
@@ -446,6 +461,8 @@ These fields are the same in MCP results and in the CLI JSON.
 A note counts the `dev_only` and `with_flutter` packages that were left out, and names those with findings.
 
 **`via`** lists, for a transitive package, the app's direct dependencies that pull it in. When a transitive package cannot reach the fixed version on its own, upgrade one of them.
+
+**`project`** carries the app's facts: `agp_version`, `gradle_version` and `kgp_version` (the Kotlin Gradle Plugin the app declares, if any) are compared with Flutter 3.50's minimums (AGP 9.1.1, Gradle 9.3.1, KGP 2.4.10). Each is left out when it cannot be read.
 
 **`project.pinned_dependencies`** maps each dependency that `pubspec.yaml` pins to one exact version (for example `"pdf": "3.12.0"`) to that version. Pins are the usual reason `flutter pub upgrade` fails to resolve. Left out when there are none.
 
@@ -486,8 +503,8 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
 {
   "schema_version": 2,
   "tool": "flutterready",
-  "tool_version": "0.2.0",
-  "rules_version": "2026.12.4",
+  "tool_version": "0.3.0",
+  "rules_version": "2026.12.5",
   "project": {"name": "shop_app", "path": "/home/me/apps/shop_app", "agp_version": "8.3.2", "...": "..."},
   "app": {"...": "..."},
   "packages": [
@@ -499,7 +516,7 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
       "is_plugin": true,
       "native_platforms": ["android", "ios"],
       "root": "/home/me/.pub-cache/hosted/pub.dev/camera_legacy-0.10.5+9",
-      "summary": {"page_size_16k": "ready", "agp9": "blocker", "swift_pm": "blocker", "material_ui": "not_applicable"},
+      "summary": {"page_size_16k": "ready", "agp9": "blocker", "swift_pm": "blocker", "uiscene": "unknown", "material_ui": "not_applicable"},
       "findings": [
         {
           "rule": "16K-READY",
@@ -526,6 +543,13 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
           "title": "ios: no Package.swift (CocoaPods only)",
           "detail": "Only CocoaPods is supported, so this plugin keeps the app on the CocoaPods path (read-only trunk since 2 December 2026).",
           "evidence": [{"file": "ios/camera_legacy.podspec"}]
+        },
+        {
+          "rule": "UISCENE-NO-SOURCES",
+          "migration": "uiscene",
+          "status": "unknown",
+          "title": "iOS: native code declared but no readable Swift or Objective-C source",
+          "detail": "The plugin may ship a binary framework. Check its README or test the app with UIScene enabled."
         }
       ],
       "latest": {
@@ -538,7 +562,9 @@ ready scan --pub-cache tests/fixtures/pub_cache --index tests/fixtures/index.jso
   "plan": [
     {"order": 1, "kind": "flutter", "title": "Check that Flutter is 3.50.2 or later", "commands": ["flutter --version"], "detail": "...", "blocking": false},
     {"order": 2, "kind": "upgrade", "title": "Upgrade 1 package to versions that fix their findings", "...": "..."},
-    {"order": 3, "kind": "migration", "migration": "page_size_16k", "title": "Upgrade the Android Gradle Plugin to 8.5.1 or later", "detail": "Older AGP versions do not 16 KB-align uncompressed native libraries in the APK/AAB.", "blocking": true}
+    {"order": 3, "kind": "migration", "migration": "agp9", "title": "Move the app to AGP 9.3.1, Gradle 9.5.0, Kotlin Gradle Plugin 2.4.20 (required by Flutter 3.50)", "commands": ["flutter build apk --debug"], "detail": "Flutter 3.50 refuses to build below AGP 9.1.1 and Gradle 9.3.1. AGP 9.3.1 needs Gradle 9.5 or later. ...", "blocking": true},
+    {"order": 4, "kind": "migration", "migration": "page_size_16k", "title": "1 package bundling native libraries not aligned to 16 KB has no ready version yet", "packages": ["scanner_sdk"], "detail": "Ask the maintainers for a build with NDK r28+, or replace the plugin. Google Play blocks app updates without 16 KB support from 1 February 2027.", "blocking": true},
+    "..."
   ],
   "notes": ["..."]
 }
