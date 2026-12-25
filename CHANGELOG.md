@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0 (2026-12-25)
+
+Badges for plugin maintainers, a real before/after, and corrections from a check of every date and requirement against the official pages (25 December 2026).
+
+Badges for plugin maintainers:
+
+- `ready badge <package>` prints the README badge of a plugin, ready to paste: Markdown (GitHub and pub.dev), HTML, and the badge and report URLs. `--format markdown|html|json` prints one form only; `--index-url` points to a fork's own index. Names are checked against pub.dev's rules.
+- `ready index build` writes a report page per package (`packages/<name>.html`), where the badge links, and gives each row of `index.html` an anchor. New options: `--extra-packages FILE` and `--site-url`.
+- The badge counts every migration, UIScene included, shows "N unknown" when the analysis could not decide, names the migrations in its tooltip, and uses colors with AA contrast.
+- The nightly index also builds the plugins listed in `data/extra-packages.txt`: maintainers add their plugin with a pull request.
+
+Plan:
+
+- The app's own `kotlin-android` is no longer removed in an early step. The last AGP 9 step is now "Turn on built-in Kotlin and remove kotlin-android from the app", after the plugin steps: while `android.builtInKotlin=false`, the app's Kotlin code still needs the Kotlin Gradle Plugin to compile.
+
+Corrections:
+
+- `APP-KGP-BELOW-FLUTTER-MIN`: Gradle raises the version to 2.4.10 and Flutter logs the warning; only a strict constraint below 2.4.10 fails.
+- 16 KB: the linker flags for NDK r27 and older are `-Wl,-z,max-page-size=16384` and `-Wl,-z,common-page-size=16384`.
+- `AGP9-OLD-VARIANT-API`: the Transform API (`registerTransform`) was already removed in AGP 8.0.
+- `SPM-NO-FLUTTERFRAMEWORK` says where its "apps build without it" comes from (a real Flutter 3.50.4 build), since the official guide lists FlutterFramework as a step for plugin authors.
+
+Docs:
+
+- docs/en/before-after.md and docs/fr/before-after.md: one app taken from 14 blockers to 4 with the plan, with the real scans and every change.
+- docs/testing.md and a "Test report" issue form, for developers who try FlutterReady on their own app.
+
 ## 0.3.0 (2026-12-25)
 
 A fifth migration, and Flutter 3.50's new Android build tool minimums. Rules checked against the official guides on 25 December 2026.
