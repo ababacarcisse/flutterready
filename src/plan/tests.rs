@@ -62,9 +62,32 @@ fn splits_upgradable_and_stuck() {
     let agp: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::Agp9)).collect();
     assert_eq!(agp[0].packages, vec!["still_broken"]);
     assert!(agp.last().unwrap().title.contains("Turn on built-in Kotlin"));
-    assert!(agp.last().unwrap().detail.contains("only after the steps above"));
+    assert!(agp.last().unwrap().detail.contains("only after the plugin steps above"));
     // Orders are 1..n.
     assert!(plan.iter().enumerate().all(|(i, s)| s.order == i + 1));
+}
+
+#[test]
+fn app_kotlin_android_goes_with_the_switch() {
+    // Removing the app's kotlin-android while built-in Kotlin is off would
+    // stop MainActivity.kt from compiling: it is one step with the switch,
+    // after the plugin steps.
+    let mut r = report(vec![pkg("still_broken", Migration::Agp9, Status::Blocker, Some(("1.0.0", Status::Blocker)))]);
+    r.app.findings.push(Finding {
+        rule: "APP-KGP-APPLIED".into(),
+        migration: Migration::Agp9,
+        status: Status::Blocker,
+        title: "The app module applies kotlin-android".into(),
+        detail: String::new(),
+        evidence: vec![],
+    });
+    let plan = build(&r);
+    let agp: Vec<_> = plan.iter().filter(|s| s.migration == Some(Migration::Agp9)).collect();
+    assert_eq!(agp[0].packages, vec!["still_broken"]);
+    let last = agp.last().unwrap();
+    assert_eq!(last.title, "Turn on built-in Kotlin and remove kotlin-android from the app");
+    assert!(last.detail.contains("In one change"), "{}", last.detail);
+    assert!(!plan.iter().any(|s| s.title.starts_with("Remove kotlin-android")));
 }
 
 #[test]

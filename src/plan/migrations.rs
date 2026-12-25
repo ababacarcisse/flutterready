@@ -166,7 +166,7 @@ pub(super) fn android_tools_step(b: &mut Builder, r: &ScanReport) {
     }
     if kgp {
         why.push(
-            "Below Kotlin Gradle Plugin 2.4.10, Gradle raises the version with a warning, and a strict constraint fails."
+            "Below Kotlin Gradle Plugin 2.4.10, Gradle raises the version to 2.4.10 and Flutter logs a warning; only a strict constraint fails."
                 .to_string(),
         );
     }
@@ -193,10 +193,6 @@ pub(super) fn android_tools_step(b: &mut Builder, r: &ScanReport) {
 /// AGP 9 and built-in Kotlin.
 pub(super) fn agp9_steps(b: &mut Builder, r: &ScanReport) {
     let m = Migration::Agp9;
-    if app_has(r, "APP-KGP-APPLIED") {
-        b.push(m, "Remove kotlin-android from android/app/build.gradle(.kts)".into(), vec![], vec![],
-            "Delete the kotlin-android plugin id and replace android { kotlinOptions { ... } } with kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }.".into(), true);
-    }
     let had_agp = plugin_steps(
         b,
         r,
@@ -205,19 +201,36 @@ pub(super) fn agp9_steps(b: &mut Builder, r: &ScanReport) {
         "blocking built-in Kotlin (kotlin-android, missing namespace or removed plugins)",
         "Open an issue upstream with the official migration guide, or fork the plugin, apply the fix (`ready explain AGP9-KGP-APPLIED`) and use it through dependency_overrides with a git URL. Consider an alternative plugin.",
     );
-    let blockers_left = had_agp || app_has(r, "APP-KGP-APPLIED");
-    b.push(
-        m,
-        "Turn on built-in Kotlin".into(),
-        vec![],
-        vec!["flutter build apk --debug".into()],
-        if blockers_left {
-            "Set android.builtInKotlin=true in android/gradle.properties only after the steps above: one unmigrated plugin breaks the whole build. Requires Flutter 3.47+.".into()
-        } else {
-            "No blocker found: set android.builtInKotlin=true in android/gradle.properties (Flutter 3.47+) and confirm with a real build.".into()
-        },
-        false,
-    );
+    // The app's own kotlin-android goes in the same change as the switch:
+    // with android.builtInKotlin=false, the app's Kotlin code (MainActivity.kt)
+    // still needs the Kotlin Gradle Plugin to compile.
+    let app_kgp = app_has(r, "APP-KGP-APPLIED");
+    let wait = if had_agp {
+        "Do this only after the plugin steps above: one unmigrated plugin breaks the whole build. "
+    } else {
+        "No plugin blocks it. "
+    };
+    let (title, detail) = if app_kgp {
+        (
+            "Turn on built-in Kotlin and remove kotlin-android from the app".to_string(),
+            format!(
+                "{wait}In one change: delete the kotlin-android plugin id from android/app/build.gradle(.kts), \
+                 replace android {{ kotlinOptions {{ ... }} }} with kotlin {{ compilerOptions {{ jvmTarget = \
+                 org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }} }}, and set android.builtInKotlin=true in \
+                 android/gradle.properties. Removing kotlin-android while built-in Kotlin is still off stops the \
+                 app's Kotlin code from compiling. Requires Flutter 3.47+."
+            ),
+        )
+    } else {
+        (
+            "Turn on built-in Kotlin".to_string(),
+            format!(
+                "{wait}Set android.builtInKotlin=true in android/gradle.properties (Flutter 3.47+) and confirm \
+                 with a real build."
+            ),
+        )
+    };
+    b.push(m, title, vec![], vec!["flutter build apk --debug".into()], detail, false);
 }
 
 /// Swift Package Manager.
