@@ -173,3 +173,48 @@ fn upgrade_step_lists_partial_fixes_pins_and_parents() {
     // Nothing is listed in a migration's own "Upgrade" step any more.
     assert!(!plan.iter().any(|s| s.kind == StepKind::Migration && s.title.starts_with("Upgrade ")));
 }
+
+fn uiscene_finding(rule: &str, status: Status) -> Finding {
+    Finding {
+        rule: rule.into(),
+        migration: Migration::UiScene,
+        status,
+        title: String::new(),
+        detail: String::new(),
+        evidence: vec![],
+    }
+}
+
+#[test]
+fn uiscene_steps_for_app_plugins_and_launch_setup() {
+    let mut stuck = pkg("uni_links", Migration::UiScene, Status::Blocker, Some(("0.5.1", Status::Blocker)));
+    stuck.version = "0.5.1".into();
+    let mut wm = pkg("workmanager_apple", Migration::UiScene, Status::Warning, None);
+    wm.findings = vec![uiscene_finding("UISCENE-LAUNCH-API", Status::Warning)];
+    let mut r = report(vec![stuck, wm]);
+    r.app.findings = vec![
+        uiscene_finding("APP-UISCENE-MANUAL", Status::Blocker),
+        uiscene_finding("APP-UISCENE-ROOT-VIEW-CONTROLLER", Status::Blocker),
+    ];
+    let titles: Vec<String> =
+        build(&r).into_iter().filter(|s| s.migration == Some(Migration::UiScene)).map(|s| s.title).collect();
+    assert_eq!(
+        titles,
+        vec![
+            "Migrate the AppDelegate to UIScene by hand",
+            "1 package not ready for UIScene (app-delegate events or the app delegate's window) has no ready version yet",
+            "Call the launch setup of 1 package from AppDelegate",
+            "Test the iOS app with UIScene",
+        ]
+    );
+
+    let mut r = report(vec![]);
+    r.app.findings = vec![uiscene_finding("APP-UISCENE-AUTO", Status::Warning)];
+    let plan = build(&r);
+    let auto = plan.iter().find(|s| s.title == "Let Flutter migrate the app to UIScene").unwrap();
+    assert!(!auto.blocking);
+    assert!(auto.detail.contains("3.41") && auto.detail.contains("Xcode 27"));
+
+    // Nothing to do: no UIScene step at all.
+    assert!(build(&report(vec![])).iter().all(|s| s.migration != Some(Migration::UiScene)));
+}

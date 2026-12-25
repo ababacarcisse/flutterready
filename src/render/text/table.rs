@@ -60,6 +60,7 @@ pub(super) fn table(o: &mut Out, r: &ScanReport, all: bool) {
             .map(|&m| {
                 let h = match (words, m) {
                     (false, Migration::SwiftPm) => "SPM",
+                    (false, Migration::UiScene) => "UIS",
                     (false, Migration::MaterialUi) => "MUI",
                     _ => m.short(),
                 };

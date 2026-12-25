@@ -15,6 +15,7 @@ pub(super) fn label(m: Migration) -> &'static str {
         Migration::PageSize16k => "16 KB pages",
         Migration::Agp9 => "AGP 9 / built-in Kotlin",
         Migration::SwiftPm => "Swift Package Manager",
+        Migration::UiScene => "UIScene lifecycle",
         Migration::MaterialUi => "material_ui",
     }
 }

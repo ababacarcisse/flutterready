@@ -3,6 +3,8 @@
 //! app's own findings. The installed Flutter version comes from `project/sdk.rs`.
 
 mod sdk;
+pub(crate) mod toolchain;
+mod uiscene;
 
 use crate::files::{DirFiles, PackageFiles};
 use crate::gradle::{Script, version_after};
@@ -72,16 +74,18 @@ fn gradle_property(props: &str, key: &str) -> Option<bool> {
     })
 }
 
-fn agp_version(android: &Path) -> Option<String> {
+/// First version declared for `plugin_id` (plugins block) or `classpath_prefix`
+/// (buildscript classpath) in the app's settings or root build file.
+fn plugin_version(android: &Path, plugin_id: &str, classpath_prefix: &str) -> Option<String> {
     for f in ["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "build.gradle"] {
         let Some(text) = read_small(&android.join(f)) else { continue };
         let code = crate::gradle::strip_comments(&text);
         for line in code.lines() {
-            if let Some(v) = version_after(line, "com.android.application") {
+            if let Some(v) = version_after(line, plugin_id) {
                 return Some(v);
             }
-            if let Some(idx) = line.find("com.android.tools.build:gradle:") {
-                let rest = &line[idx + "com.android.tools.build:gradle:".len()..];
+            if let Some(idx) = line.find(classpath_prefix) {
+                let rest = &line[idx + classpath_prefix.len()..];
                 let v: String =
                     rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-').collect();
                 if !v.is_empty() {
@@ -91,6 +95,14 @@ fn agp_version(android: &Path) -> Option<String> {
         }
     }
     None
+}
+
+fn agp_version(android: &Path) -> Option<String> {
+    plugin_version(android, "com.android.application", "com.android.tools.build:gradle:")
+}
+
+fn kgp_version(android: &Path) -> Option<String> {
+    plugin_version(android, "org.jetbrains.kotlin.android", "org.jetbrains.kotlin:kotlin-gradle-plugin:")
 }
 
 fn gradle_wrapper_version(android: &Path) -> Option<String> {
@@ -132,6 +144,7 @@ pub fn analyze(
         dart_constraint,
         agp_version: agp_version(&android),
         gradle_version: gradle_wrapper_version(&android),
+        kgp_version: kgp_version(&android),
         pinned_dependencies: pubspec.pinned.iter().cloned().collect(),
         ..Default::default()
     };
@@ -174,29 +187,20 @@ pub fn analyze(
         }
         break;
     }
-    if let Some(v) = info.agp_version.as_deref().and_then(Ver::parse) {
-        if v < Ver(8, 5, 1) {
-            findings.push(app_finding(
-                "APP-AGP-BELOW-8-5-1",
-                Migration::PageSize16k,
-                Status::Blocker,
-                format!("AGP {v} does not 16 KB-align uncompressed native libraries"),
-                "Upgrade com.android.application to 8.5.1 or later.".into(),
-                vec![Evidence::file("android/settings.gradle")],
-            ));
-        }
-        if v.0 < 9 {
-            findings.push(app_finding(
-                "APP-AGP-BELOW-9",
-                Migration::Agp9,
-                Status::Warning,
-                format!("The app uses AGP {v}"),
-                "AGP 9 is supported from Flutter 3.44 (with android.builtInKotlin=false until plugins are ready)."
-                    .into(),
-                vec![],
-            ));
-        }
+    if let Some(v) = info.agp_version.as_deref().and_then(Ver::parse)
+        && v < Ver(8, 5, 1)
+    {
+        findings.push(app_finding(
+            "APP-AGP-BELOW-8-5-1",
+            Migration::PageSize16k,
+            Status::Blocker,
+            format!("AGP {v} does not 16 KB-align uncompressed native libraries"),
+            "Upgrade com.android.application to 8.5.1 or later.".into(),
+            vec![Evidence::file("android/settings.gradle")],
+        ));
     }
+    findings.extend(toolchain::check(&info));
+    findings.extend(uiscene::check(project, pubspec));
     if pubspec.swift_pm_disabled {
         findings.push(app_finding(
             "APP-SPM-DISABLED",

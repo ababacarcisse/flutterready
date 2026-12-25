@@ -2,8 +2,10 @@
 //! file, network or Flutter call happens here.
 //!
 //! Order: Flutter itself first (every migration needs a recent SDK), then
-//! 16 KB pages (Google Play blocks updates from 1 February 2027), AGP 9 /
-//! built-in Kotlin, Swift Package Manager, and material_ui.
+//! package upgrades, then the Android build tools Flutter 3.50 requires (no
+//! Android build works before them), then 16 KB pages (Google Play blocks
+//! updates from 1 February 2027), AGP 9 / built-in Kotlin, Swift Package
+//! Manager, the UIScene lifecycle (Xcode 27), and material_ui.
 //!
 //! Flutter versions quoted here come from docs.flutter.dev: AGP 9 is supported
 //! from 3.44 with android.builtInKotlin=false, built-in Kotlin needs 3.47,
@@ -85,13 +87,15 @@ fn count_packages(n: usize) -> String {
 /// Builds the ordered, numbered plan for a scan report.
 pub fn build(r: &ScanReport) -> Vec<PlanStep> {
     let mut b = Builder { steps: vec![] };
-    // Flutter itself, then the packages that a newer version fixes, then one
-    // migration at a time.
+    // Flutter itself, then the packages that a newer version fixes, then the
+    // Android build tools, then one migration at a time.
     flutter::flutter_step(&mut b, r);
     upgrade::upgrade_step(&mut b, r);
+    migrations::android_tools_step(&mut b, r);
     migrations::page_size_steps(&mut b, r);
     migrations::agp9_steps(&mut b, r);
     migrations::swiftpm_steps(&mut b, r);
+    migrations::uiscene_steps(&mut b, r);
     migrations::material_ui_steps(&mut b, r);
     b.steps
 }

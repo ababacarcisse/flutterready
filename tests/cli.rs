@@ -68,7 +68,7 @@ fn legacy_app_statuses() {
     assert_eq!(r["project"]["agp_version"], "8.3.2");
     assert_eq!(r["project"]["ios_deployment_target"], "12.0");
     let app = rules(&r["app"]);
-    for rule in ["APP-KGP-APPLIED", "APP-AGP-BELOW-8-5-1", "APP-AGP-BELOW-9", "MUI-LEGACY-IMPORT"] {
+    for rule in ["APP-KGP-APPLIED", "APP-AGP-BELOW-8-5-1", "APP-AGP-BELOW-FLUTTER-MIN", "MUI-LEGACY-IMPORT"] {
         assert!(app.contains(&rule.to_string()), "app missing {rule}: {app:?}");
     }
 
@@ -76,7 +76,9 @@ fn legacy_app_statuses() {
     assert_eq!(camera["summary"]["agp9"], "blocker");
     assert_eq!(camera["summary"]["swift_pm"], "blocker");
     assert_eq!(camera["summary"]["page_size_16k"], "ready");
-    assert_eq!(rules(camera), vec!["16K-READY", "AGP9-KGP-APPLIED", "SPM-MISSING"]);
+    // Podspec only, no Swift or Objective-C source: UIScene cannot be judged.
+    assert_eq!(camera["summary"]["uiscene"], "unknown");
+    assert_eq!(rules(camera), vec!["16K-READY", "AGP9-KGP-APPLIED", "SPM-MISSING", "UISCENE-NO-SOURCES"]);
 
     let share = pkg(&r, "share_modern");
     assert_eq!(share["summary"]["agp9"], "ready");
@@ -109,12 +111,16 @@ fn legacy_app_statuses() {
     // Dev dependencies and SDK packages are skipped.
     assert!(r["packages"].as_array().unwrap().iter().all(|p| p["name"] != "lint_helper" && p["name"] != "flutter"));
     // No SDK can be found for this fixture: the plan starts with a
-    // non-blocking Flutter version check, then 16 KB.
+    // non-blocking Flutter version check, then the Android build tools that
+    // Flutter 3.50 requires (before any Android build step), then 16 KB.
     assert!(r["project"]["flutter_version"].is_null());
     assert!(r["plan"][0]["migration"].is_null());
     assert_eq!(r["plan"][0]["title"], "Check that Flutter is 3.50.2 or later");
     assert_eq!(r["plan"][0]["blocking"], false);
-    assert_eq!(r["plan"][1]["migration"], "page_size_16k");
+    assert_eq!(r["plan"][1]["migration"], "agp9");
+    assert!(r["plan"][1]["title"].as_str().unwrap().starts_with("Move the app to AGP 9.3.1, Gradle 9.5.0"));
+    assert_eq!(r["plan"][1]["blocking"], true);
+    assert_eq!(r["plan"][2]["migration"], "page_size_16k");
 }
 
 #[test]
@@ -154,12 +160,25 @@ fn sama_like_project_facts_and_flutter_step() {
     assert!(first["detail"].as_str().unwrap().contains("Flutter 3.38.4 is installed"));
     assert!(first["detail"].as_str().unwrap().contains("3.50.2"));
 
-    // AGP 8.11.1 aligns native libraries: no AGP 8.5.1 step, but AGP 9 and
-    // the app's kotlin-android remain.
+    // AGP 8.11.1 aligns native libraries: no AGP 8.5.1 step. Flutter 3.50
+    // needs AGP 9.1.1+, Gradle 9.3.1+ and KGP 2.4.10+; the app's
+    // kotlin-android remains.
+    assert_eq!(r["project"]["gradle_version"], "8.12");
+    assert_eq!(r["project"]["kgp_version"], "2.2.20");
     let app = rules(&r["app"]);
     assert!(!app.contains(&"APP-AGP-BELOW-8-5-1".to_string()), "{app:?}");
     assert!(app.contains(&"APP-KGP-APPLIED".to_string()));
-    assert!(app.contains(&"APP-AGP-BELOW-9".to_string()));
+    for rule in ["APP-AGP-BELOW-FLUTTER-MIN", "APP-GRADLE-BELOW-FLUTTER-MIN", "APP-KGP-BELOW-FLUTTER-MIN"] {
+        assert!(app.contains(&rule.to_string()), "app missing {rule}: {app:?}");
+    }
+    let tools = r["plan"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["title"].as_str().unwrap().starts_with("Move the app to AGP 9.3.1, Gradle 9.5.0"))
+        .expect("Android tools step");
+    assert_eq!(tools["blocking"], true);
+    assert!(first["detail"].as_str().unwrap().contains("needs AGP 9.1.1+ and Gradle 9.3.1+"), "{first}");
 
     // Imports and exports are counted in their own files.
     let import = finding(&r["app"], "MUI-LEGACY-IMPORT");

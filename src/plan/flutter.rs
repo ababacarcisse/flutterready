@@ -39,6 +39,9 @@ fn flutter_requirements(r: &ScanReport, installed: Option<&str>) -> Vec<String> 
         add(Ver(3, 47, 0), "android.builtInKotlin=true");
     }
     add(Ver(3, 47, 0), "material_ui / cupertino_ui 1.0");
+    if android {
+        add(Ver(3, 50, 0), "needs AGP 9.1.1+ and Gradle 9.3.1+");
+    }
     add(Ver(3, 50, 0), "in-SDK Material/Cupertino deprecated");
     add(
         FLUTTER_TARGET,

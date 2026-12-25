@@ -16,7 +16,7 @@ use std::time::Duration;
 #[command(
     name = "ready",
     version,
-    about = "Is your Flutter app ready for AGP 9, built-in Kotlin, Swift Package Manager, material_ui and 16 KB pages?"
+    about = "Is your Flutter app ready for AGP 9, built-in Kotlin, Swift Package Manager, UIScene, material_ui and 16 KB pages?"
 )]
 struct Cli {
     #[command(subcommand)]

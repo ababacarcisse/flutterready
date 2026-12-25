@@ -53,14 +53,17 @@ pub enum Migration {
     Agp9,
     /// iOS/macOS: Swift Package Manager instead of CocoaPods.
     SwiftPm,
+    /// iOS: the UIScene lifecycle, required by Xcode 27.
+    #[serde(rename = "uiscene")]
+    UiScene,
     /// Material and Cupertino moved to material_ui / cupertino_ui.
     MaterialUi,
 }
 
 impl Migration {
     /// Every migration, in plan order.
-    pub const ALL: [Migration; 4] =
-        [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm, Migration::MaterialUi];
+    pub const ALL: [Migration; 5] =
+        [Migration::PageSize16k, Migration::Agp9, Migration::SwiftPm, Migration::UiScene, Migration::MaterialUi];
 
     /// Stable snake_case id, as used in JSON.
     pub fn id(self) -> &'static str {
@@ -68,6 +71,7 @@ impl Migration {
             Migration::PageSize16k => "page_size_16k",
             Migration::Agp9 => "agp9",
             Migration::SwiftPm => "swift_pm",
+            Migration::UiScene => "uiscene",
             Migration::MaterialUi => "material_ui",
         }
     }
@@ -78,6 +82,7 @@ impl Migration {
             Migration::PageSize16k => "16 KB pages",
             Migration::Agp9 => "AGP 9 / built-in Kotlin",
             Migration::SwiftPm => "Swift Package Manager",
+            Migration::UiScene => "UIScene lifecycle",
             Migration::MaterialUi => "material_ui / cupertino_ui",
         }
     }
@@ -88,6 +93,7 @@ impl Migration {
             Migration::PageSize16k => "16KB",
             Migration::Agp9 => "AGP9",
             Migration::SwiftPm => "SwiftPM",
+            Migration::UiScene => "UIScene",
             Migration::MaterialUi => "material_ui",
         }
     }
@@ -214,9 +220,11 @@ impl Latest {
         self.summary.values().copied().max().unwrap_or(Status::NotApplicable).max(Status::Ready)
     }
 
-    /// Status of the newer version for one migration, `not_applicable` counted as ready.
+    /// Status of the newer version for one migration, `not_applicable` counted
+    /// as ready. A migration missing from the summary (an index built with
+    /// older rules) is unknown, so an upgrade is never credited with fixing it.
     pub fn status(&self, m: Migration) -> Status {
-        self.summary.get(&m).copied().unwrap_or(Status::NotApplicable).max(Status::Ready)
+        self.summary.get(&m).copied().unwrap_or(Status::Unknown).max(Status::Ready)
     }
 }
 
@@ -264,6 +272,9 @@ pub struct ProjectInfo {
     pub agp_version: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gradle_version: Option<String>,
+    /// Kotlin Gradle Plugin version the app declares, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kgp_version: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub builtin_kotlin: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

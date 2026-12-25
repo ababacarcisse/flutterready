@@ -36,6 +36,8 @@ pub struct Pubspec {
     pub platforms: BTreeMap<String, PlatformEntry>,
     /// `flutter: config: enable-swift-package-manager: false` in an app pubspec.
     pub swift_pm_disabled: bool,
+    /// `flutter: config: enable-uiscene-migration: false` in an app pubspec.
+    pub uiscene_migration_disabled: bool,
     /// Dependencies pinned to one exact version (`pdf: 3.12.0`), sorted by name.
     pub pinned: Vec<(String, String)>,
 }
@@ -57,6 +59,9 @@ impl Pubspec {
         let flutter = &y["flutter"];
         if let Yaml::Boolean(false) = flutter["config"]["enable-swift-package-manager"] {
             p.swift_pm_disabled = true;
+        }
+        if let Yaml::Boolean(false) = flutter["config"]["enable-uiscene-migration"] {
+            p.uiscene_migration_disabled = true;
         }
         let plugin = &flutter["plugin"];
         if !plugin.is_badvalue() && !plugin.is_null() {
@@ -206,6 +211,9 @@ dependencies:
     fn spm_switch_in_app_pubspec() {
         let p = Pubspec::parse("name: app\nflutter:\n  config:\n    enable-swift-package-manager: false\n").unwrap();
         assert!(p.swift_pm_disabled);
+        assert!(!p.uiscene_migration_disabled);
         assert!(!p.is_plugin);
+        let p = Pubspec::parse("name: app\nflutter:\n  config:\n    enable-uiscene-migration: false\n").unwrap();
+        assert!(p.uiscene_migration_disabled);
     }
 }

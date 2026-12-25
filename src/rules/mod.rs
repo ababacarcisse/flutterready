@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod material;
 pub mod pagesize;
 pub mod swiftpm;
+pub mod uiscene;
 
 use crate::files::PackageFiles;
 use crate::model::Finding;
@@ -58,6 +59,7 @@ pub fn analyze(files: &dyn PackageFiles, pubspec: &Pubspec, ctx: &RuleContext) -
     out.extend(pagesize::check(files, pubspec));
     out.extend(agp9::check(files, pubspec));
     out.extend(swiftpm::check(files, pubspec, ctx));
+    out.extend(uiscene::check(files, pubspec));
     out.extend(material::check(files, pubspec));
     cap_evidence(&mut out);
     out

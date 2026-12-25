@@ -156,7 +156,13 @@ fn sample() -> ScanReport {
             "Re-exports Material/Cupertino from the SDK (3 exports in 3 files)",
             3,
         ),
-        finding("APP-AGP-BELOW-9", Migration::Agp9, Status::Warning, "The app uses AGP 8.3.2", 0),
+        finding(
+            "APP-KGP-BELOW-FLUTTER-MIN",
+            Migration::Agp9,
+            Status::Warning,
+            "Kotlin Gradle Plugin 2.1.0 is below Flutter 3.50's minimum (2.4.10)",
+            0,
+        ),
     ];
     report(app, vec![camera, dev, pure, quiet, scanner, vanished])
 }

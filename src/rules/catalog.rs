@@ -20,7 +20,11 @@ const KOTLIN_AUTHORS: &str =
 const SPM_DOC: &str = "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors";
 const SPM_APP_DOC: &str = "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers";
 const MUI_DOC: &str = "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui";
+const TOOLS_DOC: &str = "https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions";
 const PAGE_DOC: &str = "https://developer.android.com/guide/practices/page-sizes";
+const UISCENE_DOC: &str = "https://docs.flutter.dev/release/breaking-changes/uiscenedelegate";
+const UISCENE_PLUGIN_DOC: &str =
+    "https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin";
 
 pub const RULES: &[RuleDoc] = &[
     RuleDoc {
@@ -75,9 +79,9 @@ pub const RULES: &[RuleDoc] = &[
         id: "AGP9-OLD-VARIANT-API",
         migration: Migration::Agp9,
         status: Status::Warning,
-        summary: "The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false.",
+        summary: "The build script uses the legacy variant API (libraryVariants, applicationVariants, variantFilter, registerTransform), kept by AGP 9 only while android.newDsl=false and scheduled for removal in AGP 10.",
         fix: "Move to androidComponents { onVariants { ... } } in the plugin, or upgrade it.",
-        docs: KOTLIN_DOC,
+        docs: "https://docs.flutter.dev/release/breaking-changes/flutter-gradle-plugin-variant-api",
     },
     RuleDoc {
         id: "AGP9-NO-GRADLE",
@@ -104,12 +108,36 @@ pub const RULES: &[RuleDoc] = &[
         docs: "https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers",
     },
     RuleDoc {
-        id: "APP-AGP-BELOW-9",
+        id: "APP-AGP-BELOW-FLUTTER-MIN",
+        migration: Migration::Agp9,
+        status: Status::Blocker,
+        summary: "The app's Android Gradle Plugin is below 9.1.1, the minimum of Flutter 3.50: the Android build fails dependency validation.",
+        fix: "In android/settings.gradle(.kts), set `id(\"com.android.application\") version \"9.3.1\" apply false` (the Flutter 3.50 template; AGP 9.3 needs Gradle 9.5.0 or later). The Flutter tool keeps android.builtInKotlin=false and android.newDsl=false in gradle.properties while plugins migrate.",
+        docs: TOOLS_DOC,
+    },
+    RuleDoc {
+        id: "APP-AGP-10-UNSUPPORTED",
+        migration: Migration::Agp9,
+        status: Status::Blocker,
+        summary: "The app uses Android Gradle Plugin 10 or later, which Flutter 3.50 does not support.",
+        fix: "Go back to AGP 9.3.1 until a Flutter release supports AGP 10.",
+        docs: TOOLS_DOC,
+    },
+    RuleDoc {
+        id: "APP-GRADLE-BELOW-FLUTTER-MIN",
+        migration: Migration::Agp9,
+        status: Status::Blocker,
+        summary: "The Gradle wrapper is below 9.3.1, the minimum of Flutter 3.50.",
+        fix: "In android/gradle/wrapper/gradle-wrapper.properties, set distributionUrl to `https\\://services.gradle.org/distributions/gradle-9.5.0-all.zip` (the Flutter 3.50 template).",
+        docs: TOOLS_DOC,
+    },
+    RuleDoc {
+        id: "APP-KGP-BELOW-FLUTTER-MIN",
         migration: Migration::Agp9,
         status: Status::Warning,
-        summary: "The app still uses Android Gradle Plugin 8.x.",
-        fix: "Move to AGP 9 with Flutter 3.44+, keeping android.builtInKotlin=false until all plugins are ready.",
-        docs: KOTLIN_DOC,
+        summary: "The app declares a Kotlin Gradle Plugin below 2.4.10, the minimum of Flutter 3.50. Gradle raises it with a warning; a strict version constraint fails the build.",
+        fix: "Set org.jetbrains.kotlin.android to 2.4.20 in android/settings.gradle(.kts), or remove it once built-in Kotlin is on.",
+        docs: TOOLS_DOC,
     },
     RuleDoc {
         id: "APP-AGP-BELOW-8-5-1",
@@ -216,6 +244,102 @@ pub const RULES: &[RuleDoc] = &[
         docs: SPM_APP_DOC,
     },
     RuleDoc {
+        id: "UISCENE-APP-DELEGATE-ONLY",
+        migration: Migration::UiScene,
+        status: Status::Blocker,
+        summary: "The plugin handles app-delegate UI events (openURL, continueUserActivity, shortcut items, didBecomeActive) or reads launch options in didFinishLaunchingWithOptions (still called under UIScene, but with nil options), and adds no scene delegate, so under UIScene, which Xcode 27 makes mandatory, these events never reach it.",
+        fix: "Upgrade to a version that adopts FlutterSceneLifeCycleDelegate. Otherwise replace the plugin, or fork it: conform to FlutterSceneLifeCycleDelegate, call `registrar.addSceneDelegate(instance)` next to addApplicationDelegate, and implement the scene methods (scene:openURLContexts:, scene:continueUserActivity:, windowScene:performActionForShortcutItem:, sceneDidBecomeActive, scene:willConnectToSession:options: for launch options).",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-DELEGATE-WINDOW",
+        migration: Migration::UiScene,
+        status: Status::Blocker,
+        summary: "The plugin reads the app delegate's window (UIApplication.shared.delegate?.window), which is nil under UIScene, with no scene fallback in the same file.",
+        fix: "Upgrade the plugin. In a fork, take the window from the registrar's view controller (`registrar.viewController?.view.window`) or from `UIApplication.shared.connectedScenes`.",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-DEPRECATED-WINDOW-API",
+        migration: Migration::UiScene,
+        status: Status::Warning,
+        summary: "The plugin uses UIApplication keyWindow or windows, or UIScreen main, as its main path; these single-window APIs are deprecated with UIScene.",
+        fix: "Nothing breaks today. Upgrade when a version uses the view's windowScene; in a fork, read the window or screen from `view.window?.windowScene` or `UIApplication.shared.connectedScenes`.",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-LAUNCH-API",
+        migration: Migration::UiScene,
+        status: Status::Warning,
+        summary: "The plugin, registered as an app delegate, sets up an API that must be ready before launch finishes (BGTaskScheduler register, the UNUserNotificationCenter delegate, HealthKit background delivery) in its own didFinishLaunchingWithOptions, which runs too late under UIScene.",
+        fix: "Call the plugin's setup from your AppDelegate's application(_:didFinishLaunchingWithOptions:) before it returns, as its README says (workmanager_apple: `WorkmanagerPlugin.registerLaunchHandlers()`).",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-SCENE-DELEGATE",
+        migration: Migration::UiScene,
+        status: Status::Ready,
+        summary: "The plugin adds a scene delegate (registrar.addSceneDelegate), so it supports the UIScene lifecycle.",
+        fix: "Nothing to do.",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-READY",
+        migration: Migration::UiScene,
+        status: Status::Ready,
+        summary: "The plugin's iOS code uses no app-delegate lifecycle event and no window API that UIScene changes.",
+        fix: "Nothing to do.",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "UISCENE-NO-SOURCES",
+        migration: Migration::UiScene,
+        status: Status::Unknown,
+        summary: "The plugin declares native iOS code but ships no readable Swift or Objective-C source (for example a binary framework).",
+        fix: "Check the plugin's README for UIScene support, or run the app with UIScene enabled and test the plugin's features.",
+        docs: UISCENE_PLUGIN_DOC,
+    },
+    RuleDoc {
+        id: "APP-UISCENE-AUTO",
+        migration: Migration::UiScene,
+        status: Status::Warning,
+        summary: "The app is not on UIScene yet (no UIApplicationSceneManifest in Info.plist), and its AppDelegate is the unmodified Flutter template, so Flutter 3.41+ migrates it.",
+        fix: "With Flutter 3.41+, run `flutter build ios --no-codesign` (or `flutter run`); it prints \"Finished migration to UIScene lifecycle\". Commit the changed AppDelegate and Info.plist.",
+        docs: UISCENE_DOC,
+    },
+    RuleDoc {
+        id: "APP-UISCENE-MANUAL",
+        migration: Migration::UiScene,
+        status: Status::Blocker,
+        summary: "The app is not on UIScene yet and its AppDelegate is customized, so Flutter does not migrate it; apps built with Xcode 27 without UIScene fail to launch.",
+        fix: "Conform AppDelegate to FlutterImplicitEngineDelegate, move GeneratedPluginRegistrant, method channels and platform views into `didInitializeImplicitFlutterEngine(_ engineBridge:)` (`GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)`), and copy the whole UIApplicationSceneManifest entry from the guide into ios/Runner/Info.plist (UISceneConfigurations with UISceneDelegateClassName FlutterSceneDelegate, UISceneConfigurationName flutter, storyboard Main).",
+        docs: UISCENE_DOC,
+    },
+    RuleDoc {
+        id: "APP-UISCENE-DISABLED",
+        migration: Migration::UiScene,
+        status: Status::Warning,
+        summary: "UIScene is turned off (`_UIApplicationSceneManifest` in Info.plist) or its migration warning is hidden (`enable-uiscene-migration: false` in pubspec.yaml).",
+        fix: "Temporary only: Xcode 27 requires UIScene. Remove the underscore and the pubspec setting once the app and its plugins are migrated.",
+        docs: UISCENE_DOC,
+    },
+    RuleDoc {
+        id: "APP-UISCENE-ROOT-VIEW-CONTROLLER",
+        migration: Migration::UiScene,
+        status: Status::Blocker,
+        summary: "The AppDelegate reads window.rootViewController, which is not set yet under UIScene, so `as! FlutterViewController` can crash the app at launch.",
+        fix: "Create method channels and platform views in didInitializeImplicitFlutterEngine, with `engineBridge.applicationRegistrar.messenger()` as the binary messenger, instead of the root view controller.",
+        docs: UISCENE_DOC,
+    },
+    RuleDoc {
+        id: "APP-UISCENE-READY",
+        migration: Migration::UiScene,
+        status: Status::Ready,
+        summary: "The app declares UIApplicationSceneManifest and its AppDelegate does not read the root view controller.",
+        fix: "Nothing to do.",
+        docs: UISCENE_DOC,
+    },
+    RuleDoc {
         id: "MUI-LEGACY-IMPORT",
         migration: Migration::MaterialUi,
         status: Status::Warning,
@@ -300,12 +424,18 @@ mod coverage {
             include_str!("swiftpm.rs"),
             include_str!("material.rs"),
             include_str!("pagesize.rs"),
+            include_str!("uiscene.rs"),
+            include_str!("../project/uiscene.rs"),
+            include_str!("uiscene/methods.rs"),
             include_str!("../project/mod.rs"),
+            include_str!("../project/toolchain.rs"),
+            include_str!("../plan/migrations.rs"),
         ];
         for src in sources {
             for piece in src.split('"').skip(1).step_by(2) {
-                let is_rule = ["AGP9-", "SPM-", "MUI-", "16K-", "APP-"].iter().any(|p| piece.starts_with(p))
-                    && piece.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-');
+                let is_rule =
+                    ["AGP9-", "SPM-", "MUI-", "16K-", "APP-", "UISCENE-"].iter().any(|p| piece.starts_with(p))
+                        && piece.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-');
                 if is_rule {
                     assert!(super::find(piece).is_some(), "rule {piece} is not in the catalog");
                 }
