@@ -2,6 +2,8 @@
 
 **Is your Flutter app ready for 2027? One command tells you, plugin by plugin, and gives you the plan to fix it.**
 
+From **1 February 2027**, Google Play blocks app updates without 16 KB page support. One plugin is enough to block yours.
+
 <p align="center"><img src="docs/assets/ready-scan.gif" alt="ready scan on a sample app: a summary per migration, the plugins table, then the blockers with their file and line" width="820"></p>
 
 [![CI](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml/badge.svg)](https://github.com/ababacarcisse/flutterready/actions/workflows/ci.yml)
@@ -14,6 +16,8 @@ English · [Français](#français)
 FlutterReady reads your `pubspec.lock`, opens every dependency (transitive ones too), and tells you which plugin blocks which of the five Flutter migrations of 2026-2027. You get the exact file and line, a link to the official guide, and an ordered plan with the commands to run. It works offline, takes under a second, and never changes your project.
 
 **[See a real before/after](docs/en/before-after.md)**: a real app with real pub.dev plugins, from 14 blockers to 4, with every diff.
+
+**Help us test:** run it on your own app in 5 minutes and tell us what was wrong or unclear, with the [test guide](docs/testing.md) and the [test report form](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
 
 **How do I…?** Every common task (install, update, scan, fix a blocker, CI, JSON, badge, MCP…) in one line with a link: [for developers](docs/en/guide.md#how-do-i) · [for AI agents](docs/agents.md#how-do-i-task-index).
 
@@ -297,9 +301,13 @@ Wrong result? That is the most useful report you can send. `ready report` prepar
 
 **Ton app Flutter est-elle prête pour 2027 ? Une commande te le dit, plugin par plugin, avec le plan pour corriger.**
 
+À partir du **1er février 2027**, Google Play bloque les mises à jour d'apps sans support des pages de 16 Ko. Un seul plugin suffit à bloquer la tienne.
+
 FlutterReady lit ton `pubspec.lock`, ouvre chaque dépendance (les transitives aussi) et te dit quel plugin bloque laquelle des cinq migrations Flutter de 2026-2027. Tu obtiens le fichier et la ligne exacts, le lien vers le guide officiel et un plan ordonné avec les commandes à lancer. Ça marche hors ligne, ça prend moins d'une seconde, et ça ne touche jamais à ton projet.
 
 **[Voir un vrai avant/après](docs/fr/before-after.md)** : une vraie app avec de vrais plugins pub.dev, de 14 blocages à 4, avec chaque diff.
+
+**Aide-nous à tester :** lance-le sur ta propre app en 5 minutes et dis-nous ce qui était faux ou pas clair, avec le [guide de test](docs/testing.md#tester-flutterready-français) et le [formulaire Test report](https://github.com/ababacarcisse/flutterready/issues/new?template=test-report.yml).
 
 **Comment faire… ?** Chaque tâche courante (installer, mettre à jour, scanner, corriger un blocage, CI, JSON, badge, MCP…) en une ligne avec un lien : [pour les développeurs](docs/fr/guide.md#comment-faire-) · [pour les agents IA](docs/agents.md#how-do-i-task-index) (en anglais).
 
